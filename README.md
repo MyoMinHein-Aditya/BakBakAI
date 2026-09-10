@@ -25,4 +25,4 @@ One reviewer (the other intern) required before merge.
 
 - **Daily standup: 6:00 PM IST** (15 min) — notes posted as a comment on the project board.
 - End-of-day: move cards to their real column before signing off.
-- Friday 3pm: live demo + retro (keep / change / try next sprint).
+- Friday 3pm: live demo + retro (keep / change / try next sprint) — stakeholders **Aditya Jha** & **Virendra Vaishnav** join to review progress.
