@@ -12,6 +12,7 @@ An AI-assisted standup/task tracker, built as a one-week onboarding sprint by th
 
 - **Kalpataru Dash** ([@KalpataruDash2005](https://github.com/KalpataruDash2005)) — `/api`, `/web`
 - **Aditya / Myo Min Hein** ([@MyoMinHein-Aditya](https://github.com/MyoMinHein-Aditya)) — `/ai`
+- **Abhishek Rathore** ([@abhi123RATHORE](https://github.com/abhi123RATHORE)) — reviewing progress, project board (read access)
 
 ## Sprint plan
 
@@ -19,3 +20,9 @@ Full day-by-day plan and task board: see the [Intern Sprint 01](https://github.c
 
 Branch naming: `feature/<name>-<short-desc>`, `fix/<short-desc>`.
 One reviewer (the other intern) required before merge.
+
+## Rituals
+
+- **Daily standup: 6:00 PM IST** (15 min) — notes posted as a comment on the project board.
+- End-of-day: move cards to their real column before signing off.
+- Friday 3pm: live demo + retro (keep / change / try next sprint).
