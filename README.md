@@ -14,6 +14,10 @@ An AI-assisted standup/task tracker, built as a one-week onboarding sprint by th
 - **Aditya / Myo Min Hein** ([@MyoMinHein-Aditya](https://github.com/MyoMinHein-Aditya)) — `/ai`
 - **Abhishek Rathore** ([@abhi123RATHORE](https://github.com/abhi123RATHORE)) — reviewing progress, project board (read access)
 
+**Stakeholders** (read access, join Friday demo):
+- **Aditya Jha** ([@Adijha000](https://github.com/Adijha000))
+- **Virendra Vaishnav** ([@b24repo](https://github.com/b24repo)) — CTO
+
 ## Sprint plan
 
 Full day-by-day plan and task board: see the [Intern Sprint 01](https://github.com/orgs/AIBootstrapper09/projects/1) project.
