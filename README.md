@@ -4,13 +4,7 @@ Static HTML, CSS and JavaScript. No build step and no framework.
 
 ## Run it
 
-Open `index.html` in a browser, or serve the folder with any static server, for example:
-
-```powershell
-python -m http.server 8080 --directory D:\Workspace\Projects\AIBootstrapper\BakBak\frontend
-```
-
-Then go to http://localhost:8080.
+Open every `.html` files in a browser to view the UI
 
 ## Pages
 
