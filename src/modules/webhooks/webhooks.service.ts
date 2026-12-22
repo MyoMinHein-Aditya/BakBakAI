@@ -39,10 +39,14 @@ function constantTimeMatch(expected: string, actual: string): boolean {
 
 export function verifyExotelWebhookSecret(
   headers: Headers,
-  configuredSecret = process.env.EXOTEL_WEBHOOK_SECRET
+  configuredSecret = process.env.EXOTEL_WEBHOOK_SECRET,
+  nodeEnv = process.env.NODE_ENV
 ): void {
   const secret = configuredSecret?.trim();
   if (!secret) {
+    if (nodeEnv === "production") {
+      throw new UnauthorizedError("Webhook secret is not configured");
+    }
     return;
   }
 

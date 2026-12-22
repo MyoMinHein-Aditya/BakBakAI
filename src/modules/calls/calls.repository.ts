@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { createComplianceService } from "@/modules/compliance";
 import type { DemoCallPersistence } from "@/modules/calls/demo-runner";
 import type {
   CallJobDetail,
@@ -152,7 +153,7 @@ export function createPrismaCallsRepository(): CallsRepository {
     },
 
     async findEligibleGuests({ userId, eventId, guestIds, limit }) {
-      return prisma.guest.findMany({
+      const candidates = await prisma.guest.findMany({
         where: {
           userId,
           eventId,
@@ -161,7 +162,6 @@ export function createPrismaCallsRepository(): CallsRepository {
           ...(guestIds && guestIds.length > 0 ? { id: { in: guestIds } } : {}),
         },
         orderBy: { createdAt: "asc" },
-        take: limit,
         select: {
           id: true,
           userId: true,
@@ -171,6 +171,10 @@ export function createPrismaCallsRepository(): CallsRepository {
           preferredLanguage: true,
         },
       });
+
+      const complianceService = createComplianceService();
+      const nonOptedOut = await complianceService.filterOutOptedOut(userId, candidates);
+      return nonOptedOut.slice(0, limit);
     },
 
     async findOrCreateCallJob(data) {
