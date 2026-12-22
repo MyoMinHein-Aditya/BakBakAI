@@ -1,5 +1,10 @@
-/**
- * Telephony module — provider adapter boundary (Exotel proposed) for outbound calling.
- * Phase 0 placeholder.
- */
-export const TELEPHONY_MODULE = "telephony" as const;
+export {
+  createDemoTelephonyAdapter,
+  type DemoTelephonyAdapterOptions,
+} from "@/modules/telephony/demo.adapter";
+export type {
+  InitiateCallInput,
+  InitiateCallResult,
+  TelephonyAdapter,
+  TelephonyMode,
+} from "@/modules/telephony/telephony.types";

@@ -177,6 +177,7 @@ model VoiceProfile {
   sampleAudioKey String?  @map("sample_audio_key")
   isPreset       Boolean  @default(false) @map("is_preset")
   isActive       Boolean  @default(true) @map("is_active")
+  gender         String?
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -217,12 +218,16 @@ model Event {
   id                    String      @id @default(cuid())
   userId                String      @map("user_id")
   title                 String
+  eventType             String?     @map("event_type")
   description           String?
   /// [UNVERIFIED - Awaiting PRD v1.0]
   venue                 String?
+  venueAddress          String?     @map("venue_address")
   startsAt              DateTime    @map("starts_at")
   endsAt                DateTime?   @map("ends_at")
   timezone              String      @default("Asia/Kolkata")
+  languageCode          String?     @map("language_code")
+  scriptTemplate        String?     @map("script_template")
   status                EventStatus @default(DRAFT)
   defaultVoiceProfileId String?     @map("default_voice_profile_id")
   createdAt             DateTime    @default(now()) @map("created_at")
@@ -250,6 +255,7 @@ model Guest {
   phoneE164         String    @map("phone_e164")
   /// [UNVERIFIED - Awaiting PRD v1.0]
   preferredLanguage String?   @map("preferred_language")
+  isEligible        Boolean   @default(true) @map("is_eligible")
   /// [UNVERIFIED - Awaiting PRD v1.0] Extensible metadata for unverified guest attributes
   metadata          Json?
   createdAt         DateTime  @default(now()) @map("created_at")
@@ -264,6 +270,7 @@ model Guest {
   /// [UNVERIFIED - Awaiting PRD v1.0] Consider partial unique index (WHERE deleted_at IS NULL) in SQL migration
   @@unique([eventId, phoneE164])
   @@index([userId, eventId])
+  @@index([eventId, isEligible, deletedAt])
   @@index([phoneE164])
   @@map("guests")
 }
@@ -276,6 +283,8 @@ model Campaign {
   name           String
   /// [UNVERIFIED - Awaiting PRD v1.0]
   scriptTemplate String?        @map("script_template")
+  languageCode   String?        @map("language_code")
+  metadata       Json?
   status         CampaignStatus @default(DRAFT)
   scheduledAt    DateTime?      @map("scheduled_at")
   startedAt      DateTime?      @map("started_at")
@@ -398,6 +407,8 @@ model Rsvp {
   headcount           Int?
   notes               String?
   respondedAt         DateTime?  @map("responded_at")
+  reviewedByUserId    String?    @map("reviewed_by_user_id")
+  reviewedAt          DateTime?  @map("reviewed_at")
   createdAt           DateTime   @default(now()) @map("created_at")
   updatedAt           DateTime   @updatedAt @map("updated_at")
 

@@ -1,5 +1,7 @@
-/**
- * Reports module — dashboard metrics aggregation and async CSV/XLSX export jobs.
- * Phase 0 placeholder.
- */
-export const REPORTS_MODULE = "reports" as const;
+export {
+  createPrismaReportsRepository,
+  createReportsService,
+  type ReportsRepository,
+  type ReportsService,
+} from "@/modules/reports/reports.service";
+export type { DashboardSummary } from "@/modules/reports/reports.types";

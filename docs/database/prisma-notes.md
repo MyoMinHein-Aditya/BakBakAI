@@ -107,5 +107,21 @@ Commands executed with inline `DATABASE_URL` and `DIRECT_URL` (`postgresql://pos
 - `npx prisma generate`: **Passed** (`Generated Prisma Client (v7.10.1) to .\node_modules\@prisma\client in 1.49s`).
 - `npx tsc --noEmit prisma.config.ts`: **Passed** (0 errors).
 
+---
+
+## 6. MVP Backend Fields Migration (`20261222112103_mvp_backend_fields`)
+
+Added minimal, non-destructive nullable/defaulted columns and indexes to align `prisma/schema.prisma` with `docs/backend/API_CONTRACTS.md`:
+- `Event` (`events`): `eventType` (`event_type`), `venueAddress` (`venue_address`), `languageCode` (`language_code`), `scriptTemplate` (`script_template`)
+- `Guest` (`guests`): `isEligible` (`is_eligible`, `Boolean @default(true)`) + index `@@index([eventId, isEligible, deletedAt])`
+- `VoiceProfile` (`voice_profiles`): `gender` (`String?`)
+- `Campaign` (`campaigns`): `languageCode` (`language_code`), `metadata` (`Json?`)
+- `Rsvp` (`rsvps`): `reviewedByUserId` (`reviewed_by_user_id`), `reviewedAt` (`reviewed_at`)
+
+Validation & generation results (`DATABASE_URL="postgresql://postgres:postgres@localhost:5432/bakbak?schema=public"`):
+- `npx prisma validate`: **Passed**
+- `npx prisma migrate dev --name mvp_backend_fields`: **Passed** (`20261222112103_mvp_backend_fields`)
+- `npx prisma generate`: **Passed** (`@prisma/client` v7.10.1)
+
 > [!WARNING]
 > **Local Port 5432 Conflict Observed:** On this host, a local Windows `postgres` process (PID `7676`) was also listening on `0.0.0.0:5432` / `[::]:5432` alongside `com.docker.backend` (PID `11184` for `bakbak-postgres`). Prisma CLI commands targeting `localhost:5432` connected to the local Windows `postgres` instance (creating database `bakbak` there and applying `20261222105001_init`), while `docker exec bakbak-postgres psql -U postgres -d bakbak -c "\dt"` still showed no relations inside the Docker container. Stop the host PostgreSQL service or remap the Docker host port before running `prisma migrate deploy` against `bakbak-postgres`.
