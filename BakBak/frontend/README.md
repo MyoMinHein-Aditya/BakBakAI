@@ -11,7 +11,7 @@ To point the pages at another base URL, set these before `js/app.js` loads:
 ```html
 <script>
   window.BAKBAK_API_BASE = 'https://your-host/api/v1';
-  window.BAKBAK_SIGN_IN_URL = 'https://your-host/api/auth/signin/google';
+  window.BAKBAK_AUTH_BASE = 'https://your-host/api/auth';
 </script>
 ```
 
@@ -20,6 +20,7 @@ To point the pages at another base URL, set these before `js/app.js` loads:
 | File | Step | What it does | Backend calls |
 | --- | --- | --- | --- |
 | `index.html` | none | Landing page | none |
+| `signin.html`, `signup.html` | none | Google sign-in and sign-up | `GET /auth/me`, `GET /api/auth/csrf`, `POST /api/auth/signin/google` |
 | `event.html` | Overview | Create an event, show its summary and next step | `POST /events`, `GET /events/:id`, `GET /contacts` (count) |
 | `guests.html` | 1 Guests | CSV file or pasted rows, import into the event | `POST /contacts/import`, `GET /contacts` (count) |
 | `voice.html` | 2 Voice | Language, Sarvam voice profiles, play sample | `GET /voices`, `POST /voices` (adds the 37 Sarvam voices), `PATCH /events/:id` |
@@ -27,7 +28,7 @@ To point the pages at another base URL, set these before `js/app.js` loads:
 | `test-call.html` | 4 Test call | Four listening checks, gate to launch | none (see Known gaps) |
 | `launch.html` | 5 Launch | Readiness list, confirmation, start a demo run | `POST /campaigns`, `POST /campaigns/:id/start` |
 
-Every workflow page checks `GET /auth/me` first. If the user is signed out, the page shows a "Sign in with Google" link to `/api/auth/signin/google`. Pages that need an event send the user to `event.html` if none exists yet.
+Every workflow page checks `GET /auth/me` first. If the user is signed out, the page links to `signin.html`, which returns them afterwards. The sidebar has a sign-out button (`POST /auth/logout`). The backend has Google login only, so there is no password form. Pages that need an event send the user to `event.html` if none exists yet.
 
 ## Data
 

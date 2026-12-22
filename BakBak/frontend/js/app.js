@@ -24,7 +24,6 @@
 
   const STORAGE_KEY = 'bakbak.state.v1';
   const DEFAULT_API_BASE_URL = '/api/v1';
-  const DEFAULT_SIGN_IN_URL = '/api/auth/signin/google';
   const DEFAULT_TIMEZONE = 'Asia/Kolkata';
   const DEFAULT_LANGUAGE_CODE = 'hi-IN';
   const VOICE_SAMPLE_FOLDER = 'assets/voices/';
@@ -156,6 +155,10 @@
       }
     }
 
+    clear() {
+      this.storage.removeItem(this.storageKey);
+    }
+
     update(changes) {
       const mergedState = Object.assign(this.read(), changes);
       this.storage.setItem(this.storageKey, JSON.stringify(mergedState));
@@ -227,7 +230,9 @@
         '<nav class="nav" aria-label="Main">' +
         '<a href="index.html">Home</a>' +
         '<a href="event.html" aria-current="page">Events</a>' +
-        '</nav></aside>';
+        '</nav>' +
+        '<button class="btn btn-small sign-out" id="sign-out" type="button" hidden>Sign out</button>' +
+        '</aside>';
     }
 
     stepBarMarkup() {
@@ -364,14 +369,13 @@
 
   class WorkflowPage {
     /**
-     * @param {object} context  shared store, api client and sign-in URL
+     * @param {object} context  shared store and api client
      * @param {number} stepIndex  index into WORKFLOW_STEPS for the step bar
      * @param {boolean} requiresEvent  whether the page needs an event created first
      */
     constructor(context, stepIndex, requiresEvent) {
       this.store = context.store;
       this.api = context.api;
-      this.signInUrl = context.signInUrl;
       this.stepIndex = stepIndex;
       this.requiresEvent = requiresEvent;
       this.state = this.store.read();
@@ -390,6 +394,7 @@
           this.body.innerHTML = this.signInMarkup();
           return;
         }
+        this.enableSignOut();
         if (this.requiresEvent && !this.state.eventId) {
           this.body.innerHTML = this.noEventMarkup();
           return;
@@ -399,6 +404,19 @@
       } catch (error) {
         this.showError(error.message);
       }
+    }
+
+    /** Shows the sidebar sign-out button. Signing out also clears this browser's saved progress. */
+    enableSignOut() {
+      const signOutButton = document.getElementById('sign-out');
+      signOutButton.hidden = false;
+      signOutButton.addEventListener('click', () => {
+        this.runBusy(signOutButton, async () => {
+          await this.api.post('/auth/logout');
+          this.store.clear();
+          window.location.href = 'signin.html';
+        });
+      });
     }
 
     /** Draws the page template and attaches its listeners. */
@@ -419,10 +437,11 @@
     bindEvents() {}
 
     signInMarkup() {
+      const currentPage = window.location.pathname.split('/').pop();
       return '<section class="card" aria-labelledby="sign-in-title">' +
         '<h2 id="sign-in-title" class="sub">Sign in to continue</h2>' +
-        '<p class="hint">BakBak uses your Google account. Sign in once, then come back to this page.</p>' +
-        '<div style="margin-top:16px"><a class="btn btn-primary" href="' + escapeHtml(this.signInUrl) + '">Sign in with Google</a></div>' +
+        '<p class="hint">BakBak uses your Google account. You will come back to this page afterwards.</p>' +
+        '<div style="margin-top:16px"><a class="btn btn-primary" href="signin.html?next=' + encodeURIComponent(currentPage) + '">Sign in</a></div>' +
         '</section>';
     }
 
@@ -1184,8 +1203,7 @@
       this.pageClassesByName = pageClassesByName;
       this.context = {
         store: new EventStateStore(window.localStorage, STORAGE_KEY),
-        api: new BakbakApiClient(window.BAKBAK_API_BASE || DEFAULT_API_BASE_URL),
-        signInUrl: window.BAKBAK_SIGN_IN_URL || DEFAULT_SIGN_IN_URL
+        api: new BakbakApiClient(window.BAKBAK_API_BASE || DEFAULT_API_BASE_URL)
       };
     }
 
