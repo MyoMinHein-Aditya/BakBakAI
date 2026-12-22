@@ -8,13 +8,16 @@ export const envSchema = z.object({
 
   // PostgreSQL
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  DIRECT_URL: z.string().min(1).optional(),
 
   // Redis
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
 
   // Authentication
-  AUTH_SECRET: z.string().min(16, "AUTH_SECRET must be at least 16 characters"),
+  AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
   AUTH_URL: z.string().url().optional(),
+  AUTH_GOOGLE_ID: z.string().min(1).optional(),
+  AUTH_GOOGLE_SECRET: z.string().min(1).optional(),
 
   // Sarvam AI
   SARVAM_API_KEY: z.string().min(1, "SARVAM_API_KEY is required"),

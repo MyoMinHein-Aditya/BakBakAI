@@ -53,3 +53,17 @@ export class RateLimitError extends AppError {
     this.name = "RateLimitError";
   }
 }
+
+export class BadGatewayError extends AppError {
+  constructor(message = "Upstream service returned an invalid response", details?: unknown) {
+    super("BAD_GATEWAY", message, 502, details);
+    this.name = "BadGatewayError";
+  }
+}
+
+export class ServiceUnavailableError extends AppError {
+  constructor(message = "Service temporarily unavailable", details?: unknown) {
+    super("SERVICE_UNAVAILABLE", message, 503, details);
+    this.name = "ServiceUnavailableError";
+  }
+}

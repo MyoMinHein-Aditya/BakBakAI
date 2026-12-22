@@ -1,0 +1,58 @@
+# ==============================================================================
+# BakBak.ai — External BullMQ Worker Container Blueprint
+# Multi-stage build for long-running Node.js 22 worker processes outside Vercel.
+# ==============================================================================
+
+# Stage 1: Install dependencies
+FROM node:22-alpine AS deps
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# Stage 2: Generate Prisma Client & verify TypeScript compilation
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json tsconfig.json ./
+COPY prisma ./prisma
+COPY src ./src
+
+# Dummy DSNs satisfy Prisma schema env() references during build-time generate
+ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/bakbak?schema=public"
+ENV DIRECT_URL="postgresql://postgres:postgres@localhost:5432/bakbak?schema=public"
+
+RUN npx prisma generate
+RUN npx tsc --noEmit
+
+# Stage 3: Minimal hardened production runtime
+FROM node:22-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=4000
+
+# Install tini for PID 1 signal forwarding (SIGTERM/SIGINT) and curl for HEALTHCHECK
+RUN apk add --no-cache tini curl
+
+# Create non-root worker user
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 --ingroup nodejs worker
+
+# Copy dependencies (includes generated Prisma client and tsx runtime)
+COPY --from=builder --chown=worker:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=worker:nodejs /app/package.json ./package.json
+COPY --from=builder --chown=worker:nodejs /app/tsconfig.json ./tsconfig.json
+COPY --from=builder --chown=worker:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=worker:nodejs /app/src ./src
+
+USER worker
+
+EXPOSE 4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:4000/health || exit 1
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["./node_modules/.bin/tsx", "src/workers/index.ts"]

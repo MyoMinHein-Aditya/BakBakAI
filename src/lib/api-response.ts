@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { runWithRequestContext } from "@/lib/request-context";
 import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/common";
 
 export function ok<T>(
@@ -47,4 +48,45 @@ export function fail(error: unknown): NextResponse<ApiErrorResponse> {
     },
     { status: 500 }
   );
+}
+
+export interface ApiRouteContext<TParams = Record<string, string | string[]>> {
+  params: Promise<TParams>;
+}
+
+export type ApiRouteHandler<TParams = Record<string, string | string[]>> = (
+  request: NextRequest,
+  context: ApiRouteContext<TParams>
+) => Promise<Response> | Response;
+
+/**
+ * Wraps an App Router API handler with:
+ * - `x-request-id` extraction/generation and response header propagation
+ * - `AsyncLocalStorage` request context (`correlationId`, `requestId`)
+ * - Centralized `AppError` / unexpected error handling via `fail()`
+ */
+export function withApiHandler<TParams = Record<string, string | string[]>>(
+  handler: ApiRouteHandler<TParams>
+): (request: NextRequest, context: ApiRouteContext<TParams>) => Promise<Response> {
+  return async (
+    request: NextRequest,
+    context: ApiRouteContext<TParams>
+  ): Promise<Response> => {
+    const incomingId = request.headers.get("x-request-id")?.trim();
+    const requestId = incomingId && incomingId.length > 0 ? incomingId : crypto.randomUUID();
+    const resolvedContext: ApiRouteContext<TParams> =
+      context ?? { params: Promise.resolve({} as TParams) };
+
+    return runWithRequestContext({ correlationId: requestId, requestId }, async () => {
+      try {
+        const response = await handler(request, resolvedContext);
+        response.headers.set("x-request-id", requestId);
+        return response;
+      } catch (error) {
+        const response = fail(error);
+        response.headers.set("x-request-id", requestId);
+        return response;
+      }
+    });
+  };
 }

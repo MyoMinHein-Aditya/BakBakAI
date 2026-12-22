@@ -6,10 +6,25 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality-and-build:
     name: Lint, Typecheck, Test & Build
     runs-on: ubuntu-latest
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -24,13 +39,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate and validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bakbak?schema=public
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/bakbak?schema=public
+        run: |
+          npx prisma generate
+          npx prisma validate
+
       - name: Run ESLint
         run: npm run lint
 
       - name: Run TypeScript typecheck
         run: npx tsc --noEmit
 
-      - name: Run unit tests
+      - name: Run tests
+        env:
+          REDIS_URL: redis://localhost:6379
         run: npm test
 
       - name: Build Next.js application

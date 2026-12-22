@@ -1,0 +1,30 @@
+# Dependencies & build artifacts
+node_modules
+.next
+dist
+coverage
+tsconfig.tsbuildinfo
+
+# Version control & editor
+.git
+.gitignore
+.vscode
+.idea
+
+# Environment & secrets (never bake into image layers)
+.env
+.env.*
+!.env.example
+
+# Tests, docs, and non-runtime files
+tests
+docs
+*.md
+.github
+docker-compose.yml
+Dockerfile.worker
+.dockerignore
+vitest.config.ts
+eslint.config.mjs
+postcss.config.mjs
+.prettierrc

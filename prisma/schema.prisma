@@ -1,0 +1,504 @@
+// ============================================================================
+// BakBak.ai — Prisma Schema (Phase 1 Foundation)
+// Source of Truth: PostgreSQL
+// Note: PRD v1.0 is not present in the repository. PRD-uncertain fields and
+// defaults are kept minimal/nullable and marked [UNVERIFIED - Awaiting PRD v1.0].
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// Enums (CallStatus and RsvpStatus are strictly separated per ADR-005)
+// ============================================================================
+
+enum CallStatus {
+  QUEUED
+  INITIATED
+  RINGING
+  ANSWERED
+  COMPLETED
+  FAILED
+  BUSY
+  NO_ANSWER
+  CANCELLED
+}
+
+enum RsvpStatus {
+  CONFIRMED
+  DECLINED
+  MAYBE
+  CALLBACK_REQUESTED
+  UNCLEAR
+  PENDING
+}
+
+enum RsvpSource {
+  SYSTEM_DEFAULT
+  AI_EXTRACTED
+  HOST_MANUAL
+}
+
+/// [UNVERIFIED - Awaiting PRD v1.0]
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+/// [UNVERIFIED - Awaiting PRD v1.0]
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum OptOutScope {
+  GLOBAL
+  HOST
+}
+
+enum ExportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ExportFormat {
+  CSV
+  XLSX
+}
+
+enum UserRole {
+  HOST
+  ADMIN
+}
+
+// ============================================================================
+// Identity & Voice
+// ============================================================================
+
+model User {
+  id            String    @id @default(uuid())
+  /// [UNVERIFIED - Awaiting PRD v1.0] Auth strategy (email/OTP/OAuth) pending PRD
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  phoneE164     String?   @unique @map("phone_e164")
+  name          String?
+  image         String?
+  role          UserRole  @default(HOST)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  accounts      Account[]
+  sessions      Session[]
+  events        Event[]
+  guests        Guest[]
+  voiceProfiles VoiceProfile[]
+  voiceConsents VoiceConsent[]
+  campaigns     Campaign[]
+  callJobs      CallJob[]
+  callAttempts  CallAttempt[]
+  transcripts   Transcript[]
+  rsvps         Rsvp[]
+  optOuts       OptOut[]
+  exportJobs    ExportJob[]
+  auditLogs     AuditLog[]
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Account {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model VoiceProfile {
+  id             String   @id @default(cuid())
+  userId         String?  @map("user_id")
+  name           String
+  provider       String   @default("sarvam")
+  speakerId      String   @map("speaker_id")
+  languageCode   String   @map("language_code")
+  sampleAudioKey String?  @map("sample_audio_key")
+  isPreset       Boolean  @default(false) @map("is_preset")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user      User?          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  events    Event[]
+  campaigns Campaign[]
+  consents  VoiceConsent[]
+
+  @@index([userId, isActive])
+  @@map("voice_profiles")
+}
+
+model VoiceConsent {
+  id                 String    @id @default(cuid())
+  userId             String    @map("user_id")
+  voiceProfileId     String    @map("voice_profile_id")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  speakerName        String?   @map("speaker_name")
+  attestedAt         DateTime  @default(now()) @map("attested_at")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  attestationVersion String?   @map("attestation_version")
+  ipAddress          String?   @map("ip_address")
+  revokedAt          DateTime? @map("revoked_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  voiceProfile VoiceProfile @relation(fields: [voiceProfileId], references: [id], onDelete: Restrict)
+
+  @@index([userId, voiceProfileId])
+  @@map("voice_consents")
+}
+
+// ============================================================================
+// Events, Guests & Campaigns
+// ============================================================================
+
+model Event {
+  id                    String      @id @default(cuid())
+  userId                String      @map("user_id")
+  title                 String
+  description           String?
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  venue                 String?
+  startsAt              DateTime    @map("starts_at")
+  endsAt                DateTime?   @map("ends_at")
+  timezone              String      @default("Asia/Kolkata")
+  status                EventStatus @default(DRAFT)
+  defaultVoiceProfileId String?     @map("default_voice_profile_id")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+  deletedAt             DateTime?   @map("deleted_at")
+
+  user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  defaultVoiceProfile VoiceProfile? @relation(fields: [defaultVoiceProfileId], references: [id], onDelete: SetNull)
+  guests              Guest[]
+  campaigns           Campaign[]
+  callJobs            CallJob[]
+  rsvps               Rsvp[]
+  exportJobs          ExportJob[]
+
+  @@index([userId, status, startsAt])
+  @@index([userId, deletedAt])
+  @@map("events")
+}
+
+model Guest {
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
+  eventId           String    @map("event_id")
+  name              String?
+  phoneE164         String    @map("phone_e164")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  preferredLanguage String?   @map("preferred_language")
+  /// [UNVERIFIED - Awaiting PRD v1.0] Extensible metadata for unverified guest attributes
+  metadata          Json?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  callJobs CallJob[]
+  rsvp     Rsvp?
+
+  /// [UNVERIFIED - Awaiting PRD v1.0] Consider partial unique index (WHERE deleted_at IS NULL) in SQL migration
+  @@unique([eventId, phoneE164])
+  @@index([userId, eventId])
+  @@index([phoneE164])
+  @@map("guests")
+}
+
+model Campaign {
+  id             String         @id @default(cuid())
+  userId         String         @map("user_id")
+  eventId        String         @map("event_id")
+  voiceProfileId String?        @map("voice_profile_id")
+  name           String
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  scriptTemplate String?        @map("script_template")
+  status         CampaignStatus @default(DRAFT)
+  scheduledAt    DateTime?      @map("scheduled_at")
+  startedAt      DateTime?      @map("started_at")
+  completedAt    DateTime?      @map("completed_at")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  maxAttempts    Int            @default(3) @map("max_attempts")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  voiceProfile VoiceProfile? @relation(fields: [voiceProfileId], references: [id], onDelete: SetNull)
+  callJobs     CallJob[]
+
+  @@index([userId, eventId, status])
+  @@index([status, scheduledAt])
+  @@map("campaigns")
+}
+
+// ============================================================================
+// Telephony Execution & AI Speech
+// ============================================================================
+
+model CallJob {
+  id               String     @id @default(cuid())
+  userId           String     @map("user_id")
+  eventId          String     @map("event_id")
+  campaignId       String     @map("campaign_id")
+  guestId          String     @map("guest_id")
+  idempotencyKey   String     @unique @map("idempotency_key")
+  status           CallStatus @default(QUEUED)
+  attemptCount     Int        @default(0) @map("attempt_count")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  maxAttempts      Int        @default(3) @map("max_attempts")
+  nextAttemptAt    DateTime?  @map("next_attempt_at")
+  lastErrorCode    String?    @map("last_error_code")
+  lastErrorMessage String?    @map("last_error_message")
+  completedAt      DateTime?  @map("completed_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event    Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  campaign Campaign      @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  guest    Guest         @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  attempts CallAttempt[]
+
+  @@unique([campaignId, guestId])
+  @@index([status, nextAttemptAt])
+  @@index([userId, campaignId, status])
+  @@map("call_jobs")
+}
+
+model CallAttempt {
+  id              String     @id @default(cuid())
+  userId          String     @map("user_id")
+  callJobId       String     @map("call_job_id")
+  attemptNo       Int        @map("attempt_no")
+  idempotencyKey  String     @unique @map("idempotency_key")
+  provider        String     @default("exotel")
+  providerCallSid String?    @map("provider_call_sid")
+  status          CallStatus @default(INITIATED)
+  durationSeconds Int?       @map("duration_seconds")
+  recordingKey    String?    @map("recording_key")
+  startedAt       DateTime?  @map("started_at")
+  endedAt         DateTime?  @map("ended_at")
+  errorCode       String?    @map("error_code")
+  errorMessage    String?    @map("error_message")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  user             User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  callJob          CallJob        @relation(fields: [callJobId], references: [id], onDelete: Restrict)
+  transcript       Transcript?
+  rsvpsInformed    Rsvp[]
+  optOutsTriggered OptOut[]
+  webhookEvents    WebhookEvent[]
+
+  @@unique([callJobId, attemptNo])
+  @@unique([provider, providerCallSid])
+  @@index([userId, status])
+  @@index([status, startedAt])
+  @@map("call_attempts")
+}
+
+model Transcript {
+  id                  String      @id @default(cuid())
+  userId              String      @map("user_id")
+  callAttemptId       String      @unique @map("call_attempt_id")
+  provider            String      @default("sarvam")
+  rawText             String      @map("raw_text")
+  detectedLanguage    String?     @map("detected_language")
+  extractedRsvpStatus RsvpStatus? @map("extracted_rsvp_status")
+  confidence          Float?
+  rawPayload          Json?       @map("raw_payload")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  callAttempt CallAttempt @relation(fields: [callAttemptId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@map("transcripts")
+}
+
+// ============================================================================
+// RSVP, Compliance, Reporting & Operations
+// ============================================================================
+
+model Rsvp {
+  id                  String     @id @default(cuid())
+  userId              String     @map("user_id")
+  eventId             String     @map("event_id")
+  guestId             String     @unique @map("guest_id")
+  latestCallAttemptId String?    @map("latest_call_attempt_id")
+  status              RsvpStatus @default(PENDING)
+  source              RsvpSource @default(SYSTEM_DEFAULT)
+  needsManualReview   Boolean    @default(false) @map("needs_manual_review")
+  /// [UNVERIFIED - Awaiting PRD v1.0]
+  headcount           Int?
+  notes               String?
+  respondedAt         DateTime?  @map("responded_at")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  user              User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event             Event        @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  guest             Guest        @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  latestCallAttempt CallAttempt? @relation(fields: [latestCallAttemptId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, guestId])
+  @@index([userId, needsManualReview, status])
+  @@index([eventId, status])
+  @@map("rsvps")
+}
+
+model OptOut {
+  id            String      @id @default(cuid())
+  userId        String?     @map("user_id")
+  phoneE164     String      @map("phone_e164")
+  scope         OptOutScope
+  callAttemptId String?     @map("call_attempt_id")
+  reason        String?
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  callAttempt CallAttempt? @relation(fields: [callAttemptId], references: [id], onDelete: SetNull)
+
+  @@index([phoneE164, scope])
+  @@index([userId, phoneE164])
+  @@map("opt_outs")
+}
+
+model WebhookEvent {
+  id              String    @id @default(cuid())
+  provider        String
+  providerEventId String    @map("provider_event_id")
+  providerCallSid String?   @map("provider_call_sid")
+  callAttemptId   String?   @map("call_attempt_id")
+  eventType       String?   @map("event_type")
+  payload         Json
+  receivedAt      DateTime  @default(now()) @map("received_at")
+  processedAt     DateTime? @map("processed_at")
+  processingError String?   @map("processing_error")
+
+  callAttempt CallAttempt? @relation(fields: [callAttemptId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerEventId])
+  @@index([providerCallSid])
+  @@index([processedAt, receivedAt])
+  @@map("webhook_events")
+}
+
+model ExportJob {
+  id           String       @id @default(cuid())
+  userId       String       @map("user_id")
+  eventId      String       @map("event_id")
+  format       ExportFormat @default(CSV)
+  status       ExportStatus @default(PENDING)
+  fileKey      String?      @map("file_key")
+  errorMessage String?      @map("error_message")
+  requestedAt  DateTime     @default(now()) @map("requested_at")
+  completedAt  DateTime?    @map("completed_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, eventId, status])
+  @@map("export_jobs")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model DeadLetterJob {
+  id           String    @id @default(cuid())
+  queueName    String    @map("queue_name")
+  jobId        String    @map("job_id")
+  jobName      String?   @map("job_name")
+  payload      Json
+  errorMessage String    @map("error_message")
+  stackTrace   String?   @map("stack_trace")
+  attemptsMade Int       @default(0) @map("attempts_made")
+  failedAt     DateTime  @default(now()) @map("failed_at")
+  replayedAt   DateTime? @map("replayed_at")
+  resolvedAt   DateTime? @map("resolved_at")
+
+  @@index([queueName, failedAt])
+  @@index([resolvedAt, failedAt])
+  @@map("dead_letter_jobs")
+}
