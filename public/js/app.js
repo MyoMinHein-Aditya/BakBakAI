@@ -218,16 +218,49 @@
     }
     show(current);
 
-    function apply(text) {
-      var parsed = parseGuests(text);
-      if (parsed.rows.length === 0) {
-        setError('#g-error', 'No valid rows yet. Check that each phone number has its country code.');
-      } else {
-        setError('#g-error', '');
+    ensureActiveEvent().then(function (ev) {
+      return apiRequest('/contacts?eventId=' + encodeURIComponent(ev.id) + '&page=1&limit=1', { method: 'GET' });
+    }).then(function (res) {
+      var total = (res.meta && res.meta.total) || 0;
+      if (total > 0) {
+        var next = Object.assign({}, current, { valid: total });
+        write({ guests: next });
+        show(next);
       }
-      var result = { valid: parsed.rows.length, invalid: parsed.invalid, duplicates: parsed.duplicates, rows: parsed.rows };
-      write({ guests: result });
-      show(result);
+    }).catch(function () { });
+
+    function apply(text) {
+      var trimmed = String(text || '').trim();
+      if (!trimmed) return;
+      var firstLine = trimmed.split(/\r?\n/)[0] || '';
+      var csvText = (/name/i.test(firstLine) && /phone/i.test(firstLine)) ? trimmed : ('name,phone\n' + trimmed);
+      setError('#g-error', '');
+      setText('#g-count', 'Importing…');
+      ensureActiveEvent().then(function (ev) {
+        return apiRequest('/contacts/import', {
+          method: 'POST',
+          body: JSON.stringify({ eventId: ev.id, csvText: csvText })
+        }).then(function (imp) {
+          return apiRequest('/contacts?eventId=' + encodeURIComponent(ev.id) + '&page=1&limit=1', { method: 'GET' })
+            .then(function (listRes) {
+              var totalSaved = (listRes.meta && listRes.meta.total) || imp.data.importedCount || 0;
+              var result = {
+                valid: totalSaved,
+                invalid: imp.data.errorCount || 0,
+                duplicates: imp.data.duplicateCount || 0,
+                rows: parseGuests(trimmed).rows
+              };
+              if (totalSaved === 0) {
+                setError('#g-error', 'No valid rows imported. Check phone numbers.');
+              }
+              write({ guests: result });
+              show(result);
+            });
+        });
+      }).catch(function (err) {
+        setText('#g-count', current.valid + ' ready');
+        setError('#g-error', err.message);
+      });
     }
 
     $('#file').addEventListener('change', function (e) {
@@ -292,8 +325,43 @@
       audio.play().catch(function () { setError('#v-error', 'Could not play the sample. Check the file in assets/voices.'); });
     });
     $('#v-next').addEventListener('click', function () {
-      write({ voice: sel.value, language: $('#language').value, voiceConfirmed: true });
-      location.href = 'invitation.html';
+      var voiceSlug = sel.value;
+      var language = $('#language').value;
+      var langCode = LANG_TO_CODE[language] || 'hi-IN';
+      var btn = $('#v-next');
+      setError('#v-error', '');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      apiRequest('/voices?page=1&limit=100', { method: 'GET' }).then(function (res) {
+        var existing = (res.data || []).find(function (v) {
+          return (v.speakerId === voiceSlug || v.providerVoiceId === voiceSlug) && v.languageCode === langCode;
+        });
+        if (existing) return existing;
+        return apiRequest('/voices', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: cap(voiceSlug),
+            languageCode: langCode,
+            providerVoiceId: voiceSlug,
+            sampleAudioUrl: '/assets/voices/' + voiceSlug + '.mp4'
+          })
+        }).then(function (created) { return created.data; });
+      }).then(function (voiceProfile) {
+        return ensureActiveEvent().then(function (ev) {
+          return apiRequest('/events/' + encodeURIComponent(ev.id), {
+            method: 'PATCH',
+            body: JSON.stringify({ languageCode: langCode, voiceProfileId: voiceProfile.id })
+          }).then(function () { return voiceProfile; });
+        });
+      }).then(function (voiceProfile) {
+        write({ voice: voiceSlug, voiceProfileId: voiceProfile.id, language: language, voiceConfirmed: true });
+        location.href = 'invitation.html';
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Continue to invitation';
+        setError('#v-error', err.message);
+      });
     });
   }
 
@@ -355,9 +423,28 @@
     $('#s-next').addEventListener('click', function () {
       var text = $('#script').value.trim();
       if (!text) { setError('#s-error', 'Write the greeting before you continue.'); return; }
+      var btn = $('#s-next');
       setError('#s-error', '');
-      write({ script: text, scriptSaved: true, schedule: { when: $('#when').value, retry: $('#retry').value } });
-      location.href = 'test-call.html';
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      ensureActiveEvent().then(function (ev) {
+        return apiRequest('/events/' + encodeURIComponent(ev.id), {
+          method: 'PATCH',
+          body: JSON.stringify({
+            scriptTemplate: text,
+            languageCode: LANG_TO_CODE[s.language] || 'hi-IN'
+          })
+        });
+      }).then(function () {
+        write({ script: text, scriptSaved: true, schedule: { when: $('#when').value, retry: $('#retry').value } });
+        setText('#script-state', 'saved');
+        location.href = 'test-call.html';
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Continue to test call';
+        setError('#s-error', err.message);
+      });
     });
   }
 
@@ -404,18 +491,49 @@
     $('#call').addEventListener('click', function () {
       var phone = $('#phone').value.replace(/[\s-]/g, '');
       if (!/^\+?\d{10,15}$/.test(phone)) { setError('#t-error', 'Enter your number with the country code.'); return; }
+      var btn = $('#call');
       setError('#t-error', '');
-      setText('#t-status', 'Starting the test call…');
-      fetch(API + '/test-calls', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: phone, voice: s.voice || 'shubh', language: s.language || 'Hindi', script: s.script || DEFAULT_SCRIPT })
-      }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        setText('#t-status', 'Test call started. Listen, then tick each check.');
-      }).catch(function () {
+      setText('#t-status', 'Starting test call…');
+      btn.disabled = true;
+
+      ensureActiveEvent().then(function (ev) {
+        var voiceProfileId = s.voiceProfileId || ev.voiceProfileId;
+        if (!voiceProfileId) throw new Error('Select and save a voice first on the Voice step.');
+
+        return apiRequest('/contacts', {
+          method: 'POST',
+          body: JSON.stringify({ eventId: ev.id, name: 'Host Test Call', phone: phone })
+        }).then(function (res) {
+          return res.data;
+        }).catch(function (err) {
+          if (err && err.status === 409) {
+            return apiRequest('/contacts?eventId=' + encodeURIComponent(ev.id) + '&search=' + encodeURIComponent(phone.slice(-10)) + '&page=1&limit=5', { method: 'GET' })
+              .then(function (list) {
+                if (list.data && list.data.length > 0) return list.data[0];
+                throw err;
+              });
+          }
+          throw err;
+        }).then(function (contact) {
+          return apiRequest('/campaigns', {
+            method: 'POST',
+            body: JSON.stringify({
+              eventId: ev.id,
+              voiceProfileId: voiceProfileId,
+              name: 'Test Call (' + phone + ')',
+              guestIds: [contact.id]
+            })
+          });
+        }).then(function (campRes) {
+          return apiRequest('/campaigns/' + encodeURIComponent(campRes.data.id) + '/start', { method: 'POST' });
+        });
+      }).then(function (startRes) {
+        btn.disabled = false;
+        setText('#t-status', 'Test call started (' + (startRes.data.mode || 'DEMO_SIMULATION') + ', ' + startRes.data.jobsCreated + ' job). Tick all 4 checks to continue.');
+      }).catch(function (err) {
+        btn.disabled = false;
         setText('#t-status', '');
-        setError('#t-error', 'The test call could not start. The BakBak backend is not connected yet.');
+        setError('#t-error', err.message);
       });
     });
     $('#k-next').addEventListener('click', function () { location.href = 'launch.html'; });
@@ -460,23 +578,39 @@
     sync();
 
     $('#start').addEventListener('click', function () {
+      var btn = $('#start');
       setError('#l-error', '');
-      fetch(API + '/campaigns', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          guests: s.guests ? s.guests.rows : [],
-          language: s.language || 'Hindi',
-          voice: s.voice || 'shubh',
-          script: s.script || DEFAULT_SCRIPT,
-          schedule: s.schedule || {}
-        })
-      }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        write({ launched: true });
+      btn.disabled = true;
+      btn.textContent = 'Starting…';
+
+      var retryText = (s.schedule && s.schedule.retry) || '';
+      var maxRetries = /No reminders/i.test(retryText) ? 0 : (/3 times/i.test(retryText) ? 3 : 2);
+
+      ensureActiveEvent().then(function (ev) {
+        var voiceProfileId = s.voiceProfileId || ev.voiceProfileId;
+        if (!voiceProfileId) throw new Error('Voice profile missing. Go back to Voice and save.');
+        return apiRequest('/campaigns', {
+          method: 'POST',
+          body: JSON.stringify({
+            eventId: ev.id,
+            voiceProfileId: voiceProfileId,
+            name: (ev.title || 'Event') + ' — Launch',
+            maxRetries: maxRetries
+          })
+        });
+      }).then(function (campRes) {
+        return apiRequest('/campaigns/' + encodeURIComponent(campRes.data.id) + '/start', { method: 'POST' });
+      }).then(function (startRes) {
+        write({
+          launched: true,
+          campaignId: startRes.data.campaign && startRes.data.campaign.id,
+          lastJobsCreated: startRes.data.jobsCreated || 0
+        });
         location.href = 'event.html';
-      }).catch(function () {
-        setError('#l-error', 'Calls could not start. The BakBak backend is not connected yet, so nothing was sent.');
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Start calling';
+        setError('#l-error', err.message);
       });
     });
   }
@@ -503,6 +637,13 @@
       '<li class="stat"><span class="stat-k">Voice</span><span class="stat-v">' + (d.voice ? esc(cap(s.voice)) : 'Not chosen') + '</span></li>' +
       '<li class="stat"><span class="stat-k">Campaigns</span><span class="stat-v" id="st-campaigns">…</span></li>' +
       '</ul>' + nextHtml +
+      '<section class="card" style="margin-top:16px"><h2 class="sub">Calls &amp; RSVPs</h2>' +
+      '<ul class="stats" style="margin-top:12px">' +
+      '<li class="stat"><span class="stat-k">Completed calls</span><span class="stat-v" id="st-completed-calls">…</span></li>' +
+      '<li class="stat"><span class="stat-k">Confirmed RSVPs</span><span class="stat-v" id="st-confirmed-rsvps">…</span></li>' +
+      '<li class="stat"><span class="stat-k">Pending RSVPs</span><span class="stat-v" id="st-pending-rsvps">…</span></li></ul>' +
+      '<div id="rsvp-list" style="margin-top:16px"></div>' +
+      '<p class="error" id="rsvp-error" role="alert"></p></section>' +
       '<p class="note">Nothing is called until you run a test call and press Start calling.</p>'
     );
 
@@ -524,6 +665,53 @@
           setError('#ev-error', err.message);
         });
       });
+      var RSVP_OPTIONS = ['CONFIRMED', 'DECLINED', 'MAYBE', 'CALLBACK_REQUESTED', 'UNCLEAR', 'PENDING'];
+      function loadRsvps() {
+        apiRequest('/rsvps?eventId=' + encodeURIComponent(ev.id) + '&page=1&limit=20', { method: 'GET' }).then(function (res) {
+          var items = res.data || [];
+          var box = $('#rsvp-list');
+          if (!box) return;
+          if (items.length === 0) {
+            box.innerHTML = '<p class="hint">No RSVPs yet. Launch a campaign to generate call &amp; RSVP records.</p>';
+            return;
+          }
+          box.innerHTML = items.map(function (r) {
+            var guestLabel = (r.guest && r.guest.name ? r.guest.name : 'Guest') + (r.guest && r.guest.phoneE164 ? ' · ' + r.guest.phoneE164 : '');
+            var opts = RSVP_OPTIONS.map(function (st) {
+              return '<option value="' + st + '"' + (r.status === st ? ' selected' : '') + '>' + st + '</option>';
+            }).join('');
+            return '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #e5e5e5">' +
+              '<div><strong>' + esc(guestLabel) + '</strong><div class="hint" style="margin:0">' + esc(r.status) + '</div></div>' +
+              '<div style="display:flex;gap:8px;align-items:center">' +
+              '<select class="select" data-rsvp-select="' + esc(r.id) + '" style="width:auto">' + opts + '</select>' +
+              '<button class="btn" type="button" data-rsvp-save="' + esc(r.id) + '">Update</button></div></div>';
+          }).join('');
+
+          box.querySelectorAll('[data-rsvp-save]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var id = btn.getAttribute('data-rsvp-save');
+              var sel = box.querySelector('[data-rsvp-select="' + id + '"]');
+              setError('#rsvp-error', '');
+              btn.disabled = true;
+              apiRequest('/rsvps/' + encodeURIComponent(id), {
+                method: 'PATCH',
+                body: JSON.stringify({ status: sel.value })
+              }).then(function () {
+                return apiRequest('/dashboard/summary', { method: 'GET' });
+              }).then(function (sum) {
+                setText('#st-completed-calls', String(sum.data.completedCalls || 0));
+                setText('#st-confirmed-rsvps', String(sum.data.confirmedRsvps || 0));
+                setText('#st-pending-rsvps', String(sum.data.pendingRsvps || 0));
+                loadRsvps();
+              }).catch(function (err) {
+                btn.disabled = false;
+                setError('#rsvp-error', err.message);
+              });
+            });
+          });
+        }).catch(function (err) { setError('#rsvp-error', err.message); });
+      }
+      loadRsvps();
     }).catch(function (err) {
       setError('#ev-error', err.message);
     });
@@ -531,7 +719,11 @@
     apiRequest('/dashboard/summary', { method: 'GET' }).then(function (res) {
       setText('#st-guests', res.data.totalGuests + ' added');
       setText('#st-campaigns', res.data.totalCampaigns > 0 ? res.data.totalCampaigns + ' created' : 'Not started');
-    }).catch(function () {
+      setText('#st-completed-calls', String(res.data.completedCalls || 0));
+      setText('#st-confirmed-rsvps', String(res.data.confirmedRsvps || 0));
+      setText('#st-pending-rsvps', String(res.data.pendingRsvps || 0));
+    })
+    .catch(function () {
       setText('#st-guests', (s.guests ? s.guests.valid : 0) + ' added');
       setText('#st-campaigns', d.launch ? 'Running' : 'Not started');
     });
