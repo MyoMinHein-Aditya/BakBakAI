@@ -80,7 +80,13 @@
     { key: 'launch', name: 'Launch', href: 'launch.html' }
   ];
 
-  var DEFAULT_SCRIPT = 'नमस्ते {guest_name} जी! मैं {host_name} की ओर से बोल रहा हूँ। हम {event_name} में आपको आमंत्रित करना चाहते हैं। यह {event_date} को {event_time} बजे होगा। क्या आप आ पाएँगे?';
+  
+  var DEFAULT_SCRIPTS = {
+    Hindi: 'नमस्ते {guest_name} जी! मैं {host_name} की ओर से बोल रहा हूँ। हम {event_name} में आपको आमंत्रित करना चाहते हैं। यह {event_date} को {event_time} बजे होगा। क्या आप आ पाएँगे?',
+    English: 'Hello {guest_name}! I am calling on behalf of {host_name}. You are invited to {event_name} on {event_date} at {event_time} at {venue}. Will you be able to join us?',
+    Marathi: 'नमस्कार {guest_name}! मी {host_name} यांच्या वतीने बोलत आहे. आम्ही तुम्हाला {event_name} साठी आमंत्रित करत आहोत. हा कार्यक्रम {event_date} रोजी {event_time} वाजता {venue} येथे आहे. आपण येऊ शकाल का?'
+  };
+  var DEFAULT_SCRIPT = DEFAULT_SCRIPTS.Hindi;
 
   var SAMPLE = { guest_name: 'Sunita', host_name: 'Aditya', event_name: 'Family dinner', event_date: '28 दिसंबर', event_time: '7:30', venue: 'the house' };
 
@@ -159,7 +165,10 @@
         logoutBtn.addEventListener('click', function () {
           apiRequest('/auth/logout', { method: 'POST' })
             .catch(function () { return null; })
-            .then(function () { location.href = '/index.html'; });
+            .then(function () {
+              localStorage.removeItem(KEY);
+              location.href = '/index.html';
+            });
         });
       }
     }
@@ -384,7 +393,7 @@
       '<div><label class="label" for="script">Message</label>' +
       '<textarea id="script" class="textarea" style="margin-top:8px"></textarea>' +
       '<div class="chips" id="chips"></div></div>' +
-      '<div class="phone" aria-label="Preview of the call"><div class="bubble-tag">Preview · Hindi · <span id="preview-voice"></span></div>' +
+      '<div class="phone" aria-label="Preview of the call"><div class="bubble-tag">Preview · ' + esc(s.language || 'Hindi') + ' · <span id="preview-voice"></span></div>' +
       '<div class="bubble" id="preview"></div><div class="bubble-tag">Sample values. Guests hear their own names.</div></div></div></section>' +
       '<section class="card" aria-labelledby="c-title"><h2 id="c-title" class="sub">Calling schedule</h2>' +
       '<div class="row2"><div class="field"><label class="label" for="when">When to call</label>' +
@@ -403,7 +412,7 @@
       return '<button class="chip" type="button" data-token="{' + f + '}">{' + f + '}</button>';
     }).join('');
 
-    $('#script').value = s.script || DEFAULT_SCRIPT;
+    $('#script').value = s.script || DEFAULT_SCRIPTS[s.language] || DEFAULT_SCRIPT;
     $('#when').value = sched.when || $('#when').options[0].value;
     $('#retry').value = sched.retry || $('#retry').options[0].value;
     setText('#preview-voice', cap(s.voice || 'shubh'));
@@ -502,7 +511,7 @@
 
         return apiRequest('/contacts', {
           method: 'POST',
-          body: JSON.stringify({ eventId: ev.id, name: 'Host Test Call', phone: phone })
+          body: JSON.stringify({ eventId: ev.id, name: (CURRENT_USER && CURRENT_USER.name) ? CURRENT_USER.name + ' (Test)' : 'Host Test Call', phone: phone })
         }).then(function (res) {
           return res.data;
         }).catch(function (err) {
@@ -745,11 +754,17 @@
     apiRequest('/auth/me', { method: 'GET' })
       .then(function (res) {
         CURRENT_USER = res.data;
+        var currentId = (CURRENT_USER && (CURRENT_USER.userId || CURRENT_USER.id)) || null;
+        var prevState = read();
+        if (currentId && prevState.userId !== currentId) {
+          localStorage.removeItem(KEY);
+          write({ userId: currentId });
+        }
         pages[page]();
       })
       .catch(function (err) {
         if (err && err.status === 401) {
-          location.href = '/api/auth/signin?callbackUrl=' + encodeURIComponent(location.pathname);
+          location.href = '/login.html';
         } else {
           pages[page]();
         }

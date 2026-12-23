@@ -93,6 +93,7 @@ model User {
   /// [UNVERIFIED - Awaiting PRD v1.0] Auth strategy (email/OTP/OAuth) pending PRD
   email         String?   @unique
   emailVerified DateTime? @map("email_verified")
+  passwordHash  String?   @map("password_hash")
   /// [UNVERIFIED - Awaiting PRD v1.0]
   phoneE164     String?   @unique @map("phone_e164")
   name          String?
