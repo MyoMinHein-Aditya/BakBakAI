@@ -3,144 +3,283 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BakBak.ai — Every guest gets a call</title>
+<title>BakBak.ai — We do the talking. You do the partying.</title>
+<meta name="description" content="BakBak.ai makes AI voice calls to your event guests, collects RSVPs and tracks who is coming.">
 <link rel="icon" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--accent:#721C2A;--ink:#111113;--muted:#6b6b6b;--body:#3f3f44;--line:#e6e6e6;--serif:'Crimson Pro',Georgia,serif}
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
-a{color:inherit;text-decoration:none}
-h1,h2,h3,p{text-wrap:balance}
-p{text-wrap:pretty}
-.wrap{max-width:1200px;margin:0 auto;padding:0 40px}
-
-.top{display:flex;align-items:center;justify-content:space-between;height:80px;border-bottom:1px solid var(--line)}
-.logo{width:170px;height:32px;display:block}
-.top-links{display:flex;align-items:center;gap:32px;font-size:15px;color:var(--body)}
-
-.hero{padding:80px 0 96px;max-width:760px}
-.hero h1{margin:0;font-family:var(--serif);font-size:64px;line-height:68px;font-weight:700;letter-spacing:-0.015em}
-.hero h1 em{font-style:normal;color:var(--accent)}
-.hero-sub{margin:24px 0 0;font-size:19px;line-height:30px;color:var(--body);max-width:520px}
-.hero-actions{margin-top:40px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-.btn{height:52px;padding:0 28px;border-radius:8px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;display:inline-flex;align-items:center}
-.spots{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,0.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.spots b{color:var(--accent)}
-
-.section{padding:96px 0;border-top:1px solid var(--line)}
-.kicker{font-size:13px;line-height:20px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent)}
-.section h2{margin:16px 0 0;font-family:var(--serif);font-size:44px;line-height:52px;font-weight:700;letter-spacing:-0.01em;max-width:720px}
-.section-lead{margin:16px 0 0;font-size:18px;line-height:28px;color:var(--body);max-width:620px}
-
-.blocks{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
-.block{border:1px solid var(--line);border-radius:4px;padding:24px 20px;min-height:220px;display:flex;flex-direction:column;gap:24px}
-.block-n{font-family:var(--serif);font-size:40px;line-height:40px;font-weight:700;color:var(--accent)}
-.block-t{font-size:17px;line-height:24px;font-weight:600}
-.block-d{margin-top:8px;font-size:14px;line-height:22px;color:var(--body)}
-
-.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:56px 0 0;padding:0;list-style:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.num{padding:32px 24px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.num:first-child{border-left:none;padding-left:0}
-.num-v{font-family:var(--serif);font-size:56px;line-height:60px;font-weight:700}
-.num-k{font-size:15px;line-height:22px;color:var(--body)}
-
-.final{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center}
-.final h2{margin:0}
-.final-link{font-size:16px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
-
-.foot{border-top:1px solid var(--line);padding:32px 0;font-size:14px;line-height:22px;color:var(--muted)}
-.foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
-
-@media (max-width:1199px){
-  .wrap{padding:0 32px}
-  .hero h1{font-size:52px;line-height:56px}
-  .blocks{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .num:nth-child(3){border-left:none;padding-left:0}
-}
-@media (max-width:767px){
-  .wrap{padding:0 20px}
-  .top{height:64px}
-  .top-links .hide-m{display:none}
-  .logo{width:136px;height:26px}
-  .hero{padding:48px 0 64px}
-  .hero h1{font-size:40px;line-height:44px}
-  .hero-sub{font-size:17px;line-height:26px}
-  .section{padding:64px 0}
-  .section h2{font-size:32px;line-height:38px}
-  .blocks{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:32px}
-  .block{min-height:0;flex-direction:row;align-items:center;gap:16px}
-  .numbers{grid-template-columns:minmax(0,1fr);margin-top:32px}
-  .num,.num:nth-child(3){border-left:none;padding:24px 0;border-top:1px solid var(--line)}
-  .num:first-child{border-top:none}
-  .num-v{font-size:44px;line-height:48px}
-  .final{grid-template-columns:minmax(0,1fr)}
-  .foot-row{flex-direction:column}
-}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  /* Adds the "js" and loading state before first paint. The timer is a safety net:
+     if the module script fails, the preloader still lifts and the page stays usable. */
+  document.documentElement.classList.add('js', 'is-loading');
+  setTimeout(function () {
+    var pre = document.getElementById('preloader');
+    if (document.documentElement.classList.contains('is-loading')) {
+      document.documentElement.classList.remove('is-loading');
+      document.documentElement.classList.add('is-ready');
+      if (pre) pre.hidden = true;
+    }
+  }, 9000);
+</script>
+<link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Instrument Sans, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="preloader" id="preloader" aria-hidden="true">
+  <p class="pre-word">BakBak<i>.ai</i></p>
+  <p class="pre-tag">We do the talking</p>
+  <p class="pre-count"><span id="pre-num">0</span><small>%</small></p>
+</div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><i class="cursor-dot"></i><span class="cursor-ring"><b class="cursor-label"></b></span></div>
+
+<header class="top" id="top">
+  <div class="wrap top-inner">
+    <a href="index.html" aria-label="BakBak.ai home">
+      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+    </a>
     <nav class="top-links" aria-label="Main">
-      <a class="hide-m" href="#how">How it works</a>
-      <a class="hide-m" href="#numbers">Numbers</a>
+      <a class="hide-s" href="#how">How it works</a>
+      <a class="hide-s" href="#features">Features</a>
+      <a class="hide-s" href="#demo">Live demo</a>
       <a href="signin.html">Sign in</a>
+      <a class="btn btn-small" href="signup.html" data-magnetic="0.3">Get Started</a>
     </nav>
-  </header>
+  </div>
+</header>
 
-  <section class="hero">
-    <h1>Every guest gets a call. <em>Every RSVP</em> lands in your list.</h1>
-    <p class="hero-sub">BakBak.ai calls each guest in a voice you choose and in their language, then records whether they are coming. You set up the event in five steps.</p>
-    <div class="hero-actions">
-      <a class="btn" href="signup.html">Start your invitation</a>
-      <span class="spots"><b>5</b> spots left in early access</span>
-    </div>
-  </section>
+<main id="main">
 
-  <section class="section" id="how">
-    <div class="kicker">How it works</div>
-    <h2>Build the invitation like Lego: five blocks, one call list.</h2>
-    <p class="section-lead">Each block snaps onto the last. You can change any block before you launch.</p>
-    <ol class="blocks">
-      <li class="block"><span class="block-n">1</span><div><div class="block-t">Guests</div><div class="block-d">Import a list. Phone numbers are checked before any call.</div></div></li>
-      <li class="block"><span class="block-n">2</span><div><div class="block-t">Voice</div><div class="block-d">Pick from 37 voices in Hindi, English or Marathi.</div></div></li>
-      <li class="block"><span class="block-n">3</span><div><div class="block-t">Invitation</div><div class="block-d">Write the script. Guests hear their own name and event details.</div></div></li>
-      <li class="block"><span class="block-n">4</span><div><div class="block-t">Test call</div><div class="block-d">Call your own phone and check the voice and replies first.</div></div></li>
-      <li class="block"><span class="block-n">5</span><div><div class="block-t">Launch</div><div class="block-d">Start calling in the window you set. Pause at any time.</div></div></li>
-    </ol>
-  </section>
+  <!-- Hero -->
+  <section class="hero" id="top-hero">
+    <div class="wrap">
+      <p class="eyebrow">AI voice invitations</p>
+      <h1 class="hero-title">
+        <span class="sr-only">We do the talking. You do the partying.</span>
+        <span class="hero-line" data-split="chars" aria-hidden="true">We do the talking.</span>
+        <span class="hero-line is-accent" data-split="chars" aria-hidden="true">You do the partying.</span>
+      </h1>
 
-  <section class="section" id="numbers">
-    <div class="kicker">In numbers</div>
-    <h2>Calls that run on real numbers.</h2>
-    <ul class="numbers">
-      <li class="num"><span class="num-v">37</span><span class="num-k">voices to choose from</span></li>
-      <li class="num"><span class="num-v">15+</span><span class="num-k">calls placed per hour</span></li>
-      <li class="num"><span class="num-v">10%</span><span class="num-k">guests who reply</span></li>
-      <li class="num"><span class="num-v">3</span><span class="num-k">languages at launch</span></li>
-    </ul>
-  </section>
+      <div class="hero-bottom">
+        <div class="hero-copy">
+          <p class="hero-sub" data-reveal>BakBak.ai calls every guest in a voice you choose and in their language, then records who is coming, who is out and who is still to reply.</p>
+          <div class="hero-actions" data-reveal style="--d:.12s">
+            <a class="btn" href="signup.html" data-magnetic="0.35">Get Started</a>
+            <a class="btn btn-ghost" href="#how" data-magnetic="0.35">See How It Works</a>
+          </div>
+          <ul class="facts" data-reveal style="--d:.2s" aria-label="Highlights">
+            <li>37 voices</li>
+            <li>Hindi, English, Marathi</li>
+            <li>Every call says it is an AI assistant</li>
+          </ul>
+        </div>
 
-  <section class="section">
-    <div class="final">
-      <div>
-        <div class="kicker">Start</div>
-        <h2>Your next invitation takes five blocks.</h2>
+        <div class="stage" aria-hidden="true">
+          <div class="invite-card" data-depth="-0.05" data-drag data-cursor="drag">
+            <p class="invite-kicker">You're invited</p>
+            <p class="invite-title">Anaya &amp; Rohan</p>
+            <p class="invite-title-sub">Engagement dinner</p>
+            <dl class="invite-meta">
+              <div><dt>When</dt><dd>Sat 14 Feb, 7 PM</dd></div>
+              <div><dt>Where</dt><dd>Lotus Garden</dd></div>
+            </dl>
+            <div class="wave wave-sm" data-bars="12"></div>
+          </div>
+
+          <div class="call-card" data-depth="0.04">
+            <p class="bubble bubble-ai">Hi Priya, it's BakBak calling for Anaya and Rohan. Can you make it on Saturday?</p>
+            <p class="bubble bubble-guest">Yes, I'll be there!</p>
+            <p class="bubble bubble-ai bubble-late">Wonderful, you're on the list.</p>
+          </div>
+
+          <div class="wave stage-wave" data-depth="0.09" data-bars="18"></div>
+
+          <span class="rsvp rsvp-a" data-depth="-0.12" data-drag data-cursor="drag"><i class="dot dot-yes"></i>Priya · Coming</span>
+          <span class="rsvp rsvp-b" data-depth="0.14" data-drag data-cursor="drag"><i class="dot dot-no"></i>Karan · Can't make it</span>
+          <span class="rsvp rsvp-c" data-depth="-0.08" data-drag data-cursor="drag"><i class="dot dot-wait"></i>Meera · Yet to reply</span>
+        </div>
       </div>
-      <a class="final-link" href="#">Back to top</a>
+    </div>
+
+    <div class="bands" aria-hidden="true">
+      <div class="band band-accent" data-marquee="1">
+        <div class="marquee-track"><div class="marquee-group"><span>RSVP: Yes</span><i>✺</i><span>Can't make it</span><i>✺</i><span>Bringing a +1</span><i>✺</i><span>See you there</span><i>✺</i></div></div>
+      </div>
+      <div class="band band-ink" data-marquee="-1.2">
+        <div class="marquee-track"><div class="marquee-group"><span>We do the talking</span><i>✺</i><span>You do the partying</span><i>✺</i><span>Every guest gets a call</span><i>✺</i></div></div>
+      </div>
     </div>
   </section>
 
-  <footer class="foot">
+  <!-- How it works: pinned, scroll drives the steps -->
+  <section class="how" id="how">
+    <div class="how-sticky">
+      <div class="wrap how-grid">
+        <div class="how-left">
+          <p class="eyebrow">How it works</p>
+          <h2 class="big-title" data-split="words">Three steps. No group-chat chasing.</h2>
+          <ol class="how-nav" aria-label="Steps">
+            <li class="is-active"><span>01</span>Create your event</li>
+            <li><span>02</span>Let BakBak.ai call</li>
+            <li><span>03</span>Watch the RSVPs roll in</li>
+          </ol>
+        </div>
+
+        <div class="panes">
+          <article class="pane is-current">
+            <span class="pane-n">01</span>
+            <h3>Create your event</h3>
+            <p>Add the date, venue and a short script. Import your guest list from a file or paste it in.</p>
+            <div class="pane-visual list-visual" aria-hidden="true">
+              <span><i class="tick"></i>Priya Sharma</span>
+              <span><i class="tick"></i>Karan Mehta</span>
+              <span><i class="tick"></i>Meera Iyer</span>
+            </div>
+          </article>
+          <article class="pane">
+            <span class="pane-n">02</span>
+            <h3>Let BakBak.ai call your guests</h3>
+            <p>Each guest gets a call in your chosen voice. It uses their name and your event details.</p>
+            <div class="pane-visual call-visual" aria-hidden="true">
+              <div class="wave wave-sm wave-live" data-bars="22"></div>
+              <p>Calling Priya…</p>
+            </div>
+          </article>
+          <article class="pane">
+            <span class="pane-n">03</span>
+            <h3>Sit back and watch the RSVPs roll in</h3>
+            <p>Replies appear as they come in: attending, declined or still to reply.</p>
+            <div class="pane-visual count-visual" aria-hidden="true">
+              <p><span class="count-v" data-count="9">0</span><span class="count-of"> of 12 confirmed</span></p>
+              <div class="bar"><i style="--w:75%"></i></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features: pinned, scroll drives a horizontal track -->
+  <section class="feat" id="features">
+    <div class="feat-sticky">
+      <div class="wrap feat-head">
+        <p class="eyebrow eyebrow-light">What it handles</p>
+        <h2 class="big-title big-title-light" data-split="words">Everything after the invite.</h2>
+      </div>
+      <ol class="feat-track">
+        <li class="fcard" data-tilt>
+          <span class="fcard-n">01</span>
+          <div class="fcard-visual" aria-hidden="true"><div class="wave wave-sm wave-card" data-bars="28"></div></div>
+          <div><h3>AI voice invitations</h3><p>A natural call in the voice you pick, in your guest's language.</p></div>
+        </li>
+        <li class="fcard" data-tilt>
+          <span class="fcard-n">02</span>
+          <div class="fcard-visual nudges" aria-hidden="true"><span>Invited · Mon</span><span>Nudge · Wed</span><span class="is-live">Nudge · Fri</span></div>
+          <div><h3>Automated follow-ups</h3><p>Guests who have not replied get a gentle nudge at a time you set.</p></div>
+        </li>
+        <li class="fcard" data-tilt>
+          <span class="fcard-n">03</span>
+          <div class="fcard-visual pills" aria-hidden="true"><span>Yes</span><span>No</span><span>Maybe</span></div>
+          <div><h3>Smart RSVP collection</h3><p>Yes, no or maybe, captured straight from the conversation.</p></div>
+        </li>
+        <li class="fcard" data-tilt>
+          <span class="fcard-n">04</span>
+          <div class="fcard-visual rows" aria-hidden="true">
+            <span><i>P</i>Priya<em>Coming</em></span>
+            <span><i>K</i>Karan<em>Declined</em></span>
+            <span><i>M</i>Meera<em>Waiting</em></span>
+          </div>
+          <div><h3>Guest management</h3><p>Add, edit and organise your list in one place.</p></div>
+        </li>
+        <li class="fcard" data-tilt>
+          <span class="fcard-n">05</span>
+          <div class="fcard-visual" aria-hidden="true"><div class="donut"><b>9<small>/12</small></b></div></div>
+          <div><h3>Event tracking</h3><p>See who is attending, declined or yet to respond at a glance.</p></div>
+        </li>
+      </ol>
+      <div class="feat-progress" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <!-- Live demo -->
+  <section class="section-ink" id="demo">
+    <div class="wrap demo-grid">
+      <div class="demo-copy">
+        <p class="eyebrow eyebrow-light">Live demo</p>
+        <h2 class="big-title big-title-light" data-split="words">Listen in on a real invitation.</h2>
+        <p class="demo-lead" data-reveal>Choose how Priya replies. BakBak.ai keeps the conversation going and updates the RSVP list as the call ends.</p>
+
+        <figure class="sample" id="sample" data-reveal>
+          <button class="sample-play" type="button" id="sample-play" aria-pressed="false" aria-label="Play voice sample" data-cursor="play">
+            <span class="sample-icon" aria-hidden="true"></span>
+          </button>
+          <figcaption>
+            <strong>Sample voice · Priya</strong>
+            <span>Hindi introduction, recorded for BakBak.ai</span>
+          </figcaption>
+          <div class="wave wave-sm sample-wave" data-bars="14" aria-hidden="true"></div>
+          <audio id="sample-audio" preload="none" src="assets/voices/priya.mp4"></audio>
+        </figure>
+
+        <ul class="tally" aria-label="RSVP tally" data-reveal>
+          <li><span class="tally-v" id="tally-yes">0</span><span>Attending</span></li>
+          <li><span class="tally-v" id="tally-no">0</span><span>Declined</span></li>
+          <li><span class="tally-v" id="tally-wait">12</span><span>Yet to reply</span></li>
+        </ul>
+      </div>
+
+      <div class="phone" id="phone" data-reveal>
+        <div class="phone-head">
+          <span class="phone-avatar" aria-hidden="true">B</span>
+          <div class="phone-id">
+            <p class="phone-name">BakBak.ai</p>
+            <p class="phone-status" id="call-status">Ready to call Priya</p>
+          </div>
+          <div class="wave wave-sm phone-wave" data-bars="9" aria-hidden="true"></div>
+        </div>
+        <div class="transcript" id="transcript" aria-live="polite"></div>
+        <div class="choices" id="choices" hidden>
+          <p class="choices-label">Priya replies</p>
+          <button type="button" class="choice" data-reply="yes">Yes, I'll be there</button>
+          <button type="button" class="choice" data-reply="no">Sorry, I can't make it</button>
+          <button type="button" class="choice" data-reply="maybe">Let me check first</button>
+        </div>
+        <div class="phone-foot">
+          <button type="button" class="btn btn-small" id="demo-start">Start the call</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="final">
+    <div class="wrap final-inner">
+      <p class="eyebrow">Your first event</p>
+      <h2 class="final-title" data-scrub>Your guests are waiting. Let BakBak.ai make the calls.</h2>
+      <a class="orb" href="signup.html" data-magnetic="0.4" data-cursor="go">
+        <svg class="orb-ring" viewBox="0 0 200 200" aria-hidden="true">
+          <defs><path id="orb-path" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs>
+          <text><textPath href="#orb-path" textLength="498" lengthAdjust="spacing">GET STARTED • GET STARTED • GET STARTED • </textPath></text>
+        </svg>
+        <span class="orb-label">Get Started</span>
+      </a>
+      <a class="final-link" href="signin.html">Already have an account? Sign in</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot-mark" data-split="chars" aria-hidden="true" data-trigger>BakBak.ai</p>
     <div class="foot-row">
       <span>BakBak.ai · Voice invitations and RSVPs</span>
-      <span>Calls say at the start that they are made by an AI assistant.</span>
+      <span>Every call says at the start that it is made by an AI assistant.</span>
     </div>
-  </footer>
-</div>
+  </div>
+</footer>
+
+<script type="module" src="js/landing/main.js"></script>
 </body>
 </html>
