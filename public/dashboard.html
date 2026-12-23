@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BakBak.ai — Dashboard</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ui.css">
+<style>
+  /* Dashboard-specific layout built on BakBak.ai tokens from css/app.css */
+  .dash-side { position: sticky; top: 0; height: 100vh; }
+  .dash-user {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .dash-user-name { font-weight: 600; color: var(--ink); word-break: break-word; }
+  .dash-user-email { color: var(--muted); font-size: 12px; word-break: break-word; }
+  .dash-user .btn { margin-top: 10px; width: 100%; }
+
+  .dash-content { max-width: 1080px; }
+  .dash-head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* 6 RSVP Summary Cards */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .summary-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    transition: border-color 0.15s ease;
+  }
+  .summary-card:hover { border-color: #d0d0d0; }
+  .summary-label {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .summary-value {
+    font-family: var(--serif);
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .summary-card.is-attending .summary-value { color: #166534; }
+  .summary-card.is-declined .summary-value { color: var(--accent); }
+  .summary-card.is-pending .summary-value { color: #9a6700; }
+  .summary-card.is-unreachable .summary-value { color: #52525b; }
+  .summary-card.is-unclear .summary-value { color: #6d28d9; }
+
+  /* Events Overview section */
+  .events-card { padding: 0; overflow: hidden; }
+  .events-card-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .events-card-head .sub { margin: 0; }
+  .events-count { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+  .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .events-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: left;
+    min-width: 820px;
+  }
+  .events-table thead th {
+    padding: 12px 16px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    background: #fafafa;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .events-table thead th:first-child { padding-left: 24px; }
+  .events-table thead th:last-child { padding-right: 24px; text-align: right; }
+  .events-table tbody td {
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: middle;
+  }
+  .events-table tbody tr:first-child td { border-top: none; }
+  .events-table tbody tr:hover { background: #fcfcfc; }
+  .events-table tbody td:first-child { padding-left: 24px; }
+  .events-table tbody td:last-child { padding-right: 24px; text-align: right; white-space: nowrap; }
+
+  .ev-name { font-weight: 600; color: var(--ink); display: block; }
+  .ev-name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .ev-muted { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .ev-num { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .ev-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .btn-danger-outline {
+    color: var(--accent);
+    border-color: #e6cdd1;
+    background: #ffffff;
+  }
+  .btn-danger-outline:hover { background: #fcf2f4; border-color: var(--accent); }
+
+  /* Status Badges */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    border: 1px solid var(--line);
+    background: #f5f5f5;
+    color: var(--body);
+  }
+  .status-badge.is-running, .status-badge.is-active {
+    background: #eefaf1;
+    border-color: #b7e4c7;
+    color: #166534;
+  }
+  .status-badge.is-completed {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+  }
+  .status-badge.is-paused, .status-badge.is-scheduled {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #9a6700;
+  }
+  .status-badge.is-failed, .status-badge.is-cancelled {
+    background: #fdf2f4;
+    border-color: #efc4cb;
+    color: var(--accent);
+  }
+
+  /* Empty State */
+  .empty-state {
+    padding: 56px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .empty-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #f6eced;
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+  .empty-title { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 32px; font-weight: 600; color: var(--ink); }
+  .empty-desc { margin: 0; max-width: 420px; font-size: 14px; line-height: 22px; color: var(--muted); }
+  .empty-state .btn { margin-top: 8px; }
+
+  /* Error Banner */
+  .dash-error {
+    display: none;
+    padding: 16px 20px;
+    border: 1px solid #efc4cb;
+    background: #fdf2f4;
+    color: #8b1e30;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .dash-error.show { display: flex; }
+
+  /* Loading Skeleton */
+  .skel-line {
+    display: inline-block;
+    height: 36px;
+    width: 64px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #f2f2f2 25%, #e8e8e8 50%, #f2f2f2 75%);
+    background-size: 200% 100%;
+    animation: skel-shimmer 1.2s ease-in-out infinite;
+  }
+  @keyframes skel-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Tablet */
+  @media (max-width: 1199px) {
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* Mobile */
+  @media (max-width: 767px) {
+    .dash-side { position: static; height: auto; flex-wrap: wrap; }
+    .dash-user {
+      margin-top: 0;
+      padding-top: 12px;
+      width: 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dash-user-meta { min-width: 0; flex: 1 1 auto; }
+    .dash-user .btn { margin-top: 0; width: auto; height: 36px; padding: 0 12px; font-size: 13px; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-card { padding: 16px; }
+    .summary-value { font-size: 32px; line-height: 36px; }
+    .events-card-head { padding: 16px 20px; }
+    .dash-head-actions { width: 100%; }
+    .dash-head-actions .btn { width: 100%; }
+  }
+
+  @media (max-width: 479px) {
+    .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body data-page="dashboard">
+<div class="shell" id="shell">
+  <aside class="side dash-side">
+    <a href="/dashboard.html" aria-label="BakBak.ai dashboard">
+      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/dashboard.html" aria-current="page">Dashboard</a>
+      <a href="/event.html">Events</a>
+      <a href="/billing.html">Billing</a>
+    </nav>
+    <div class="dash-user" id="dash-user">
+      <div class="dash-user-meta">
+        <div class="dash-user-name" id="user-name">Loading...</div>
+        <div class="dash-user-email" id="user-email"></div>
+      </div>
+      <a href="data.html" style="display:block;font-size:13px;color:var(--body);font-weight:500">Data &amp; Reset</a>
+      <button id="btn-logout" class="btn" type="button">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content dash-content">
+      <div class="crumb">Workspace / Dashboard</div>
+
+      <header class="head">
+        <div>
+          <h1 class="title">Dashboard</h1>
+          <div class="meta">Track guest RSVPs, call outcomes, and all your invitation events.</div>
+        </div>
+        <div class="dash-head-actions">
+          <a href="data.html" class="btn" id="btn-reset-data">Reset Data</a>
+          <button type="button" class="btn btn-primary" id="btn-new-event">+ New event</button>
+        </div>
+      </header>
+
+      <div class="dash-error" id="dash-error" role="alert">
+        <span id="dash-error-text">Unable to load dashboard data.</span>
+        <button type="button" class="btn btn-small" id="btn-retry">Retry</button>
+      </div>
+
+      <section aria-label="RSVP summary">
+        <ul class="summary-grid" id="summary-grid">
+          <li class="summary-card">
+            <span class="summary-label">Total Guests</span>
+            <span class="summary-value" id="stat-total"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-attending">
+            <span class="summary-label">Attending</span>
+            <span class="summary-value" id="stat-attending"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-declined">
+            <span class="summary-label">Not Attending</span>
+            <span class="summary-value" id="stat-declined"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-pending">
+            <span class="summary-label">Pending Responses</span>
+            <span class="summary-value" id="stat-pending"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-unreachable">
+            <span class="summary-label">Unreachable</span>
+            <span class="summary-value" id="stat-unreachable"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-unclear">
+            <span class="summary-label">Unclear Responses</span>
+            <span class="summary-value" id="stat-unclear"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card events-card" aria-labelledby="events-heading">
+        <div class="events-card-head">
+          <h2 class="sub" id="events-heading">Events Overview</h2>
+          <span class="events-count" id="events-count">Loading events...</span>
+        </div>
+        <div id="events-container">
+          <div class="empty-state">
+            <p class="empty-desc">Loading your events from the server...</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var API = '/api/v1';
+
+  var userNameEl = document.getElementById('user-name');
+  var userEmailEl = document.getElementById('user-email');
+  var logoutBtn = document.getElementById('btn-logout');
+  var newEventBtn = document.getElementById('btn-new-event');
+  var retryBtn = document.getElementById('btn-retry');
+  var errorBanner = document.getElementById('dash-error');
+  var errorText = document.getElementById('dash-error-text');
+  var eventsCountEl = document.getElementById('events-count');
+  var eventsContainer = document.getElementById('events-container');
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function showError(msg) {
+    errorText.textContent = msg || 'Unable to load dashboard data.';
+    errorBanner.classList.add('show');
+  }
+
+  function clearError() {
+    errorBanner.classList.remove('show');
+    errorText.textContent = '';
+  }
+
+  function notifySuccess(msg) {
+    if (window.BakBakUI && window.BakBakUI.notify && typeof window.BakBakUI.notify.success === 'function') {
+      window.BakBakUI.notify.success(msg);
+    }
+  }
+
+  function notifyError(msg) {
+    if (window.BakBakUI && window.BakBakUI.notify && typeof window.BakBakUI.notify.error === 'function') {
+      window.BakBakUI.notify.error(msg);
+    } else {
+      showError(msg);
+    }
+  }
+
+  function formatDate(raw) {
+    if (!raw) return '—';
+    var d = new Date(raw);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function formatDateTime(raw) {
+    if (!raw) return '—';
+    var d = new Date(raw);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  }
+
+  function num(val) {
+    var n = Number(val);
+    return isFinite(n) ? n.toLocaleString('en-IN') : '0';
+  }
+
+  function pickNumber(obj, keys) {
+    if (!obj) return 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (obj[keys[i]] !== undefined && obj[keys[i]] !== null) {
+        var n = Number(obj[keys[i]]);
+        if (isFinite(n)) return n;
+      }
+    }
+    return 0;
+  }
+
+  function statusBadgeClass(status) {
+    var s = String(status || '').toLowerCase();
+    if (s === 'running' || s === 'active' || s === 'in_progress') return 'is-running';
+    if (s === 'completed' || s === 'done') return 'is-completed';
+    if (s === 'paused' || s === 'scheduled') return 'is-paused';
+    if (s === 'failed' || s === 'cancelled' || s === 'canceled') return 'is-failed';
+    return '';
+  }
+
+  function formatStatusLabel(status) {
+    if (!status) return 'Draft';
+    return String(status)
+      .toLowerCase()
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, function (ch) { return ch.toUpperCase(); });
+  }
+
+  function apiRequest(path, options) {
+    var opts = Object.assign({ credentials: 'include' }, options || {});
+    opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    return fetch(API + path, opts).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (res.status === 401) {
+          var err401 = new Error('Unauthorized');
+          err401.status = 401;
+          throw err401;
+        }
+        if (!res.ok || (json && json.ok === false)) {
+          var msg = (json && json.error && json.error.message) || ('Request failed (HTTP ' + res.status + ')');
+          var err = new Error(msg);
+          err.status = res.status;
+          throw err;
+        }
+        return json;
+      });
+    });
+  }
+
+  function redirectToLogin() {
+    window.location.href = '/login.html?callbackUrl=' + encodeURIComponent('/dashboard.html');
+  }
+
+  function setSummaryValues(summary) {
+    document.getElementById('stat-total').textContent = num(
+      pickNumber(summary, ['totalGuests', 'total_guests', 'guestsTotal'])
+    );
+    document.getElementById('stat-attending').textContent = num(
+      pickNumber(summary, ['attending', 'confirmedRsvps', 'confirmed', 'attendingCount'])
+    );
+    document.getElementById('stat-declined').textContent = num(
+      pickNumber(summary, ['notAttending', 'declinedRsvps', 'declined', 'notAttendingCount'])
+    );
+    document.getElementById('stat-pending').textContent = num(
+      pickNumber(summary, ['pendingResponses', 'pending', 'pendingRsvps', 'pendingCount'])
+    );
+    document.getElementById('stat-unreachable').textContent = num(
+      pickNumber(summary, ['unreachable', 'unreachableCount', 'failedCalls'])
+    );
+    document.getElementById('stat-unclear').textContent = num(
+      pickNumber(summary, ['unclearResponses', 'unclear', 'unclearRsvps', 'unclearCount'])
+    );
+  }
+
+  function renderEmptyState() {
+    eventsCountEl.textContent = '0 events';
+    eventsContainer.innerHTML =
+      '<div class="empty-state">' +
+        '<div class="empty-icon" aria-hidden="true">' +
+          '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+            '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>' +
+            '<line x1="16" y1="2" x2="16" y2="6"></line>' +
+            '<line x1="8" y1="2" x2="8" y2="6"></line>' +
+            '<line x1="3" y1="10" x2="21" y2="10"></line>' +
+          '</svg>' +
+        '</div>' +
+        '<h3 class="empty-title">No events yet</h3>' +
+        '<p class="empty-desc">Create your first invitation event to upload a guest list, pick a voice, and start collecting RSVPs.</p>' +
+        '<button type="button" class="btn btn-primary" id="btn-empty-create">Create New Event</button>' +
+      '</div>';
+
+    var emptyCreateBtn = document.getElementById('btn-empty-create');
+    if (emptyCreateBtn) {
+      emptyCreateBtn.addEventListener('click', handleCreateEvent);
+    }
+  }
+
+  function renderEventsTable(events) {
+    if (!Array.isArray(events) || events.length === 0) {
+      renderEmptyState();
+      return;
+    }
+
+    eventsCountEl.textContent = events.length === 1 ? '1 event' : events.length + ' events';
+
+    var rowsHtml = events.map(function (ev) {
+      var id = ev.id || ev.eventId || '';
+      var title = ev.title || ev.name || 'Untitled event';
+      var eventDate = formatDate(ev.startsAt || ev.eventDate || ev.date);
+      var totalGuests = pickNumber(ev, ['totalGuests', 'guestCount', 'total_guests']);
+      var attending = pickNumber(ev, ['attending', 'confirmedRsvps', 'confirmed']);
+      var notAttending = pickNumber(ev, ['notAttending', 'declinedRsvps', 'declined']);
+      var pending = pickNumber(ev, ['pending', 'pendingResponses', 'pendingRsvps']);
+      var campaignStatus = ev.campaignStatus || ev.latestCampaignStatus || ev.status || 'DRAFT';
+      var updatedAt = formatDateTime(ev.updatedAt || ev.lastUpdated);
+      var openHref = 'event.html?eventId=' + encodeURIComponent(id);
+
+      return '<tr>' +
+        '<td><a class="ev-name" href="' + openHref + '">' + esc(title) + '</a></td>' +
+        '<td class="ev-muted">' + esc(eventDate) + '</td>' +
+        '<td class="ev-num">' + num(totalGuests) + '</td>' +
+        '<td class="ev-num">' + num(attending) + '</td>' +
+        '<td class="ev-num">' + num(notAttending) + '</td>' +
+        '<td class="ev-num">' + num(pending) + '</td>' +
+        '<td><span class="status-badge ' + statusBadgeClass(campaignStatus) + '">' + esc(formatStatusLabel(campaignStatus)) + '</span></td>' +
+        '<td class="ev-muted">' + esc(updatedAt) + '</td>' +
+        '<td>' +
+          '<div class="ev-actions">' +
+            '<a class="btn btn-small" href="' + openHref + '">Open Event</a>' +
+            '<button type="button" class="btn btn-small btn-danger-outline" data-delete-id="' + esc(id) + '" data-delete-title="' + esc(title) + '">Delete</button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+
+    eventsContainer.innerHTML =
+      '<div class="table-wrap">' +
+        '<table class="events-table">' +
+          '<thead><tr>' +
+            '<th>Event name</th>' +
+            '<th>Event date</th>' +
+            '<th>Total guests</th>' +
+            '<th>Attending</th>' +
+            '<th>Not attending</th>' +
+            '<th>Pending</th>' +
+            '<th>Campaign status</th>' +
+            '<th>Last updated</th>' +
+            '<th>Actions</th>' +
+          '</tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+      '</div>';
+
+    var deleteButtons = eventsContainer.querySelectorAll('[data-delete-id]');
+    for (var i = 0; i < deleteButtons.length; i++) {
+      deleteButtons[i].addEventListener('click', onDeleteClick);
+    }
+  }
+
+  function onDeleteClick(e) {
+    var btn = e.currentTarget;
+    var eventId = btn.getAttribute('data-delete-id');
+    var eventTitle = btn.getAttribute('data-delete-title') || 'this event';
+    if (!eventId) return;
+
+    if (!window.BakBakUI || typeof window.BakBakUI.confirmModal !== 'function') {
+      notifyError('Dialog component is not ready. Please reload the page.');
+      return;
+    }
+
+    window.BakBakUI.confirmModal({
+      title: 'Delete event?',
+      message: 'Are you sure you want to delete "' + eventTitle + '"? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      danger: true
+    }).then(function (confirmed) {
+      if (!confirmed) return;
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+
+      return apiRequest('/events/' + encodeURIComponent(eventId), { method: 'DELETE' })
+        .then(function () {
+          notifySuccess('Event deleted.');
+          return loadOverview();
+        })
+        .catch(function (err) {
+          if (err && err.status === 401) {
+            redirectToLogin();
+            return;
+          }
+          btn.disabled = false;
+          btn.textContent = 'Delete';
+          notifyError(err.message || 'Could not delete event.');
+        });
+    });
+  }
+
+  function handleCreateEvent() {
+    if (!window.BakBakUI || typeof window.BakBakUI.promptModal !== 'function') {
+      notifyError('Dialog component is not ready. Please reload the page.');
+      return;
+    }
+
+    window.BakBakUI.promptModal({
+      title: 'Create New Event',
+      message: 'Give your invitation event a name. You can add guests, pick a voice, and customize the script next.',
+      label: 'Event name',
+      placeholder: 'e.g., Sharma Family Reception',
+      confirmText: 'Create event',
+      cancelText: 'Cancel'
+    }).then(function (value) {
+      if (value === null || value === undefined) return;
+      var title = String(value).trim();
+      if (!title) return;
+
+      var defaultStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      return apiRequest('/events', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: title,
+          startsAt: defaultStart,
+          timezone: 'Asia/Kolkata'
+        })
+      })
+        .then(function (res) {
+          var created = res && (res.data || res);
+          var newId = created && (created.id || created.eventId);
+          notifySuccess('Event "' + title + '" created.');
+          if (newId) {
+            window.location.href = 'event.html?eventId=' + encodeURIComponent(newId);
+          } else {
+            return loadOverview();
+          }
+        })
+        .catch(function (err) {
+          if (err && err.status === 401) {
+            redirectToLogin();
+            return;
+          }
+          notifyError(err.message || 'Could not create event.');
+        });
+    });
+  }
+
+  function loadOverview() {
+    clearError();
+    return apiRequest('/dashboard/overview', { method: 'GET' })
+      .then(function (res) {
+        var payload = (res && res.data) || res || {};
+        var summary = payload.summary || payload.rsvpSummary || payload;
+        var events = payload.events || [];
+        setSummaryValues(summary);
+        renderEventsTable(events);
+      })
+      .catch(function (err) {
+        if (err && err.status === 401) {
+          redirectToLogin();
+          return;
+        }
+        showError(err.message || 'Unable to load dashboard overview.');
+        setSummaryValues({});
+        eventsCountEl.textContent = 'Unavailable';
+        eventsContainer.innerHTML =
+          '<div class="empty-state">' +
+            '<p class="empty-desc">Could not load events right now. Please try again.</p>' +
+          '</div>';
+      });
+  }
+
+  function init() {
+    logoutBtn.addEventListener('click', function () {
+      logoutBtn.disabled = true;
+      apiRequest('/auth/logout', { method: 'POST' })
+        .catch(function () { return null; })
+        .then(function () {
+          window.location.href = '/index.html';
+        });
+    });
+
+    newEventBtn.addEventListener('click', handleCreateEvent);
+    retryBtn.addEventListener('click', loadOverview);
+
+    apiRequest('/auth/me', { method: 'GET' })
+      .then(function (res) {
+        var user = (res && res.data) || res || {};
+        userNameEl.textContent = user.name || user.email || 'Account';
+        userEmailEl.textContent = user.name && user.email ? user.email : '';
+        return loadOverview();
+      })
+      .catch(function (err) {
+        if (err && err.status === 401) {
+          redirectToLogin();
+          return;
+        }
+        showError(err.message || 'Unable to verify your session.');
+      });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -55,13 +55,23 @@ export function buildAuthConfig(): NextAuthConfig {
         },
       },
     },
+    pages: {
+      signIn: "/login.html",
+    },
     providers: [
-      Google({
-        clientId: env.AUTH_GOOGLE_ID ?? "",
-        clientSecret: env.AUTH_GOOGLE_SECRET ?? "",
-      }),
+      ...(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET
+        ? [
+            Google({
+              clientId: env.AUTH_GOOGLE_ID,
+              clientSecret: env.AUTH_GOOGLE_SECRET,
+            }),
+          ]
+        : []),
     ],
     callbacks: {
+      signIn({ user }) {
+        return user.deletedAt == null;
+      },
       session({ session, user }) {
         if (!user || user.deletedAt != null) {
           return {

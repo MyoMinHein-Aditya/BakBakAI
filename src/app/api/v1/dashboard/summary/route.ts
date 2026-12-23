@@ -6,6 +6,7 @@ const reportsService = createReportsService();
 
 export const GET = withApiHandler(async (request) => {
   const actor = await requireAuth(request);
-  const summary = await reportsService.getDashboardSummary(actor);
+  const eventId = request.nextUrl.searchParams.get("eventId")?.trim() || undefined;
+  const summary = await reportsService.getDashboardSummary(actor, eventId);
   return ok(summary, 200);
 });

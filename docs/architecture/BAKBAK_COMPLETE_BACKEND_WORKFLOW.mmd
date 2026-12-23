@@ -1,0 +1,147 @@
+%%{init: {'theme': 'dark', 'themeVariables': { 'darkMode': true, 'background': '#0a0f1c', 'primaryColor': '#162238', 'primaryTextColor': '#e6edf7', 'primaryBorderColor': '#3b82f6', 'lineColor': '#64748b', 'fontSize': '13px' }}}%%
+flowchart TB
+  %% ============================================================================
+  %% BakBak.ai — Complete Backend Execution Workflow & System Architecture
+  %% Source-verified against branch be/backend-sprint (commit 14891bc)
+  %% Legend:
+  %%   Green  (#10b981) = Implemented & verified
+  %%   Blue   (#3b82f6) = Internal backend processing
+  %%   Purple (#8b5cf6) = PostgreSQL persistence (source of truth)
+  %%   Orange (#f59e0b) = Redis / BullMQ / Worker layer
+  %%   Red    (#ef4444) = Validation failure / rejected / fail-closed
+  %%   Dashed (#64748b) = Planned / deferred integration
+  %% ============================================================================
+
+  classDef implemented fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+  classDef backend fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#eff6ff
+  classDef db fill:#3b0764,stroke:#a855f7,stroke-width:2px,color:#f5f3ff
+  classDef queue fill:#451a03,stroke:#f59e0b,stroke-width:2px,color:#fffbeb
+  classDef error fill:#450a0a,stroke:#ef4444,stroke-width:2px,color:#fef2f2
+  classDef deferred fill:#1e293b,stroke:#64748b,stroke-width:2px,stroke-dasharray:6 4,color:#cbd5e1
+  classDef frontend fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e0f2fe
+  classDef emphasis fill:#172554,stroke:#22d3ee,stroke-width:3px,color:#ecfeff
+
+  %% 1. USER INTERACTION LAYER
+  subgraph L1["1. USER INTERACTION LAYER"]
+    U["Event Host (B2C User)"]:::frontend
+  end
+
+  %% 2. FRONTEND LAYER (small entry-point layer)
+  subgraph L2["2. FRONTEND LAYER (Entry Point Only — Team Owned)"]
+    FE["Next.js App Router UI\n(Teammate Frontend)"]:::frontend
+  end
+
+  %% 3. API & AUTHENTICATION LAYER
+  subgraph L3["3. API & AUTHENTICATION LAYER (Next.js 15 App Router / Vercel)"]
+    AUTH_ROUTE["GET/POST /api/auth/[...nextauth]\nAuth.js v5 + Google OAuth\nPrismaAdapter + DB Sessions"]:::implemented
+    AUTH_ME["GET /api/v1/auth/me\nPOST /api/v1/auth/logout\n(revokeSessionByToken)"]:::implemented
+    HEALTH["GET /api/v1/health\nSELECT 1 + pingRedis() (200/503)"]:::implemented
+    MW["withApiHandler() + x-request-id\nparseJsonBody() / Zod Validation"]:::backend
+    GUARD["requireAuth(req) -> AuthActor { userId, role }\n(AuthJsAuthProvider; fail-closed 401)"]:::implemented
+    AUTH_FAIL["401 Unauthorized / 403 Forbidden\n400 ValidationError"]:::error
+  end
+
+  %% 4. BACKEND BUSINESS LOGIC LAYER
+  subgraph L4["4. BACKEND BUSINESS LOGIC LAYER (src/modules/*)"]
+    EV["Events: POST/GET/PATCH/DELETE /api/v1/events\ncreateEvent() · listEvents() · updateEvent() · deleteEvent()"]:::backend
+    CT["Contacts: /api/v1/contacts & /import\ncreateGuest() · importContactsCsv() (1MB/1000 rows)\nE.164 normalize · valid / duplicate / invalid rows"]:::backend
+    VP["Voices: /api/v1/voices\ncreateVoice() · listVoices() · updateVoice() · deleteVoice()\n(Provider-neutral config; NO live Sarvam call)"]:::backend
+    CP["Campaigns: /api/v1/campaigns\ncreateCampaign() · updateCampaign()\npauseCampaign() · resumeCampaign() · cancelCampaign()\nLifecycle: DRAFT -> ACTIVE <-> PAUSED -> CANCELLED"]:::backend
+
+    subgraph START_BOX["F. CAMPAIGN START — CRITICAL COMPLIANCE & IDEMPOTENCY PATH"]
+      ST_ROUTE["POST /api/v1/campaigns/[campaignId]/start\nstartDemoCampaign(actor, campaignId, input)"]:::emphasis
+      ELIG["findEligibleGuests({ userId, eventId, limit<=5 })"]:::emphasis
+      COMP["Compliance Service\nfilterOutOptedOut() / findOptedOutPhones()\n(GLOBAL + HOST OptOut; fails safely on error)"]:::emphasis
+      OPT_REJ["Excluded / Fail-Closed\nOpted-out guest skipped\nCompliance error aborts dispatch"]:::error
+      CJ_CREATE["findOrCreateCallJob()\nUnique (campaignId, guestId) + idempotencyKey"]:::emphasis
+    end
+
+    CALLS_API["Call Logs: GET /api/v1/calls\nGET /api/v1/calls/[callId]\nGET /api/v1/campaigns/[campaignId]/calls"]:::backend
+  end
+
+  %% 5. QUEUE & WORKER PROCESSING LAYER
+  subgraph L5["5. QUEUE & WORKER PROCESSING LAYER (src/lib/redis.ts + src/workers/*)"]
+    RED["Redis 7 (localhost:6379)\npingRedis() · Coordination & Queues\n(NOT permanent DB)"]:::queue
+    BMQ["BullMQ Queues (prefix: bakbak:{NODE_ENV}:bull)\ncampaign-dispatch · call-execution · webhook-processing\ntranscript-processing · rsvp-processing · export-processing · dead-letter"]:::queue
+    ENQ["tryEnqueueDemoCallJobs()\nRedis OK -> BullMQ | Down -> db-fallback"]:::queue
+    RUN["runBoundedDemoSimulation()\nmax 5 guests · max 2 concurrent · max 1 retry\n(DEMO_MAX_CONCURRENT_CALLS=2, DEMO_MAX_RETRIES=1)"]:::queue
+    WRK["External Node/TS Worker Pool\n(src/workers/index.ts · :4000/health & /ready)\nSIGTERM/SIGINT graceful drain"]:::queue
+  end
+
+  %% 6. EXTERNAL PROVIDER LAYER
+  subgraph L6["6. EXECUTION & EXTERNAL PROVIDER LAYER"]
+    DEMO["Current MVP: DEMO_SIMULATION\ncreateDemoTelephonyAdapter()\nSimulated COMPLETED / FAILED / BUSY / NO_ANSWER"]:::implemented
+    EXO["[DEFERRED] Live Telephony Adapter\nExotel Outbound Calls & Callbacks"]:::deferred
+    SAR["[DEFERRED] AI Speech Adapter\nSarvam AI (Bulbul TTS / Saaras STT)\n(src/modules/ai-speech/index.ts stub)"]:::deferred
+  end
+
+  %% 7. WEBHOOK, RSVP & REPORTING LAYER
+  subgraph L8["7. WEBHOOK, RSVP & REPORTING LAYER"]
+    WH_ROUTE["POST /api/v1/webhooks/exotel/status\nverifyExotelWebhookSecret() (fail-closed in prod)"]:::backend
+    WH_SVC["processExotelStatusWebhook()\nIdempotency: (provider, providerEventId)\nMonotonic STATUS_RANK guard"]:::backend
+    WH_REJ["401 Invalid/Missing Secret\nDuplicate -> 200 (duplicate:true)\nOut-of-order -> ignored"]:::error
+    RSVP_API["GET /api/v1/rsvps · PATCH /api/v1/rsvps/[rsvpId]\nupdateRsvp() -> source: HOST_MANUAL + AuditLog\nStates: CONFIRMED · DECLINED · MAYBE\nCALLBACK_REQUESTED · UNCLEAR · PENDING"]:::implemented
+    DASH["GET /api/v1/dashboard/summary\ngetDashboardSummary() (live PG counts)\nEvents · Guests · Campaigns · Calls\nCompleted · Failed · Confirmed · Declined · Pending"]:::implemented
+  end
+
+  %% 8. DATABASE & PERSISTENCE LAYER
+  subgraph L7["8. DATABASE & PERSISTENCE LAYER (PostgreSQL 16 via Prisma 7 @prisma/adapter-pg)"]
+    PG_AUTH["Auth Tables\nUser · Account · Session · VerificationToken"]:::db
+    PG_CORE["Core Domain Tables\nEvent · Guest · VoiceProfile · VoiceConsent · Campaign"]:::db
+    PG_CALL["Call & Webhook Tables\nCallJob · CallAttempt · Transcript · WebhookEvent · DeadLetterJob"]:::db
+    PG_RSVP["RSVP & Compliance Tables\nRsvp (separate from CallStatus!) · OptOut · AuditLog · ExportJob"]:::db
+  end
+
+  %% CONNECTIONS — NUMBERED FLOW
+  U -->|"1. Action"| FE
+  FE -->|"2. Google OAuth"| AUTH_ROUTE
+  AUTH_ROUTE -->|"3. Persist Session"| PG_AUTH
+  FE -->|"4. Protected Request"| MW
+  MW -->|"5. Verify Session"| GUARD
+  GUARD -->|"Fail"| AUTH_FAIL
+  GUARD -->|"6. Authenticated Actor"| EV
+  GUARD --> CT
+  GUARD --> VP
+  GUARD --> CP
+  GUARD --> ST_ROUTE
+  GUARD --> CALLS_API
+  GUARD --> RSVP_API
+  GUARD --> DASH
+  FE --> AUTH_ME
+  FE --> HEALTH
+  HEALTH --> PG_AUTH
+  HEALTH --> RED
+
+  EV -->|"7. Prisma Write"| PG_CORE
+  CT -->|"8. Valid/Dedup Write"| PG_CORE
+  VP -->|"9. Provider-Neutral Save"| PG_CORE
+  CP -->|"10. Campaign Save"| PG_CORE
+
+  ST_ROUTE -->|"11. Load Candidates"| ELIG
+  ELIG -->|"12. Check OptOut"| COMP
+  COMP -->|"Read"| PG_RSVP
+  COMP -->|"Opted-out / Error"| OPT_REJ
+  COMP -->|"13. Filtered Guests"| CJ_CREATE
+  CJ_CREATE -->|"14. Persist CallJob"| PG_CALL
+  CJ_CREATE -->|"15. Enqueue"| ENQ
+  ENQ -->|"Redis OK"| BMQ
+  BMQ --> RED
+  BMQ -.->|"Worker Consume"| WRK
+  ENQ -->|"16. Execute Bounded"| RUN
+  RUN -->|"MVP Mode"| DEMO
+  DEMO -->|"17. Persist Attempt/Transcript\n& PENDING Rsvp (NO auto-confirm!)"| PG_CALL
+  DEMO --> PG_RSVP
+  RUN -.->|"Future"| EXO
+  WRK -.->|"Future"| SAR
+
+  EXO -.->|"18. Status Callback"| WH_ROUTE
+  WH_ROUTE -->|"19. Verify & Process"| WH_SVC
+  WH_SVC -->|"Invalid/Dup/Stale"| WH_REJ
+  WH_SVC -->|"20. Monotonic Update"| PG_CALL
+
+  PG_RSVP -->|"21. Manual Review"| RSVP_API
+  RSVP_API -->|"22. Update + AuditLog"| PG_RSVP
+  PG_CORE -->|"23. Aggregate"| DASH
+  PG_CALL --> DASH
+  PG_RSVP --> DASH
+  DASH -->|"24. Summary JSON"| FE

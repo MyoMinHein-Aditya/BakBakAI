@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BakBak.ai — Data &amp; Reset</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ui.css">
+<style>
+  .health-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .health-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; background: #fff; }
+  .health-k { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .health-v { margin-top: 6px; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+  .dot-ok { width: 8px; height: 8px; border-radius: 50%; background: #166534; display: inline-block; }
+  .dot-bad { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .counts-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .count-val { font-family: var(--serif); font-size: 36px; line-height: 40px; font-weight: 700; color: var(--ink); }
+  .danger-card { border: 1px solid #e6cdd1; background: #fffafb; }
+  .danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid #f0dcdf; }
+  .danger-row:first-of-type { border-top: none; padding-top: 4px; }
+  .btn-danger { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .btn-danger:hover { background: #5b1521; border-color: #5b1521; }
+  .account-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; }
+  .account-link { display: block; margin-top: 8px; font-size: 13px; color: var(--body); font-weight: 500; }
+  .account-link:hover { color: var(--accent); }
+  .account-link[aria-current="page"] { color: var(--accent); font-weight: 600; }
+  @media (max-width: 1024px) {
+    .counts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .counts-grid, .health-grid { grid-template-columns: minmax(0, 1fr); }
+    .account-footer { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" style="position:sticky;top:0;height:100vh">
+    <a href="dashboard.html" aria-label="BakBak.ai dashboard">
+      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="event.html">Events</a>
+      <a href="billing.html">Billing</a>
+    </nav>
+    <div class="account-footer" id="account-box" style="display:none">
+      <div id="user-name" style="font-weight:600;color:var(--ink);word-break:break-word"></div>
+      <div id="user-email" style="color:var(--muted);font-size:12px;word-break:break-word;margin-top:2px"></div>
+      <a class="account-link" href="data.html" aria-current="page">Data &amp; Reset</a>
+      <button id="btn-logout" class="btn" type="button" style="margin-top:10px;width:100%">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content">
+      <div class="head">
+        <div>
+          <div class="crumb">Account · Data management</div>
+          <h1 class="title">Data &amp; Reset</h1>
+          <p class="meta">Inspect database health, download a backup, or safely reset your application data.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-refresh" type="button">Refresh status</button>
+          <a class="btn btn-primary" id="btn-backup" href="/api/v1/data/backup">Download backup (JSON)</a>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="health-title">
+        <h2 id="health-title" class="sub">System health</h2>
+        <div class="health-grid">
+          <div class="health-card">
+            <div class="health-k">Database status</div>
+            <div class="health-v" id="st-db">Checking…</div>
+          </div>
+          <div class="health-card">
+            <div class="health-k">Cache status</div>
+            <div class="health-v" id="st-redis">Checking…</div>
+          </div>
+          <div class="health-card">
+            <div class="health-k">Last backup exported</div>
+            <div class="health-v" id="st-backup">Never</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="counts-title">
+        <h2 id="counts-title" class="sub">Your stored records</h2>
+        <div class="counts-grid">
+          <div class="stat"><span class="stat-k">Events</span><span class="count-val" id="c-events">—</span></div>
+          <div class="stat"><span class="stat-k">Guests</span><span class="count-val" id="c-guests">—</span></div>
+          <div class="stat"><span class="stat-k">Campaigns</span><span class="count-val" id="c-campaigns">—</span></div>
+          <div class="stat"><span class="stat-k">Calls</span><span class="count-val" id="c-calls">—</span></div>
+          <div class="stat"><span class="stat-k">RSVPs</span><span class="count-val" id="c-rsvps">—</span></div>
+        </div>
+      </section>
+
+      <section class="card danger-card" aria-labelledby="reset-title">
+        <h2 id="reset-title" class="sub">Reset Data</h2>
+        <p class="hint">Export a backup before running any destructive reset. All resets are transactional and recorded in the audit log.</p>
+
+        <div class="danger-row" style="margin-top:16px">
+          <div style="flex:1 1 280px;min-width:0">
+            <strong style="font-size:15px">Reset Current Event</strong>
+            <p class="hint" style="margin-top:4px">Deletes guests, campaigns, calls, transcripts, and RSVPs for one selected event.</p>
+            <div style="margin-top:10px;max-width:320px">
+              <select id="reset-event-select" class="select" aria-label="Select event to reset"></select>
+            </div>
+          </div>
+          <button class="btn" id="btn-reset-event" type="button">Reset Event Data</button>
+        </div>
+
+        <div class="danger-row">
+          <div style="flex:1 1 280px;min-width:0">
+            <strong style="font-size:15px;color:var(--accent)">Reset All Application Data</strong>
+            <p class="hint" style="margin-top:4px">Clears all your events, guests, campaigns, calls, transcripts, and RSVPs. Preserves schema, migrations, and your account.</p>
+            <label class="check" style="margin-top:8px">
+              <input type="checkbox" id="confirm-all-checkbox">
+              <span>I understand this permanently deletes all my business data.</span>
+            </label>
+          </div>
+          <button class="btn btn-danger" id="btn-reset-all" type="button" disabled>Reset All My Data</button>
+        </div>
+
+        <p class="note" style="margin-top:12px">Full database reset is an infrastructure-only operation and is intentionally disabled in the application UI.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'bakbak.state.v1';
+
+  function api(path, opts) {
+    return fetch('/api/v1' + path, Object.assign({ credentials: 'include' }, opts || {}))
+      .then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (json) {
+          if (res.status === 401) {
+            location.href = '/login.html?callbackUrl=' + encodeURIComponent('/data.html');
+            throw new Error('Authentication required');
+          }
+          if (!res.ok || !json || json.ok === false) {
+            throw new Error((json && json.error && json.error.message) || ('Request failed (HTTP ' + res.status + ')'));
+          }
+          return json;
+        });
+      });
+  }
+
+  function setText(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
+  function loadStatus() {
+    api('/data/status', { method: 'GET' }).then(function (res) {
+      var d = res.data;
+      var dbEl = document.getElementById('st-db');
+      dbEl.innerHTML = d.health.database === 'ok'
+        ? '<span class="dot-ok"></span> Connected' + (d.health.databaseLatencyMs != null ? ' (' + d.health.databaseLatencyMs + 'ms)' : '')
+        : '<span class="dot-bad"></span> Unavailable';
+      var rEl = document.getElementById('st-redis');
+      rEl.innerHTML = d.health.redis === 'ok'
+        ? '<span class="dot-ok"></span> Connected'
+        : '<span class="dot-bad"></span> Degraded (fallback active)';
+      setText('st-backup', d.lastBackupAt ? new Date(d.lastBackupAt).toLocaleString() : 'Never');
+
+      setText('c-events', String(d.counts.totalEvents));
+      setText('c-guests', String(d.counts.totalGuests));
+      setText('c-campaigns', String(d.counts.totalCampaigns));
+      setText('c-calls', String(d.counts.totalCalls));
+      setText('c-rsvps', String(d.counts.totalRsvps));
+
+      var sel = document.getElementById('reset-event-select');
+      var events = d.events || [];
+      sel.innerHTML = events.length === 0
+        ? '<option value="">No events available</option>'
+        : events.map(function (ev) {
+            return '<option value="' + ev.id.replace(/"/g, '&quot;') + '">' +
+              ev.title.replace(/</g, '&lt;') + ' (' + ev.guests + ' guests, ' + ev.calls + ' calls)</option>';
+          }).join('');
+      document.getElementById('btn-reset-event').disabled = events.length === 0;
+      if (window.BakBakUI && window.BakBakUI.enhanceSelects) {
+        window.BakBakUI.enhanceSelects(document);
+      }
+    }).catch(function (err) {
+      if (window.BakBakUI) window.BakBakUI.notify.error(err.message);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    api('/auth/me', { method: 'GET' }).then(function (res) {
+      var u = res.data;
+      setText('user-name', u.name || u.email || 'Account');
+      setText('user-email', u.email || '');
+      document.getElementById('account-box').style.display = 'block';
+      loadStatus();
+    }).catch(function () {});
+
+    document.getElementById('btn-refresh').addEventListener('click', loadStatus);
+
+    document.getElementById('btn-backup').addEventListener('click', function () {
+      if (window.BakBakUI) window.BakBakUI.notify.info('Preparing backup download…');
+      setTimeout(loadStatus, 1500);
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', function () {
+      api('/auth/logout', { method: 'POST' }).catch(function () {}).then(function () {
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        location.href = '/index.html';
+      });
+    });
+
+    var allCheckbox = document.getElementById('confirm-all-checkbox');
+    var allBtn = document.getElementById('btn-reset-all');
+    allCheckbox.addEventListener('change', function () {
+      allBtn.disabled = !allCheckbox.checked;
+    });
+
+    document.getElementById('btn-reset-event').addEventListener('click', function () {
+      var eventId = document.getElementById('reset-event-select').value;
+      if (!eventId) return;
+      window.BakBakUI.promptModal({
+        title: 'Reset Event Data',
+        label: 'Type RESET to delete guests, campaigns, calls, and RSVPs for this event',
+        placeholder: 'RESET',
+        confirmText: 'Reset Event',
+        cancelText: 'Cancel',
+        validate: function (val) { return val === 'RESET' ? null : 'Please type RESET exactly to confirm.'; }
+      }).then(function (text) {
+        if (text !== 'RESET') return;
+        api('/data/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'event', eventId: eventId, confirmation: 'RESET' })
+        }).then(function () {
+          window.BakBakUI.notify.success('Event data reset successfully.');
+          loadStatus();
+        }).catch(function (err) {
+          window.BakBakUI.notify.error(err.message);
+        });
+      });
+    });
+
+    allBtn.addEventListener('click', function () {
+      if (!allCheckbox.checked) return;
+      window.BakBakUI.promptModal({
+        title: 'Reset All Application Data',
+        label: 'Type RESET to permanently delete all your events, guests, campaigns, calls, and RSVPs',
+        placeholder: 'RESET',
+        confirmText: 'Delete All Data',
+        cancelText: 'Cancel',
+        validate: function (val) { return val === 'RESET' ? null : 'Please type RESET exactly to confirm.'; }
+      }).then(function (text) {
+        if (text !== 'RESET') return;
+        api('/data/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'all_user_data', confirmation: 'RESET', secondConfirmation: true })
+        }).then(function () {
+          try { localStorage.removeItem(KEY); } catch (e) {}
+          allCheckbox.checked = false;
+          allBtn.disabled = true;
+          window.BakBakUI.notify.success('All application data reset.');
+          loadStatus();
+        }).catch(function (err) {
+          window.BakBakUI.notify.error(err.message);
+        });
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

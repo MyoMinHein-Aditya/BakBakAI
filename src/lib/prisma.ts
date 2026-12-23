@@ -11,8 +11,17 @@ const globalForPrisma = globalThis as unknown as {
  * Deferring instantiation avoids build-time failures when runtime `DATABASE_URL` is absent.
  */
 export function getPrisma(): PrismaClient {
-  if (globalForPrisma.prisma) {
-    return globalForPrisma.prisma;
+  const existing = globalForPrisma.prisma;
+  const hasLatestModels =
+    existing !== undefined &&
+    "rateCard" in existing &&
+    "callUsageRecord" in existing &&
+    "ledgerTransaction" in existing &&
+    "invoice" in existing &&
+    "paymentRecord" in existing;
+
+  if (existing && hasLatestModels) {
+    return existing;
   }
 
   const { DATABASE_URL, NODE_ENV } = getServerEnv();

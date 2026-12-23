@@ -2,6 +2,16 @@ import { pathToFileURL } from "node:url";
 import { Worker, type ConnectionOptions, type Job } from "bullmq";
 import { logger } from "@/lib/logger";
 import { closeRedisConnections, createRedisConnection } from "@/lib/redis";
+import {
+  handleSequentialCallTerminal,
+  processSequentialDispatchJob,
+  processSequentialPollJob,
+  recoverActiveSequentialBatches,
+  SEQUENTIAL_JOB_NAMES,
+  type SequentialAdvanceJobData,
+  type SequentialDispatchJobData,
+  type SequentialPollJobData,
+} from "@/modules/calls/sequential-call.service";
 import { startWorkerHealthServer, type WorkerHealthController } from "@/workers/health";
 import {
   closeQueues,
@@ -11,7 +21,7 @@ import {
 } from "@/workers/queues";
 
 export const WORKER_CONCURRENCY: Record<Phase1QueueName, number> = {
-  "campaign-dispatch": 2,
+  "campaign-dispatch": 1,
   "call-execution": 5,
   "webhook-processing": 10,
   "transcript-processing": 3,
@@ -27,11 +37,32 @@ export interface WorkerRuntime {
   shutdown: (signal?: string) => Promise<void>;
 }
 
-async function processPlaceholderJob(
+async function processQueueJob(
   queueName: Phase1QueueName,
   job: Job
-): Promise<{ status: string; queue: Phase1QueueName; jobId: string | undefined }> {
-  logger.info("Worker received job (Phase 1 foundation stub)", {
+): Promise<unknown> {
+  if (queueName === "campaign-dispatch") {
+    if (job.name === SEQUENTIAL_JOB_NAMES.DISPATCH) {
+      const data = job.data as SequentialDispatchJobData;
+      return processSequentialDispatchJob(data.campaignId);
+    }
+    if (job.name === SEQUENTIAL_JOB_NAMES.POLL) {
+      const data = job.data as SequentialPollJobData;
+      return processSequentialPollJob(data);
+    }
+    if (job.name === SEQUENTIAL_JOB_NAMES.ADVANCE) {
+      const data = job.data as SequentialAdvanceJobData;
+      return handleSequentialCallTerminal({
+        campaignId: data.campaignId,
+        callJobId: data.callJobId,
+        status: data.status,
+        errorMessage: data.errorMessage ?? null,
+        source: data.source,
+      });
+    }
+  }
+
+  logger.info("Worker received job", {
     queue: queueName,
     jobId: job.id,
     jobName: job.name,
@@ -62,7 +93,7 @@ export async function startWorkerRuntime(options?: {
       connectionName: `bakbak-worker-${queueName}`,
     });
 
-    const worker = new Worker(queueName, async (job) => processPlaceholderJob(queueName, job), {
+    const worker = new Worker(queueName, async (job) => processQueueJob(queueName, job), {
       connection: connection as unknown as ConnectionOptions,
       prefix,
       concurrency: WORKER_CONCURRENCY[queueName],
@@ -92,6 +123,13 @@ export async function startWorkerRuntime(options?: {
     prefix,
     queues: PHASE1_QUEUE_NAMES,
     healthPort: health.port,
+  });
+
+  // Crash/restart recovery: resume any active sequential batches persisted in PostgreSQL.
+  void recoverActiveSequentialBatches().catch((err: unknown) => {
+    logger.warn("Sequential batch recovery check failed on startup", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   });
 
   let shutdownPromise: Promise<void> | null = null;

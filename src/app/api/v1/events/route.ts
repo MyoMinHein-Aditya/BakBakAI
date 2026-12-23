@@ -1,6 +1,7 @@
 import { ok, withApiHandler } from "@/lib/api-response";
 import { parseJsonBody, validateInput } from "@/lib/validation";
 import { requireAuth } from "@/modules/auth";
+import { provisionOrSyncEventAgent } from "@/modules/event-agents";
 import {
   createEventSchema,
   createEventService,
@@ -25,7 +26,14 @@ export const POST = withApiHandler(async (request) => {
   const actor = await requireAuth(request);
   const input = await parseJsonBody(request, createEventSchema);
   const event = await eventService.createEvent(actor, input);
-  return ok(event, 201);
+  const agent = await provisionOrSyncEventAgent({
+    userId: event.userId,
+    eventId: event.id,
+    title: event.title,
+    scriptTemplate: event.scriptTemplate,
+    languageCode: event.languageCode,
+  });
+  return ok({ ...event, agent }, 201);
 });
 
 export const GET = withApiHandler(async (request) => {

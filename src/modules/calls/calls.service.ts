@@ -2,9 +2,19 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  ServiceUnavailableError,
   ValidationError,
 } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import type { AuthActor } from "@/modules/auth";
+import { getInternalEventAgent } from "@/modules/event-agents";
+import { createBolnaVoiceProvider } from "@/modules/voice-providers/bolna.adapter";
+import {
+  createBolnaBatch,
+  scheduleBolnaBatch,
+} from "@/modules/voice-providers/bolna-batch";
+import { resolveVoiceProviderConfig } from "@/modules/voice-providers/provider-config";
+import type { VoicePack } from "@/modules/voice-providers/voice-providers.types";
 import {
   createPrismaCallsRepository,
   type CallsRepository,
@@ -83,7 +93,10 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         );
       }
 
-      const maxDemoGuests = Math.min(Math.max(input.maxDemoGuests ?? 5, 1), 5);
+      const isBolnaLive = (process.env.VOICE_PROVIDER ?? "demo").trim().toLowerCase() === "bolna";
+      const maxGuests = isBolnaLive
+        ? Math.min(Math.max(input.maxDemoGuests ?? 500, 1), 500)
+        : Math.min(Math.max(input.maxDemoGuests ?? 5, 1), 5);
       const metadataGuestIds =
         campaign.metadata &&
         typeof campaign.metadata === "object" &&
@@ -96,7 +109,7 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         userId: actor.userId,
         eventId: campaign.eventId,
         guestIds,
-        limit: maxDemoGuests,
+        limit: maxGuests,
       });
 
       if (guests.length === 0) {
@@ -139,6 +152,201 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         }
       }
 
+      // SINGLE EXECUTION PATH: When VOICE_PROVIDER=bolna, dispatch directly through
+      // Bolna's official API (POST /call for single test call, POST /batches + /schedule
+      // for multi-guest campaigns). Never double-dispatch through BullMQ.
+      const activeProviderName = (process.env.VOICE_PROVIDER ?? "demo").trim().toLowerCase();
+      if (activeProviderName === "bolna") {
+        const providerCfg = resolveVoiceProviderConfig();
+        if (providerCfg.provider !== "bolna") {
+          throw new ServiceUnavailableError("Expected Bolna provider configuration.");
+        }
+        if (!providerCfg.telephonyEnabled) {
+          throw new ServiceUnavailableError(
+            "Outbound calling is disabled (set BOLNA_TELEPHONY_ENABLED=true)."
+          );
+        }
+
+        const eventAgent = await getInternalEventAgent(campaign.eventId);
+        if (!eventAgent || eventAgent.status !== "PROVISIONED" || !eventAgent.providerAgentId) {
+          throw new ValidationError(
+            "The invitation assistant for this event is not ready yet. Finish setup on the Event or Voice step before calling."
+          );
+        }
+
+        const updatedCampaign = await repository.markCampaignActive(
+          campaign.id,
+          campaign.startedAt ?? new Date()
+        );
+
+        // Single call (e.g. Test Call) -> POST /call
+        if (runnableTargets.length === 1) {
+          const target = runnableTargets[0]!;
+          const bolna = createBolnaVoiceProvider(providerCfg);
+          const attemptNo = target.attemptCount + 1;
+          const attemptKey = buildIdempotencyKey("attempt", target.callJobId, attemptNo);
+          const attempt = await repository.createAttempt({
+            userId: actor.userId,
+            callJobId: target.callJobId,
+            attemptNo,
+            idempotencyKey: attemptKey,
+            provider: "bolna",
+            startedAt: new Date(),
+          });
+
+          try {
+            const callRes = await bolna.createCall({
+              callJobId: target.callJobId,
+              attemptNo,
+              idempotencyKey: attemptKey,
+              eventId: target.eventId,
+              guestId: target.guestId,
+              providerAgentId: eventAgent.providerAgentId,
+              recipientPhoneE164: target.phoneE164,
+              guestName: target.guestName,
+              promptTemplate: target.scriptTemplate ?? "",
+              variables: { guestName: target.guestName },
+              voicePack: (eventAgent.voicePack as VoicePack) || "female_1",
+              languageCode: target.preferredLanguage ?? eventAgent.languageCode ?? "hi-IN",
+            });
+
+            const { prisma } = await import("@/lib/prisma");
+            await prisma.callAttempt.update({
+              where: { id: attempt.id },
+              data: {
+                provider: "bolna",
+                providerCallSid: callRes.providerCallId,
+                status: callRes.status,
+              },
+            });
+            await prisma.callJob.update({
+              where: { id: target.callJobId },
+              data: {
+                status: callRes.status,
+                attemptCount: attemptNo,
+              },
+            });
+
+            return {
+              campaign: updatedCampaign,
+              jobsCreated,
+              jobsExecuted: 1,
+              queueBackend: "bolna-call",
+              mode: "BOLNA_LIVE",
+              providerBatchId: null,
+            };
+          } catch (err) {
+            const errMsg = err instanceof Error ? err.message : "Bolna call dispatch failed";
+            const { prisma } = await import("@/lib/prisma");
+            await prisma.callAttempt.update({
+              where: { id: attempt.id },
+              data: {
+                provider: "bolna",
+                status: "FAILED",
+                errorCode: "BOLNA_DISPATCH_FAILED",
+                errorMessage: errMsg,
+                endedAt: new Date(),
+              },
+            });
+            await prisma.callJob.update({
+              where: { id: target.callJobId },
+              data: {
+                status: "FAILED",
+                attemptCount: attemptNo,
+                lastErrorCode: "BOLNA_DISPATCH_FAILED",
+                lastErrorMessage: errMsg,
+                completedAt: new Date(),
+              },
+            });
+            logger.warn("Bolna single call dispatch failed", {
+              campaignId: campaign.id,
+              callJobId: target.callJobId,
+              error: errMsg,
+            });
+            throw new ServiceUnavailableError(errMsg);
+          }
+        }
+
+        // Multi-guest campaign -> Bolna built-in Batch API (POST /batches -> POST /batches/:id/schedule)
+        if (runnableTargets.length > 1) {
+          try {
+            const batch = await createBolnaBatch(providerCfg, {
+              agentId: eventAgent.providerAgentId,
+              contacts: runnableTargets.map((t) => ({
+                phoneE164: t.phoneE164,
+                name: t.guestName,
+                guestId: t.guestId,
+              })),
+            });
+
+            await scheduleBolnaBatch(providerCfg, batch.batchId);
+
+            // Persist providerBatchId on campaign metadata without losing existing keys.
+            const { prisma } = await import("@/lib/prisma");
+            const existingMeta =
+              campaign.metadata && typeof campaign.metadata === "object"
+                ? (campaign.metadata as Record<string, unknown>)
+                : {};
+            await prisma.campaign.update({
+              where: { id: campaign.id },
+              data: {
+                metadata: {
+                  ...existingMeta,
+                  provider: "bolna",
+                  providerBatchId: batch.batchId,
+                  providerBatchState: "scheduled",
+                },
+              },
+            });
+
+            logger.info("Bolna built-in batch campaign launched", {
+              campaignId: campaign.id,
+              batchId: batch.batchId,
+              guestCount: runnableTargets.length,
+            });
+
+            return {
+              campaign: updatedCampaign,
+              jobsCreated,
+              jobsExecuted: runnableTargets.length,
+              queueBackend: "bolna-batch",
+              mode: "BOLNA_LIVE",
+              providerBatchId: batch.batchId,
+            };
+          } catch (err) {
+            const errMsg = err instanceof Error ? err.message : "Bolna batch campaign launch failed";
+            const { prisma } = await import("@/lib/prisma");
+            for (const t of runnableTargets) {
+              await prisma.callJob.update({
+                where: { id: t.callJobId },
+                data: {
+                  status: "FAILED",
+                  attemptCount: t.attemptCount,
+                  lastErrorCode: "BOLNA_BATCH_FAILED",
+                  lastErrorMessage: errMsg,
+                  completedAt: new Date(),
+                },
+              });
+            }
+            logger.warn("Bolna batch campaign launch failed", {
+              campaignId: campaign.id,
+              error: errMsg,
+            });
+            throw new ServiceUnavailableError(errMsg);
+          }
+        }
+
+        return {
+          campaign: updatedCampaign,
+          jobsCreated,
+          jobsExecuted: 0,
+          queueBackend: "bolna-batch",
+          mode: "BOLNA_LIVE",
+          providerBatchId: null,
+        };
+      }
+
+      // Demo simulation fallback ONLY when VOICE_PROVIDER=demo
       const updatedCampaign = await repository.markCampaignActive(
         campaign.id,
         campaign.startedAt ?? new Date()

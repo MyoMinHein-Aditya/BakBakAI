@@ -29,10 +29,20 @@ B2C AI-powered event invitation and RSVP telephony platform.
    npm test
    npm run build
    ```
-5. **Start local development server:**
-   ```bash
-   npm run dev
-   ```
+5. **Start and stop the complete local development environment:**
+   - **Windows (PowerShell):**
+     ```powershell
+     .\start.ps1   # Starts PostgreSQL (Docker :5433), Redis (:6379), Next.js (:3000), and BullMQ Worker (:4000)
+     .\end.ps1     # Safely stops only project-managed processes & containers (preserves volumes & data)
+     ```
+   - **Linux / macOS:**
+     ```bash
+     chmod +x start.sh end.sh
+     ./start.sh
+     ./end.sh
+     ```
+   Runtime logs and PID state are stored in `.bakbak-dev/` (gitignored).
+   You can also start only the web server manually with `npm run dev`.
 
 ## Repository Structure
 

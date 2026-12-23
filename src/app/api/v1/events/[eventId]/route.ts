@@ -2,6 +2,10 @@ import { ok, withApiHandler } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/validation";
 import { requireAuth } from "@/modules/auth";
 import {
+  getPublicEventAgentStatus,
+  provisionOrSyncEventAgent,
+} from "@/modules/event-agents";
+import {
   createEventService,
   prismaEventRepository,
   updateEventSchema,
@@ -15,7 +19,8 @@ export const GET = withApiHandler<EventRouteParams>(async (request, context) => 
   const actor = await requireAuth(request);
   const { eventId } = await context.params;
   const event = await eventService.getEventById(actor, eventId);
-  return ok(event);
+  const agent = await getPublicEventAgentStatus(event.id);
+  return ok({ ...event, agent });
 });
 
 export const PATCH = withApiHandler<EventRouteParams>(async (request, context) => {
@@ -23,7 +28,22 @@ export const PATCH = withApiHandler<EventRouteParams>(async (request, context) =
   const { eventId } = await context.params;
   const input = await parseJsonBody(request, updateEventSchema);
   const event = await eventService.updateEvent(actor, eventId, input);
-  return ok(event);
+  const shouldSyncAgent =
+    input.title !== undefined ||
+    input.scriptTemplate !== undefined ||
+    input.languageCode !== undefined;
+
+  const agent = shouldSyncAgent
+    ? await provisionOrSyncEventAgent({
+        userId: event.userId,
+        eventId: event.id,
+        title: event.title,
+        scriptTemplate: event.scriptTemplate,
+        languageCode: event.languageCode,
+      })
+    : await getPublicEventAgentStatus(event.id);
+
+  return ok({ ...event, agent });
 });
 
 export const DELETE = withApiHandler<EventRouteParams>(async (request, context) => {

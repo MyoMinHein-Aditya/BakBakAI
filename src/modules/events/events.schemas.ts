@@ -1,6 +1,56 @@
 import { z } from "zod";
 import type { CreateEventInput, UpdateEventInput } from "@/modules/events/events.types";
 
+export const SUPPORTED_SCRIPT_VARIABLES = [
+  "guest_name",
+  "host_name",
+  "event_name",
+  "event_date",
+  "event_time",
+  "venue",
+] as const;
+
+const SUPPORTED_SCRIPT_VAR_SET = new Set<string>(SUPPORTED_SCRIPT_VARIABLES);
+
+export const MAX_INVITATION_SCRIPT_LENGTH = 2000;
+
+/**
+ * Validates that a guest-facing invitation script contains only supported `{variable}` tokens.
+ * Rejects unknown placeholders loudly with an actionable field-level message.
+ */
+function findUnsupportedScriptVariable(script: string): string | null {
+  const regex = /\{([^{}]+)\}/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(script)) !== null) {
+    const token = match[1]?.trim();
+    if (!token) continue;
+    if (!SUPPORTED_SCRIPT_VAR_SET.has(token)) {
+      return `{${token}}`;
+    }
+  }
+  return null;
+}
+
+const scriptTemplateSchema = z
+  .string()
+  .trim()
+  .min(1, "Invitation message is required.")
+  .max(
+    MAX_INVITATION_SCRIPT_LENGTH,
+    `Invitation message exceeds the allowed length (max ${MAX_INVITATION_SCRIPT_LENGTH} characters).`
+  )
+  .superRefine((val, ctx) => {
+    const bad = findUnsupportedScriptVariable(val);
+    if (bad) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Unsupported variable: ${bad}. Use only: ${SUPPORTED_SCRIPT_VARIABLES.map((v) => `{${v}}`).join(", ")}.`,
+      });
+    }
+  })
+  .nullable()
+  .optional();
+
 export const eventStatusSchema = z.enum(["DRAFT", "ACTIVE", "COMPLETED", "ARCHIVED"]);
 
 const baseCreateEventSchema = z
@@ -15,7 +65,7 @@ const baseCreateEventSchema = z
     endsAt: z.coerce.date().nullable().optional(),
     timezone: z.string().trim().min(1).max(100).default("Asia/Kolkata"),
     languageCode: z.string().trim().min(2).max(20).nullable().optional(),
-    scriptTemplate: z.string().trim().min(1).max(5000).nullable().optional(),
+    scriptTemplate: scriptTemplateSchema,
     status: eventStatusSchema.optional(),
     defaultVoiceProfileId: z.string().trim().min(1).nullable().optional(),
     voiceProfileId: z.string().trim().min(1).nullable().optional(),
@@ -66,7 +116,7 @@ const baseUpdateEventSchema = z
     endsAt: z.coerce.date().nullable().optional(),
     timezone: z.string().trim().min(1).max(100).optional(),
     languageCode: z.string().trim().min(2).max(20).nullable().optional(),
-    scriptTemplate: z.string().trim().min(1).max(5000).nullable().optional(),
+    scriptTemplate: scriptTemplateSchema,
     status: eventStatusSchema.optional(),
     defaultVoiceProfileId: z.string().trim().min(1).nullable().optional(),
     voiceProfileId: z.string().trim().min(1).nullable().optional(),

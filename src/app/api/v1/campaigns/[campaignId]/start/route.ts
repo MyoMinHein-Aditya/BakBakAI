@@ -1,5 +1,6 @@
 import { ok, withApiHandler } from "@/lib/api-response";
 import { ValidationError } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { validateInput } from "@/lib/validation";
 import { requireAuth } from "@/modules/auth";
 import { createCallsService, startCampaignSchema } from "@/modules/calls";
@@ -9,6 +10,13 @@ const callsService = createCallsService();
 export const POST = withApiHandler<{ campaignId: string }>(async (request, context) => {
   const actor = await requireAuth(request);
   const { campaignId } = await context.params;
+
+  await enforceRateLimit({
+    bucket: "campaign-start",
+    identifier: `${actor.userId}:${campaignId}`,
+    limit: 5,
+    windowSeconds: 60,
+  });
 
   const rawText = await request.text();
   let parsedJson: unknown = {};

@@ -79,6 +79,13 @@ enum ExportFormat {
   XLSX
 }
 
+enum AgentProvisioningStatus {
+  PENDING
+  PROVISIONING
+  PROVISIONED
+  FAILED
+}
+
 enum UserRole {
   HOST
   ADMIN
@@ -93,6 +100,7 @@ model User {
   /// [UNVERIFIED - Awaiting PRD v1.0] Auth strategy (email/OTP/OAuth) pending PRD
   email         String?   @unique
   emailVerified DateTime? @map("email_verified")
+  passwordHash  String?   @map("password_hash")
   /// [UNVERIFIED - Awaiting PRD v1.0]
   phoneE164     String?   @unique @map("phone_e164")
   name          String?
@@ -105,6 +113,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   events        Event[]
+  eventAgents   EventAgent[]
   guests        Guest[]
   voiceProfiles VoiceProfile[]
   voiceConsents VoiceConsent[]
@@ -116,6 +125,10 @@ model User {
   optOuts       OptOut[]
   exportJobs    ExportJob[]
   auditLogs     AuditLog[]
+  callUsages    CallUsageRecord[]
+  ledgerEntries LedgerTransaction[]
+  invoices      Invoice[]
+  payments      PaymentRecord[]
 
   @@index([deletedAt])
   @@map("users")
@@ -236,6 +249,7 @@ model Event {
 
   user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   defaultVoiceProfile VoiceProfile? @relation(fields: [defaultVoiceProfileId], references: [id], onDelete: SetNull)
+  agent               EventAgent?
   guests              Guest[]
   campaigns           Campaign[]
   callJobs            CallJob[]
@@ -245,6 +259,30 @@ model Event {
   @@index([userId, status, startsAt])
   @@index([userId, deletedAt])
   @@map("events")
+}
+
+model EventAgent {
+  id              String                  @id @default(cuid())
+  userId          String                  @map("user_id")
+  eventId         String                  @unique @map("event_id")
+  provider        String
+  providerAgentId String?                 @map("provider_agent_id")
+  agentName       String                  @map("agent_name")
+  voicePack       String                  @default("adult_female") @map("voice_pack")
+  languageCode    String                  @default("hi-IN") @map("language_code")
+  promptSnapshot  String?                 @map("prompt_snapshot") @db.Text
+  status          AgentProvisioningStatus @default(PENDING)
+  lastError       String?                 @map("last_error")
+  provisionedAt   DateTime?               @map("provisioned_at")
+  createdAt       DateTime                @default(now()) @map("created_at")
+  updatedAt       DateTime                @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAgentId])
+  @@index([userId, status])
+  @@map("event_agents")
 }
 
 model Guest {
@@ -512,4 +550,169 @@ model DeadLetterJob {
   @@index([queueName, failedAt])
   @@index([resolvedAt, failedAt])
   @@map("dead_letter_jobs")
+}
+
+// ============================================================================
+// Postpaid Billing, Usage Metering & Immutable Financial Ledger (Integer Paise)
+// ============================================================================
+
+enum BillingStatus {
+  PENDING
+  BILLED
+  VOID
+}
+
+enum ReconciliationStatus {
+  PENDING_RECONCILIATION
+  RECONCILED
+}
+
+enum LedgerTransactionType {
+  CALL_USAGE_CHARGE
+  PROVIDER_COST
+  GST_CHARGE
+  PAYMENT_RECEIVED
+  CREDIT_NOTE
+  BILLING_ADJUSTMENT
+  REFUND
+  INVOICE_GENERATED
+  INVOICE_PAID
+}
+
+enum InvoiceStatus {
+  DRAFT
+  FINALIZED
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  VOID
+}
+
+model RateCard {
+  id                  String   @id @default(cuid())
+  name                String
+  ratePaisePerMin     Int      @default(500) @map("rate_paise_per_min")
+  gstBps              Int      @default(1800) @map("gst_bps")
+  sacCode             String?  @map("sac_code")
+  effectiveFrom       DateTime @map("effective_from")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, effectiveFrom])
+  @@map("rate_cards")
+}
+
+model CallUsageRecord {
+  id                   String               @id @default(cuid())
+  userId               String               @map("user_id")
+  eventId              String               @map("event_id")
+  guestId              String               @map("guest_id")
+  callJobId            String               @map("call_job_id")
+  callAttemptId        String               @unique @map("call_attempt_id")
+  providerExecutionId  String               @unique @map("provider_execution_id")
+  invoiceId            String?              @map("invoice_id")
+  completedAt          DateTime             @map("completed_at")
+  billableSeconds      Int                  @map("billable_seconds")
+  billableMinutesX100  Int                  @map("billable_minutes_x100")
+  ratePaisePerMin      Int                  @map("rate_paise_per_min")
+  customerChargePaise  Int                  @map("customer_charge_paise")
+  gstBps               Int                  @map("gst_bps")
+  gstPaise             Int                  @map("gst_paise")
+  totalPayablePaise    Int                  @map("total_payable_paise")
+  providerCostPaise    Int?                 @map("provider_cost_paise")
+  billingStatus        BillingStatus        @default(PENDING) @map("billing_status")
+  reconciliationStatus ReconciliationStatus @default(PENDING_RECONCILIATION) @map("reconciliation_status")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, billingStatus, completedAt])
+  @@index([userId, eventId])
+  @@map("call_usage_records")
+}
+
+model LedgerTransaction {
+  id              String                @id @default(cuid())
+  userId          String                @map("user_id")
+  transactionType LedgerTransactionType @map("transaction_type")
+  debitPaise      Int                   @default(0) @map("debit_paise")
+  creditPaise     Int                   @default(0) @map("credit_paise")
+  currency        String                @default("INR")
+  referenceType   String                @map("reference_type")
+  referenceId     String                @map("reference_id")
+  description     String
+  idempotencyKey  String                @unique @map("idempotency_key")
+  createdAt       DateTime              @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("ledger_transactions")
+}
+
+model Invoice {
+  id                  String        @id @default(cuid())
+  invoiceNumber       String        @unique @map("invoice_number")
+  userId              String        @map("user_id")
+  periodStart         DateTime      @map("period_start")
+  periodEnd           DateTime      @map("period_end")
+  totalCalls          Int           @default(0) @map("total_calls")
+  totalBillableSecs   Int           @default(0) @map("total_billable_secs")
+  usageSubtotalPaise  Int           @default(0) @map("usage_subtotal_paise")
+  gstPaise            Int           @default(0) @map("gst_paise")
+  totalPayablePaise   Int           @default(0) @map("total_payable_paise")
+  amountPaidPaise     Int           @default(0) @map("amount_paid_paise")
+  status              InvoiceStatus @default(UNPAID)
+  dueDate             DateTime      @map("due_date")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  usages    CallUsageRecord[]
+  lineItems InvoiceLineItem[]
+  payments  PaymentRecord[]
+
+  @@unique([userId, periodStart, periodEnd])
+  @@index([userId, status])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id               String @id @default(cuid())
+  invoiceId        String @map("invoice_id")
+  eventId          String @map("event_id")
+  eventTitle       String @map("event_title")
+  callsCount       Int    @map("calls_count")
+  billableSeconds  Int    @map("billable_seconds")
+  usageChargePaise Int    @map("usage_charge_paise")
+  gstPaise         Int    @map("gst_paise")
+  totalPaise       Int    @map("total_paise")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_line_items")
+}
+
+model PaymentRecord {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  invoiceId      String   @map("invoice_id")
+  amountPaise    Int      @map("amount_paise")
+  method         String
+  referenceNo    String   @unique @map("reference_no")
+  notes          String?
+  paidAt         DateTime @default(now()) @map("paid_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([userId, invoiceId])
+  @@map("payment_records")
 }

@@ -98,6 +98,7 @@ export interface StartCampaignResult {
   };
   jobsCreated: number;
   jobsExecuted: number;
-  queueBackend: "bullmq" | "db-fallback";
-  mode: "DEMO_SIMULATION";
+  queueBackend: "bullmq" | "db-fallback" | "bolna-batch" | "bolna-call";
+  mode: "DEMO_SIMULATION" | "BOLNA_LIVE";
+  providerBatchId?: string | null;
 }

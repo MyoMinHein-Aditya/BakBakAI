@@ -230,6 +230,35 @@ const mockPrisma = {
       return { ...updated };
     }),
   },
+  eventAgent: {
+    findUnique: vi.fn(async () => null),
+    upsert: vi.fn(async ({ create }: { create: Record<string, unknown> }) => ({
+      id: `ea_${++store.seq}`,
+      ...create,
+      providerAgentId: null,
+      provisionedAt: null,
+      lastError: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
+    update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ea_mock",
+      eventId: "evt_mock",
+      userId: "user_a",
+      provider: "demo",
+      providerAgentId: "demo-agent",
+      agentName: "Mock Agent",
+      voicePack: "adult_female",
+      languageCode: "hi-IN",
+      promptSnapshot: null,
+      status: "PROVISIONED",
+      lastError: null,
+      provisionedAt: new Date(),
+      ...data,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
+  },
 };
 
 function filterEvents(where: Record<string, unknown>): MockEventRow[] {
@@ -382,7 +411,7 @@ describe("Events & Contacts APIs", () => {
           startsAt: "2026-12-25T14:00:00.000Z",
           endsAt: "2026-12-25T20:00:00.000Z",
           languageCode: "hi-IN",
-          scriptTemplate: "Namaste {name}, you are invited!",
+          scriptTemplate: "Namaste {guest_name}, you are invited!",
           voiceProfileId: "vp_preset_1",
         }),
         { params: Promise.resolve({}) }
