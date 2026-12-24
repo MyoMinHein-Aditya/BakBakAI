@@ -1,0 +1,26 @@
+import { ok, withApiHandler } from "@/lib/api-response";
+import { ValidationError } from "@/lib/errors";
+import { validateInput } from "@/lib/validation";
+import { requireAuth } from "@/modules/auth";
+import { createCallsService, startCampaignSchema } from "@/modules/calls";
+
+const callsService = createCallsService();
+
+export const POST = withApiHandler<{ campaignId: string }>(async (request, context) => {
+  const actor = await requireAuth(request);
+  const { campaignId } = await context.params;
+
+  const rawText = await request.text();
+  let parsedJson: unknown = {};
+  if (rawText.trim().length > 0) {
+    try {
+      parsedJson = JSON.parse(rawText);
+    } catch {
+      throw new ValidationError("Invalid JSON request body");
+    }
+  }
+
+  const input = validateInput(startCampaignSchema, parsedJson);
+  const result = await callsService.startDemoCampaign(actor, campaignId, input);
+  return ok(result, 200);
+});
