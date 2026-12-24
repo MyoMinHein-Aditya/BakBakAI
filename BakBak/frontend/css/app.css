@@ -224,3 +224,13 @@ button, select, input, textarea { font-family: inherit; }
 .dash-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
 .dash-balance { margin: 12px 0 0; font-family: var(--serif); font-size: 44px; line-height: 1; font-weight: 700; }
 @media (max-width: 767px) { .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Ready-made event agents */
+.tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.tpl-card { text-align: left; font: inherit; color: inherit; background: var(--white, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 20px; cursor: pointer; display: grid; gap: 8px; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.tpl-card strong { font-family: var(--serif); font-size: 22px; line-height: 28px; }
+.tpl-card span { font-size: 14px; line-height: 21px; color: var(--muted); }
+.tpl-card:hover, .tpl-card:focus-visible { border-color: var(--accent); box-shadow: 0 14px 30px -20px rgba(12, 12, 13, .45); transform: translateY(-2px); }
+.tpl-custom { border-style: dashed; }
+@media (max-width: 900px) { .tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .tpl-grid { grid-template-columns: 1fr; } }
