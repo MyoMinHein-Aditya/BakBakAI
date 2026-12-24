@@ -72,7 +72,7 @@
           <ul class="facts" data-reveal style="--d:.2s" aria-label="Highlights">
             <li>37 voices</li>
             <li>Hindi, English, Marathi</li>
-            <li>Every call says it is an AI assistant</li>
+            <li>Every call is made on behalf of the host</li>
           </ul>
         </div>
 
@@ -102,60 +102,79 @@
         </div>
       </div>
     </div>
-
-    <div class="bands" aria-hidden="true">
-      <div class="band band-accent" data-marquee="1">
-        <div class="marquee-track"><div class="marquee-group"><span>RSVP: Yes</span><i>✺</i><span>Can't make it</span><i>✺</i><span>Bringing a +1</span><i>✺</i><span>See you there</span><i>✺</i></div></div>
-      </div>
-      <div class="band band-ink" data-marquee="-1.2">
-        <div class="marquee-track"><div class="marquee-group"><span>We do the talking</span><i>✺</i><span>You do the partying</span><i>✺</i><span>Every guest gets a call</span><i>✺</i></div></div>
-      </div>
-    </div>
   </section>
 
-  <!-- How it works: pinned, scroll drives the steps -->
+  <!-- How it works: interactive stage -->
   <section class="how" id="how">
-    <div class="how-sticky">
-      <div class="wrap how-grid">
-        <div class="how-left">
-          <p class="eyebrow">How it works</p>
-          <h2 class="big-title" data-split="words">Three steps. No group-chat chasing.</h2>
-          <ol class="how-nav" aria-label="Steps">
-            <li class="is-active"><span>01</span>Create your event</li>
-            <li><span>02</span>Let BakBak.ai call</li>
-            <li><span>03</span>Watch the RSVPs roll in</li>
-          </ol>
+    <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>01 Drop guest list</span><i>✦</i><span>02 Voice calls</span><i>✦</i><span>03 Instant RSVPs</span><i>✦</i><span>We do the talking. You do the partying.</span><i>✦</i><span>01 Drop guest list</span><i>✦</i><span>02 Voice calls</span><i>✦</i><span>03 Instant RSVPs</span><i>✦</i><span>We do the talking. You do the partying.</span><i>✦</i></div></div>
+    <div class="wrap how-wrap">
+      <div class="how-head">
+        <div>
+          <p class="eyebrow eyebrow-light"><span class="live-dot"></span>How BakBak.ai works</p>
+          <h2 class="big-title big-title-light">Three steps.<br><em>Zero awkward follow-ups.</em></h2>
+        </div>
+        <button class="auto-btn" id="how-auto" type="button" aria-pressed="true">Auto-play: on</button>
+      </div>
+
+      <div class="how-grid">
+        <div class="steps" role="tablist" aria-label="Steps">
+          <button class="step is-active" type="button" role="tab" aria-selected="true" data-step="0">
+            <span class="step-top"><b>Step 01</b><small>2 min setup</small></span>
+            <h3>Drop your guest list</h3>
+            <p>Upload contacts, add your event details and pick the voice that sounds like you.</p>
+            <span class="step-bar"><i></i></span>
+          </button>
+          <button class="step" type="button" role="tab" aria-selected="false" data-step="1">
+            <span class="step-top"><b>Step 02</b><small>Hindi · English · Marathi</small></span>
+            <h3>BakBak calls every guest</h3>
+            <p>Natural phone calls ask if they can come and handle polite follow-ups.</p>
+            <span class="step-bar"><i></i></span>
+          </button>
+          <button class="step" type="button" role="tab" aria-selected="false" data-step="2">
+            <span class="step-top"><b>Step 03</b><small>Live sync</small></span>
+            <h3>Watch RSVPs lock in</h3>
+            <p>Yes, no or maybe, plus how many are coming, land straight in your list.</p>
+            <span class="step-bar"><i></i></span>
+          </button>
         </div>
 
-        <div class="panes">
-          <article class="pane is-current">
-            <span class="pane-n">01</span>
-            <h3>Create your event</h3>
-            <p>Add the date, venue and a short script. Import your guest list from a file or paste it in.</p>
-            <div class="pane-visual list-visual" aria-hidden="true">
-              <span><i class="tick"></i>Priya Sharma</span>
-              <span><i class="tick"></i>Karan Mehta</span>
-              <span><i class="tick"></i>Meera Iyer</span>
+        <div class="stage-wrap">
+          <div class="kstage" id="kstage">
+            <span class="kglow"></span>
+            <div class="kchrome">
+              <span class="kname"><svg width="22" height="22" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="38" r="3" fill="#e05a6d"/></svg>Anaya &amp; Rohan · Lotus Garden</span>
+              <span class="kbadge" id="kbadge">01 / Guest list</span>
             </div>
-          </article>
-          <article class="pane">
-            <span class="pane-n">02</span>
-            <h3>Let BakBak.ai call your guests</h3>
-            <p>Each guest gets a call in your chosen voice. It uses their name and your event details.</p>
-            <div class="pane-visual call-visual" aria-hidden="true">
-              <div class="wave wave-sm wave-live" data-bars="22"></div>
-              <p>Calling Priya…</p>
+
+            <div class="kpanel is-active" data-panel="0">
+              <div class="klist">
+                <div class="klist-head"><span>Importing file · 148 guests</span><em>Ready to call</em></div>
+                <div class="krow"><div><b>Priya Sharma</b><small>+91 98•••• 4242</small></div><span class="tag">Queued</span></div>
+                <div class="krow"><div><b>Karan Mehta</b><small>+91 99•••• 1818</small></div><span class="tag">Queued</span></div>
+                <div class="krow"><div><b>Meera Iyer</b><small>+91 97•••• 0909</small></div><span class="tag tag-dim">Added</span></div>
+                <span class="scan" aria-hidden="true"></span>
+              </div>
             </div>
-          </article>
-          <article class="pane">
-            <span class="pane-n">03</span>
-            <h3>Sit back and watch the RSVPs roll in</h3>
-            <p>Replies appear as they come in: attending, declined or still to reply.</p>
-            <div class="pane-visual count-visual" aria-hidden="true">
-              <p><span class="count-v" data-count="9">0</span><span class="count-of"> of 12 confirmed</span></p>
-              <div class="bar"><i style="--w:75%"></i></div>
+
+            <div class="kpanel" data-panel="1">
+              <div class="kcall">
+                <div class="kcall-head"><span><i class="live-dot"></i>Live call · Priya Sharma</span><em>00:48</em></div>
+                <div class="eq" aria-hidden="true"></div>
+                <p class="kbub kbub-ai"><small>BakBak assistant</small>Namaste Priya ji! I'm an assistant speaking on behalf of Anaya. Can you join us on Saturday?</p>
+                <p class="kbub kbub-guest"><small>Priya</small>Yes, we'll both be there!</p>
+              </div>
             </div>
-          </article>
+
+            <div class="kpanel" data-panel="2">
+              <div class="kcount">
+                <div class="kcount-top"><div><small>Live RSVP list</small><p><b id="kcount-n">112</b><span> / 148 confirmed</span></p></div><em id="kcount-pct">76% in</em></div>
+                <div class="kbar"><i id="kcount-bar"></i></div>
+                <div class="kfacts"><div><small>Coming</small><b>112</b></div><div><small>Can't make it</small><b>14</b></div><div><small>Yet to reply</small><b>22</b></div></div>
+              </div>
+            </div>
+
+            <div class="kfoot"><span>Click a step or move your cursor</span><span>We do the talking.</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -275,7 +294,7 @@
     <p class="foot-mark" data-split="chars" aria-hidden="true" data-trigger>BakBak.ai</p>
     <div class="foot-row">
       <span>BakBak.ai · Voice invitations and RSVPs</span>
-      <span>Every call says at the start that it is made by an AI assistant.</span>
+      <span>Every call starts by saying it is an assistant speaking on behalf of the host.</span>
     </div>
   </div>
 </footer>

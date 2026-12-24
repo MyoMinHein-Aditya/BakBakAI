@@ -14,7 +14,7 @@ function countUp(element) {
 
 function initHow() {
   const section = document.getElementById('how');
-  if (!section) return;
+  if (!section || !section.querySelector('.pane')) return;
   const panes = Array.from(section.querySelectorAll('.pane'));
   const items = Array.from(section.querySelectorAll('.how-nav li'));
   const nav = section.querySelector('.how-nav');
