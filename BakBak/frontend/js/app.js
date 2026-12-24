@@ -239,6 +239,25 @@
   /* Shell: sidebar and step bar                                         */
   /* ------------------------------------------------------------------ */
 
+  const VIEW_AS_KEY = 'bakbak.viewAs.v1';
+
+  /** The user a super admin is currently looking at, kept for this browser tab only. */
+  function readViewAs() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(VIEW_AS_KEY) || 'null');
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeViewAs(user) {
+    if (user) {
+      window.sessionStorage.setItem(VIEW_AS_KEY, JSON.stringify(user));
+    } else {
+      window.sessionStorage.removeItem(VIEW_AS_KEY);
+    }
+  }
+
   class PageShell {
     constructor(progress, currentStepIndex, navKey) {
       this.navKey = navKey;
@@ -347,6 +366,10 @@
     /** Sends one request and returns the { ok, data, meta } envelope, or throws ApiError. */
     async request(method, path, body) {
       const requestOptions = { method: method, credentials: 'same-origin', headers: {} };
+      const viewAs = readViewAs();
+      if (viewAs && !path.startsWith('/admin') && path !== '/auth/me') {
+        requestOptions.headers['X-View-As-User'] = viewAs.id;
+      }
       if (body !== undefined) {
         requestOptions.headers['Content-Type'] = 'application/json';
         requestOptions.body = JSON.stringify(body);
@@ -446,6 +469,10 @@
           return;
         }
         this.currentUser = currentUser;
+        if (currentUser.isSuperAdmin && !readViewAs() && this.navKey !== 'admin') {
+          window.location.replace('admin.html');
+          return;
+        }
         this.enableSignOut();
         await this.decorateSidebar(currentUser);
         if (this.requiresEvent && !this.state.eventId) {
@@ -463,8 +490,25 @@
     async decorateSidebar(currentUser) {
       const nav = document.querySelector('.side .nav');
       const signOutButton = document.getElementById('sign-out');
-      if (currentUser.isSuperAdmin && nav) {
-        nav.insertAdjacentHTML('beforeend', new PageShell(this.progress, null, this.navKey).navLinkMarkup('admin', 'admin.html', 'Admin'));
+      const viewAs = readViewAs();
+      if (currentUser.isSuperAdmin && !viewAs) {
+        /* A super admin sees only the Admin page until they open a user. */
+        if (nav) {
+          nav.innerHTML = new PageShell(this.progress, null, this.navKey).navLinkMarkup('admin', 'admin.html', 'Admin');
+        }
+        return;
+      }
+      if (currentUser.isSuperAdmin && viewAs) {
+        const content = document.querySelector('.main .content');
+        if (content) {
+          content.insertAdjacentHTML('afterbegin',
+            '<section class="card" style="border-color:var(--accent)"><strong>Viewing as ' + escapeHtml(viewAs.name || 'this user') +
+            '</strong> <span class="hint">Everything you do here happens in their account.</span> ' +
+            '<a class="btn btn-small" id="back-to-admin" href="admin.html" style="margin-left:12px">Back to admin</a></section>');
+        }
+        if (nav) {
+          nav.insertAdjacentHTML('beforeend', new PageShell(this.progress, null, this.navKey).navLinkMarkup('admin', 'admin.html', 'Admin'));
+        }
       }
       try {
         const wallet = (await this.api.get('/wallet')).data;
@@ -486,6 +530,7 @@
       signOutButton.addEventListener('click', () => {
         this.runBusy(signOutButton, async () => {
           await this.api.post('/auth/logout');
+          writeViewAs(null);
           this.store.clear();
           window.location.href = 'signin.html';
         });
@@ -1527,7 +1572,9 @@
 
     template() {
       const s = this.summary;
-      const name = this.currentUser && this.currentUser.name ? ', ' + escapeHtml(String(this.currentUser.name).split(' ')[0]) : '';
+      const viewAs = readViewAs();
+      const shown = viewAs ? viewAs.name : (this.currentUser && this.currentUser.name);
+      const name = shown ? ', ' + escapeHtml(String(shown).split(' ')[0]) : '';
       return '<section class="card"><h1 class="title" style="font-size:32px;line-height:40px">Welcome back' + name + '</h1>' +
         '<p class="meta">Here is where your invitations stand.</p></section>' +
         '<ul class="stats dash-stats">' +
@@ -1742,6 +1789,7 @@
     constructor(context) {
       super(context, null, false);
       this.navKey = 'admin';
+      writeViewAs(null);
     }
 
     async load() {
@@ -1762,7 +1810,8 @@
         '<td>' + (user.lastCallAt ? escapeHtml(new Date(user.lastCallAt).toLocaleDateString()) : '-') + '</td>' +
         '<td><form class="inline-form wallet-form" data-user="' + escapeHtml(user.userId) + '" style="margin:0;flex-wrap:nowrap">' +
         '<input class="input" name="amount" type="number" step="0.01" placeholder="Rs, use - to remove" aria-label="Amount in rupees" required>' +
-        '<button class="btn btn-small btn-primary" type="submit">Apply</button></form></td></tr>';
+        '<button class="btn btn-small btn-primary" type="submit">Apply</button></form></td>' +
+        '<td><button class="btn btn-small" type="button" data-open-user="' + escapeHtml(user.userId) + '" data-user-name="' + escapeHtml(user.name || user.email || 'User') + '">Open account</button></td></tr>';
     }
 
     template() {
@@ -1777,11 +1826,20 @@
         '<li class="stat"><span class="stat-k">Users</span><span class="stat-v">' + totals.users + '</span></li>' +
         '<li class="stat"><span class="stat-k">Balance held by users</span><span class="stat-v">' + formatRupees(totals.balancePaise) + '</span></li>' +
         '<li class="stat"><span class="stat-k">Calls billed / revenue</span><span class="stat-v">' + totals.callsCharged + ' / ' + formatRupees(totals.spentPaise) + '</span></li></ul></section>' +
-        '<section class="card"><div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Balance</th><th>Calls</th><th>Spent</th><th>Added</th><th>Events</th><th>Last call</th><th>Add credit</th></tr></thead><tbody>' +
+        '<section class="card"><div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Balance</th><th>Calls</th><th>Spent</th><th>Added</th><th>Events</th><th>Last call</th><th>Add credit</th><th></th></tr></thead><tbody>' +
         this.overview.users.map((user) => this.userRow(user)).join('') + '</tbody></table></div></section>';
     }
 
     bindEvents() {
+      this.body.onclick = (domEvent) => {
+        const button = domEvent.target.closest('[data-open-user]');
+        if (!button) {
+          return;
+        }
+        writeViewAs({ id: button.getAttribute('data-open-user'), name: button.getAttribute('data-user-name') });
+        this.saveState(emptyEventState());
+        window.location.href = 'dashboard.html';
+      };
       this.body.onsubmit = (domEvent) => {
         const form = domEvent.target.closest('.wallet-form');
         if (!form) {
