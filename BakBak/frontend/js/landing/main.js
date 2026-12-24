@@ -9,6 +9,7 @@ import { initMarquees } from './marquee.js';
 import { initPinned } from './pinned.js';
 import { initReveal } from './reveal.js';
 import { initDemo } from './demo.js';
+import { initHowStage } from './how.js';
 
 const root = document.documentElement;
 root.classList.toggle('reduce', reduce);
@@ -37,6 +38,7 @@ initBars();
 initRollingButtons();
 initReveal();
 initHero();
+initHowStage();
 initMarquees();
 initPinned();
 initDemo();
