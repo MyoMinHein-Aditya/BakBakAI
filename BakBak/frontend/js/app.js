@@ -44,6 +44,7 @@
   ];
 
   const RETRY_OPTIONS = [1, 2, 3];
+  const RSVP_STATUSES = ['PENDING', 'CONFIRMED', 'DECLINED', 'MAYBE', 'CALLBACK_REQUESTED', 'UNCLEAR'];
 
   const WORKFLOW_STEPS = [
     { key: 'guests', label: 'Guests', href: 'guests.html' },
@@ -73,7 +74,7 @@
   const TEST_CHECK_ITEMS = [
     { title: 'Greeting and voice', description: 'The sample opens in the chosen language and voice.' },
     { title: 'Names and details', description: 'The guest name, event, date and time are read correctly.' },
-    { title: 'AI disclosure', description: 'The call says it is made by an AI assistant before anything else.' },
+    { title: 'Introduction', description: 'The call starts by saying it is an assistant speaking on behalf of the host.' },
     { title: 'Script wording', description: 'The wording matches the script you wrote.' }
   ];
 
@@ -121,6 +122,12 @@
     });
   }
 
+  /** ISO time to the value a datetime-local input expects, in the browser's time zone. */
+  function toLocalInputValue(isoText) {
+    const date = new Date(isoText);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
   function languageLabel(languageCode) {
     const option = LANGUAGE_OPTIONS.find((item) => item.code === languageCode);
     return option ? option.label : languageCode;
@@ -128,13 +135,44 @@
 
   /** Sample clips are named after the Sarvam speaker, for example assets/voices/shubh.mp4. */
   function sampleFileName(voice) {
-    return String(voice.providerVoiceId || voice.name).toLowerCase();
+    return String(voice.speakerId || voice.name).toLowerCase();
   }
 
   function withCsvHeaderRow(csvText) {
     const firstLine = csvText.split(/\r?\n/)[0].toLowerCase();
     const hasHeaderRow = firstLine.includes('name') && firstLine.includes('phone');
     return hasHeaderRow ? csvText : 'name,phone\n' + csvText;
+  }
+
+  /** The backend reports validation problems as { fieldErrors: { field: [message] } }. Shows the first one. */
+  function firstFieldMessage(details) {
+    const fieldErrors = details && details.fieldErrors;
+    if (!fieldErrors || typeof fieldErrors !== 'object') {
+      return null;
+    }
+    const fieldName = Object.keys(fieldErrors).find((key) => Array.isArray(fieldErrors[key]) && fieldErrors[key].length);
+    return fieldName ? fieldName + ': ' + fieldErrors[fieldName][0] : null;
+  }
+
+  function emptyEventState() {
+    return {
+      eventId: null,
+      eventTitle: null,
+      eventStartsAt: null,
+      guestCount: 0,
+      voiceProfileId: null,
+      voiceName: null,
+      voiceConfirmed: false,
+      script: null,
+      scriptSaved: false,
+      schedule: null,
+      testChecks: null,
+      testPassed: false,
+      campaignId: null,
+      launched: false,
+      lastRunMode: null,
+      lastRunJobs: 0
+    };
   }
 
   /* ------------------------------------------------------------------ */
@@ -202,7 +240,8 @@
   /* ------------------------------------------------------------------ */
 
   class PageShell {
-    constructor(progress, currentStepIndex) {
+    constructor(progress, currentStepIndex, navKey) {
+      this.navKey = navKey;
       this.progress = progress;
       this.currentStepIndex = currentStepIndex;
     }
@@ -217,7 +256,7 @@
       shellElement.innerHTML =
         this.sidebarMarkup() +
         '<main class="main"><div class="content">' +
-        this.stepBarMarkup() +
+        (this.currentStepIndex === null ? '' : this.stepBarMarkup()) +
         '<p class="error" id="page-error" role="alert"></p>' +
         '<p class="ok" id="page-status" aria-live="polite"></p>' +
         '<div id="page-body"></div></div></main>';
@@ -226,13 +265,20 @@
 
     sidebarMarkup() {
       return '<aside class="side">' +
-        '<a href="index.html" aria-label="BakBak.ai home">' + SIDEBAR_LOGO_MARKUP + '</a>' +
+        '<a href="dashboard.html" aria-label="BakBak.ai dashboard">' + SIDEBAR_LOGO_MARKUP + '</a>' +
         '<nav class="nav" aria-label="Main">' +
-        '<a href="index.html">Home</a>' +
-        '<a href="event.html" aria-current="page">Events</a>' +
+        this.navLinkMarkup('home', 'dashboard.html', 'Home') +
+        this.navLinkMarkup('events', 'events.html', 'Events') +
+        this.navLinkMarkup('results', 'results.html', 'Results') +
+        this.navLinkMarkup('extractions', 'extractions.html', 'Extractions') +
         '</nav>' +
         '<button class="btn btn-small sign-out" id="sign-out" type="button" hidden>Sign out</button>' +
         '</aside>';
+    }
+
+    navLinkMarkup(key, href, label) {
+      const current = key === this.navKey ? ' aria-current="page"' : '';
+      return '<a href="' + href + '"' + current + '>' + label + '</a>';
     }
 
     stepBarMarkup() {
@@ -319,7 +365,7 @@
         throw new ApiError(
           response.status,
           errorInfo.code || 'REQUEST_FAILED',
-          errorInfo.message || 'Request failed with status ' + response.status
+          firstFieldMessage(errorInfo.details) || errorInfo.message || 'Request failed with status ' + response.status
         );
       }
       return envelope;
@@ -335,6 +381,10 @@
 
     patch(path, body) {
       return this.request('PATCH', path, body);
+    }
+
+    delete(path) {
+      return this.request('DELETE', path);
     }
 
     /** Returns the signed-in user, or null when the session is missing or expired. */
@@ -370,7 +420,7 @@
   class WorkflowPage {
     /**
      * @param {object} context  shared store and api client
-     * @param {number} stepIndex  index into WORKFLOW_STEPS for the step bar
+     * @param {number} stepIndex  index into WORKFLOW_STEPS, or null for no step bar
      * @param {boolean} requiresEvent  whether the page needs an event created first
      */
     constructor(context, stepIndex, requiresEvent) {
@@ -380,11 +430,12 @@
       this.requiresEvent = requiresEvent;
       this.state = this.store.read();
       this.progress = new WorkflowProgress(this.state);
+      this.navKey = 'events';
       this.body = null;
     }
 
     async init() {
-      this.body = new PageShell(this.progress, this.stepIndex).render();
+      this.body = new PageShell(this.progress, this.stepIndex, this.navKey).render();
       if (!this.body) {
         return;
       }
@@ -394,7 +445,9 @@
           this.body.innerHTML = this.signInMarkup();
           return;
         }
+        this.currentUser = currentUser;
         this.enableSignOut();
+        await this.decorateSidebar(currentUser);
         if (this.requiresEvent && !this.state.eventId) {
           this.body.innerHTML = this.noEventMarkup();
           return;
@@ -403,6 +456,26 @@
         this.render();
       } catch (error) {
         this.showError(error.message);
+      }
+    }
+
+    /** Adds the wallet balance, and the Admin link for super admins, to the sidebar. */
+    async decorateSidebar(currentUser) {
+      const nav = document.querySelector('.side .nav');
+      const signOutButton = document.getElementById('sign-out');
+      if (currentUser.isSuperAdmin && nav) {
+        nav.insertAdjacentHTML('beforeend', new PageShell(this.progress, null, this.navKey).navLinkMarkup('admin', 'admin.html', 'Admin'));
+      }
+      try {
+        const wallet = (await this.api.get('/wallet')).data;
+        if (signOutButton) {
+          signOutButton.insertAdjacentHTML('beforebegin',
+            '<div class="wallet-chip" title="Each call costs ' + formatRupees(wallet.callPricePaise) + ' including GST">' +
+            '<span class="hint">Balance</span><strong>' + formatRupees(wallet.balancePaise) + '</strong>' +
+            '<span class="hint">' + (wallet.minutesRemaining === null ? '' : wallet.minutesRemaining + ' min of calls left') + '</span></div>');
+        }
+      } catch (walletError) {
+        /* The balance is a convenience; the page still works without it. */
       }
     }
 
@@ -440,7 +513,7 @@
       const currentPage = window.location.pathname.split('/').pop();
       return '<section class="card" aria-labelledby="sign-in-title">' +
         '<h2 id="sign-in-title" class="sub">Sign in to continue</h2>' +
-        '<p class="hint">BakBak uses your Google account. You will come back to this page afterwards.</p>' +
+        '<p class="hint">You will come back to this page after signing in.</p>' +
         '<div style="margin-top:16px"><a class="btn btn-primary" href="signin.html?next=' + encodeURIComponent(currentPage) + '">Sign in</a></div>' +
         '</section>';
     }
@@ -465,13 +538,24 @@
     }
 
     showError(message) {
-      this.setText('#page-status', '');
-      this.setText('#page-error', message || '');
+      this.showMessage('#page-error', '#page-status', message);
     }
 
     showStatus(message) {
-      this.setText('#page-error', '');
-      this.setText('#page-status', message || '');
+      this.showMessage('#page-status', '#page-error', message);
+    }
+
+    /** The message lines belong to the shell, so they are looked up outside the page body. */
+    showMessage(selector, otherSelector, message) {
+      const element = document.querySelector(selector);
+      if (!element) {
+        return;
+      }
+      document.querySelector(otherSelector).textContent = '';
+      element.textContent = message || '';
+      if (message) {
+        element.scrollIntoView({ block: 'nearest' });
+      }
     }
 
     saveState(changes) {
@@ -557,7 +641,7 @@
         '<h2 class="sub" style="margin-top:8px">' + escapeHtml(this.event.title) + '</h2>' +
         '<p class="hint">' + escapeHtml(formatDateTime(this.event.startsAt)) + '</p>' +
         '<div style="margin-top:16px"><button class="btn" id="new-event" type="button">Create another event</button></div>' +
-        '</section>' +
+        '</section>' + this.editEventMarkup() +
         '<ul class="stats">' +
         '<li class="stat"><span class="stat-k">Guests</span><span class="stat-v">' + this.guestTotal + ' on this event</span></li>' +
         '<li class="stat"><span class="stat-k">Voice</span><span class="stat-v">' + escapeHtml(voiceLabel) + '</span></li>' +
@@ -566,7 +650,36 @@
         '<p class="note">Nothing is called until you start a campaign on the launch step.</p>';
     }
 
+    editEventMarkup() {
+      return '<section class="card"><h2 class="sub">Event details</h2>' +
+        '<form id="event-edit" class="inline-form">' +
+        '<input class="input" id="edit-title" aria-label="Event name" required maxlength="200" value="' + escapeHtml(this.event.title) + '">' +
+        '<input class="input" id="edit-venue" aria-label="Venue" maxlength="200" placeholder="Venue" value="' + escapeHtml(this.event.venue || '') + '">' +
+        '<input class="input" id="edit-starts" aria-label="Date and time" type="datetime-local" required value="' + toLocalInputValue(this.event.startsAt) + '">' +
+        '<button class="btn" type="submit">Save changes</button></form></section>';
+    }
+
+    async updateEvent() {
+      const envelope = await this.api.patch('/events/' + encodeURIComponent(this.state.eventId), {
+        title: this.select('#edit-title').value.trim(),
+        venue: this.select('#edit-venue').value.trim() || null,
+        startsAt: new Date(this.select('#edit-starts').value).toISOString()
+      });
+      this.event = envelope.data;
+      this.saveState({ eventTitle: this.event.title, eventStartsAt: this.event.startsAt });
+      this.render();
+      this.showStatus('Event saved.');
+    }
+
     bindEvents() {
+      const editForm = this.select('#event-edit');
+      if (editForm) {
+        editForm.addEventListener('submit', (domEvent) => {
+          domEvent.preventDefault();
+          this.runBusy(editForm.querySelector('button'), () => this.updateEvent());
+        });
+      }
+
       const eventForm = this.select('#event-form');
       if (eventForm) {
         eventForm.addEventListener('submit', (domEvent) => {
@@ -609,21 +722,7 @@
 
     /** Clears per-event progress so a new event starts from step one. */
     resetWorkflowProgress() {
-      this.saveState({
-        guestCount: 0,
-        voiceProfileId: null,
-        voiceName: null,
-        voiceConfirmed: false,
-        script: null,
-        scriptSaved: false,
-        schedule: null,
-        testChecks: null,
-        testPassed: false,
-        campaignId: null,
-        launched: false,
-        lastRunMode: null,
-        lastRunJobs: 0
-      });
+      this.saveState(emptyEventState());
     }
   }
 
@@ -634,8 +733,75 @@
     }
 
     async load() {
-      this.guestTotal = await this.api.fetchGuestTotal(this.state.eventId);
+      const envelope = await this.api.get('/contacts?eventId=' + encodeURIComponent(this.state.eventId) + '&limit=100');
+      this.guests = envelope.data;
+      this.guestTotal = envelope.meta ? envelope.meta.total : envelope.data.length;
       this.saveState({ guestCount: this.guestTotal });
+    }
+
+    guestTableMarkup() {
+      const rows = this.guests.map((guest) =>
+        '<tr data-guest-id="' + escapeHtml(guest.id) + '">' +
+        '<td><input class="input" data-field="name" aria-label="Guest name" value="' + escapeHtml(guest.name || '') + '"></td>' +
+        '<td><input class="input" data-field="phone" aria-label="Phone number" value="' + escapeHtml(guest.phoneE164) + '"></td>' +
+        '<td><button class="btn btn-small" type="button" data-action="save">Save</button> ' +
+        '<button class="btn btn-small" type="button" data-action="remove">Remove</button></td></tr>'
+      ).join('');
+      const more = this.guestTotal > this.guests.length
+        ? '<p class="hint">Showing the first ' + this.guests.length + ' of ' + this.guestTotal + '.</p>'
+        : '';
+      return '<section class="card" aria-labelledby="guest-table-title">' +
+        '<h2 id="guest-table-title" class="sub">Guests on this event</h2>' +
+        '<form id="guest-add" class="inline-form"><input class="input" id="add-name" placeholder="Name" aria-label="New guest name">' +
+        '<input class="input" id="add-phone" placeholder="Phone" aria-label="New guest phone" required>' +
+        '<button class="btn" type="submit">Add guest</button></form>' +
+        (rows ? '<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Phone</th><th></th></tr></thead><tbody id="guest-rows">' + rows + '</tbody></table></div>' : '<p class="hint">No guests yet.</p>') +
+        more + '</section>';
+    }
+
+    async refreshGuests(message) {
+      await this.load();
+      this.render();
+      this.showStatus(message);
+    }
+
+    async addGuest() {
+      const name = this.select('#add-name').value.trim();
+      await this.api.post('/contacts', {
+        eventId: this.state.eventId,
+        name: name || undefined,
+        phone: this.select('#add-phone').value.trim()
+      });
+      await this.refreshGuests('Guest added.');
+    }
+
+    async changeGuest(button) {
+      const row = button.closest('tr');
+      const path = '/contacts/' + encodeURIComponent(row.getAttribute('data-guest-id'));
+      if (button.getAttribute('data-action') === 'save') {
+        const name = row.querySelector('[data-field="name"]').value.trim();
+        await this.api.patch(path, { name: name || null, phone: row.querySelector('[data-field="phone"]').value.trim() });
+        await this.refreshGuests('Guest saved.');
+      } else if (window.confirm('Remove this guest from the event?')) {
+        await this.api.delete(path);
+        await this.refreshGuests('Guest removed.');
+      }
+    }
+
+    bindGuestTable() {
+      this.select('#guest-add').addEventListener('submit', (domEvent) => {
+        domEvent.preventDefault();
+        this.runBusy(domEvent.target.querySelector('button'), () => this.addGuest());
+      });
+      const rows = this.select('#guest-rows');
+      if (rows) {
+        rows.addEventListener('click', (domEvent) => {
+          const button = domEvent.target.closest('button');
+          if (button) {
+            this.runBusy(button, () => this.changeGuest(button));
+          }
+        });
+      }
     }
 
     template() {
@@ -654,13 +820,14 @@
         '<li class="stat"><span class="stat-k">Rows with errors</span><span class="stat-v" id="guest-errors">0</span></li>' +
         '</ul>' +
         '<div class="note" id="guest-error-list" style="margin-top:16px"></div>' +
-        '</section>' +
+        '</section>' + this.guestTableMarkup() +
         '<footer class="foot"><div class="foot-text">Guests <strong id="guest-ready-label">' + this.guestTotal + ' on this event</strong></div>' +
         '<div class="actions"><a class="btn" href="event.html">Back</a>' +
         '<button class="btn btn-primary" id="guest-next" type="button"' + (this.guestTotal === 0 ? ' disabled' : '') + '>Continue to voice</button></div></footer>';
     }
 
     bindEvents() {
+      this.bindGuestTable();
       this.select('#guest-file').addEventListener('change', (domEvent) => {
         this.readSelectedFile(domEvent.target.files[0]);
       });
@@ -696,15 +863,12 @@
       });
       const result = envelope.data;
 
-      this.guestTotal = await this.api.fetchGuestTotal(this.state.eventId);
-      this.saveState({ guestCount: this.guestTotal });
-
-      this.setText('#guest-total', String(this.guestTotal));
-      this.setText('#guest-ready-label', this.guestTotal + ' on this event');
+      /* Reloading redraws the page, including the guest table and the totals. */
+      await this.load();
+      this.render();
       this.setText('#guest-imported', String(result.importedCount));
       this.setText('#guest-duplicates', String(result.duplicateCount));
       this.setText('#guest-errors', String(result.errorCount));
-      this.select('#guest-next').disabled = this.guestTotal === 0;
       this.renderImportErrors(result.errors || []);
       this.showStatus('Imported ' + result.importedCount + ' guests.');
     }
@@ -749,10 +913,11 @@
       const voiceOptions = this.voices
         .map((voice) => '<option value="' + escapeHtml(voice.id) + '">' + escapeHtml(capitalize(voice.name)) + '</option>')
         .join('');
-      const emptyMarkup = hasVoices
+      const missingCount = this.missingSpeakers().length;
+      const emptyMarkup = missingCount === 0
         ? ''
-        : '<p class="hint" style="margin-top:16px">No voices for this language yet.</p>' +
-          '<div style="margin-top:16px"><button class="btn" id="add-voices" type="button">Add the 37 Sarvam voices</button></div>';
+        : (hasVoices ? '' : '<p class="hint" style="margin-top:16px">No voices for this language yet.</p>') +
+          '<div style="margin-top:16px"><button class="btn" id="add-voices" type="button">Add ' + missingCount + ' Sarvam voices</button></div>';
 
       return '<section class="card" aria-labelledby="language-title">' +
         '<h2 id="language-title" class="sub">Language</h2>' +
@@ -839,13 +1004,17 @@
       await this.reloadVoices();
     }
 
+    missingSpeakers() {
+      const existingIds = new Set(this.voices.map((voice) => voice.speakerId));
+      const existingNames = new Set(this.voices.map((voice) => String(voice.name).toLowerCase()));
+      return SARVAM_SPEAKER_NAMES.filter((speakerName) =>
+        !existingIds.has(speakerName) && !existingNames.has(speakerName)
+      );
+    }
+
     /** Creates one CUSTOM voice profile per Sarvam speaker that the event does not have yet. */
     async addSarvamVoices() {
-      const existingProviderIds = new Set(this.voices.map((voice) => voice.providerVoiceId).filter(Boolean));
-      const existingNames = new Set(this.voices.map((voice) => String(voice.name).toLowerCase()));
-      const missingSpeakers = SARVAM_SPEAKER_NAMES.filter((speakerName) =>
-        !existingProviderIds.has(speakerName) && !existingNames.has(speakerName)
-      );
+      const missingSpeakers = this.missingSpeakers();
 
       for (let index = 0; index < missingSpeakers.length; index += 1) {
         const speakerName = missingSpeakers[index];
@@ -904,7 +1073,7 @@
         '<p class="hint">Write the greeting. Use the buttons to add details that change for each guest.</p>' +
         '<div class="row2" style="margin-top:24px; grid-template-columns:minmax(0,1fr) 320px">' +
         '<div><label class="label" for="script-input">Message</label>' +
-        '<textarea id="script-input" class="textarea" style="margin-top:8px">' + escapeHtml(scriptText) + '</textarea>' +
+        '<textarea id="script-input" class="textarea" maxlength="4000" style="margin-top:8px">' + escapeHtml(scriptText) + '</textarea>' +
         '<div class="chips" id="field-chips">' + chipMarkup + '</div></div>' +
         '<div class="phone" aria-label="Preview of the call">' +
         '<div class="bubble-tag">Preview · <span id="preview-voice">' + escapeHtml(capitalize(this.state.voiceName || '')) + '</span></div>' +
@@ -918,7 +1087,7 @@
         '<span class="hint">Leave empty to start as soon as you launch.</span></div>' +
         '<div class="field"><label class="label" for="retry-count">Retries if no answer</label>' +
         '<select id="retry-count" class="select">' + retryOptions + '</select></div></div>' +
-        '<p class="note" style="margin-top:24px">Calls start with a line that says the call is made by an AI assistant. This line cannot be removed.</p>' +
+        '<p class="note" style="margin-top:24px">Calls start by saying the caller is an assistant speaking on behalf of the host.</p>' +
         '</section>' +
         '<footer class="foot"><div class="foot-text">Script <strong id="script-state">' + (this.state.scriptSaved ? 'saved' : 'not saved') + '</strong></div>' +
         '<div class="actions"><a class="btn" href="voice.html">Back</a>' +
@@ -1143,7 +1312,8 @@
         '<p class="hint">Campaign ' + escapeHtml(this.state.campaignId || '') + ' ran in ' +
         escapeHtml(this.state.lastRunMode || 'demo') + ' mode and created ' + Number(this.state.lastRunJobs || 0) +
         ' call jobs. No real calls were placed.</p>' +
-        '<div style="margin-top:16px"><a class="btn" href="event.html">Back to event</a></div></section>';
+        '<div class="actions" style="margin-top:16px"><a class="btn btn-primary" href="results.html">See calls and replies</a>' +
+        '<a class="btn" href="event.html">Back to event</a></div></section>';
     }
 
     bindEvents() {
@@ -1168,17 +1338,25 @@
       const schedule = this.state.schedule || {};
       let campaignId = this.state.campaignId;
 
-      if (!campaignId) {
-        const campaignPayload = {
-          eventId: this.state.eventId,
-          voiceProfileId: this.state.voiceProfileId,
-          name: (this.state.eventTitle || 'Event') + ' invitations',
-          scriptTemplate: this.state.script,
-          maxRetries: schedule.maxRetries || 2
-        };
-        if (schedule.scheduledStartLocal) {
-          campaignPayload.scheduledStartAt = new Date(schedule.scheduledStartLocal).toISOString();
+      const campaignPayload = {
+        voiceProfileId: this.state.voiceProfileId,
+        name: (this.state.eventTitle || 'Event') + ' invitations',
+        scriptTemplate: this.state.script,
+        maxRetries: schedule.maxRetries || 2
+      };
+      if (schedule.scheduledStartLocal) {
+        campaignPayload.scheduledStartAt = new Date(schedule.scheduledStartLocal).toISOString();
+      }
+
+      if (campaignId) {
+        /* The backend only edits DRAFT or PAUSED campaigns. A scheduled one is started as it is. */
+        const path = '/campaigns/' + encodeURIComponent(campaignId);
+        const existing = (await this.api.get(path)).data;
+        if (existing.status === 'DRAFT' || existing.status === 'PAUSED') {
+          await this.api.patch(path, campaignPayload);
         }
+      } else {
+        campaignPayload.eventId = this.state.eventId;
         const createdEnvelope = await this.api.post('/campaigns', campaignPayload);
         campaignId = createdEnvelope.data.id;
         this.saveState({ campaignId: campaignId });
@@ -1194,9 +1372,440 @@
     }
   }
 
+  class EventListPage extends WorkflowPage {
+    constructor(context) {
+      super(context, null, false);
+      this.events = [];
+    }
+
+    async load() {
+      this.events = (await this.api.get('/events?limit=100')).data;
+    }
+
+    template() {
+      const rows = this.events.map((item) =>
+        '<tr data-event-id="' + escapeHtml(item.id) + '">' +
+        '<td><strong>' + escapeHtml(item.title) + '</strong></td>' +
+        '<td>' + escapeHtml(formatDateTime(item.startsAt)) + '</td>' +
+        '<td>' + escapeHtml(item.status) + '</td>' +
+        '<td><button class="btn btn-small" type="button" data-action="open">Open</button> ' +
+        '<button class="btn btn-small" type="button" data-action="delete">Delete</button></td></tr>'
+      ).join('');
+      return '<section class="card" aria-labelledby="events-title">' +
+        '<h2 id="events-title" class="sub">Your events</h2>' +
+        (rows ? '<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Starts</th><th>Status</th><th></th></tr></thead><tbody id="event-rows">' + rows + '</tbody></table></div>' : '<p class="hint">No events yet.</p>') +
+        '<div style="margin-top:16px"><button class="btn btn-primary" id="create-event" type="button">Create an event</button></div></section>';
+    }
+
+    bindEvents() {
+      this.select('#create-event').addEventListener('click', () => {
+        this.saveState(emptyEventState());
+        window.location.href = 'event.html';
+      });
+      const rows = this.select('#event-rows');
+      if (rows) {
+        rows.addEventListener('click', (domEvent) => {
+          const button = domEvent.target.closest('button');
+          if (!button) {
+            return;
+          }
+          const eventId = button.closest('tr').getAttribute('data-event-id');
+          this.runBusy(button, () => button.getAttribute('data-action') === 'open'
+            ? this.openEvent(eventId)
+            : this.deleteEvent(eventId));
+        });
+      }
+    }
+
+    /** Rebuilds this browser's progress for an event from what the backend has saved. */
+    async openEvent(eventId) {
+      const query = encodeURIComponent(eventId);
+      const item = (await this.api.get('/events/' + query)).data;
+      const guestTotal = await this.api.fetchGuestTotal(eventId);
+      const campaigns = (await this.api.get('/campaigns?eventId=' + query + '&limit=1')).data;
+      const campaign = campaigns[0] || null;
+      const voice = item.defaultVoiceProfileId
+        ? (await this.api.get('/voices/' + encodeURIComponent(item.defaultVoiceProfileId))).data
+        : null;
+      const launched = Boolean(campaign && campaign.status !== 'DRAFT');
+
+      this.saveState(Object.assign(emptyEventState(), {
+        eventId: item.id,
+        eventTitle: item.title,
+        eventStartsAt: item.startsAt,
+        languageCode: item.languageCode || DEFAULT_LANGUAGE_CODE,
+        guestCount: guestTotal,
+        voiceProfileId: voice ? voice.id : null,
+        voiceName: voice ? voice.name : null,
+        voiceConfirmed: Boolean(voice),
+        script: item.scriptTemplate,
+        scriptSaved: Boolean(campaign),
+        testPassed: launched,
+        campaignId: campaign ? campaign.id : null,
+        launched: launched
+      }));
+      window.location.href = 'event.html';
+    }
+
+    async deleteEvent(eventId) {
+      if (!window.confirm('Delete this event? It is removed from your list.')) {
+        return;
+      }
+      await this.api.delete('/events/' + encodeURIComponent(eventId));
+      if (this.state.eventId === eventId) {
+        this.saveState(emptyEventState());
+      }
+      await this.load();
+      this.render();
+    }
+  }
+
+  class DashboardPage extends EventListPage {
+    constructor(context) {
+      super(context);
+      this.navKey = 'home';
+      this.summary = {};
+      this.wallet = null;
+    }
+
+    async load() {
+      const [summary, events] = await Promise.all([
+        this.api.get('/dashboard/summary'),
+        this.api.get('/events?limit=5')
+      ]);
+      this.summary = summary.data || {};
+      this.events = events.data || [];
+      try {
+        this.wallet = (await this.api.get('/wallet')).data;
+      } catch (error) {
+        this.wallet = null;
+      }
+    }
+
+    statMarkup(label, value, hint) {
+      return '<li class="stat"><span class="stat-k">' + label + '</span><span class="stat-v dash-num">' + Number(value || 0) + '</span>' +
+        (hint ? '<span class="hint" style="margin:0">' + hint + '</span>' : '') + '</li>';
+    }
+
+    repliesMarkup() {
+      const yes = Number(this.summary.confirmedRsvps || 0);
+      const no = Number(this.summary.declinedRsvps || 0);
+      const wait = Number(this.summary.pendingRsvps || 0);
+      const total = yes + no + wait;
+      const share = (count) => (total ? (count / total) * 100 : 0).toFixed(1) + '%';
+      return '<section class="card"><h2 class="sub">Replies so far</h2>' +
+        (total
+          ? '<div class="dash-bar" role="img" aria-label="' + yes + ' coming, ' + no + ' not coming, ' + wait + ' waiting">' +
+            '<i class="dash-yes" style="width:' + share(yes) + '"></i><i class="dash-no" style="width:' + share(no) + '"></i><i class="dash-wait" style="width:' + share(wait) + '"></i></div>' +
+            '<ul class="dash-legend"><li><i class="dash-yes"></i>Coming ' + yes + '</li><li><i class="dash-no"></i>Not coming ' + no + '</li><li><i class="dash-wait"></i>Waiting ' + wait + '</li></ul>'
+          : '<p class="hint">No replies yet. They show up here as your guests answer the call.</p>') +
+        '</section>';
+    }
+
+    walletMarkup() {
+      if (!this.wallet) {
+        return '';
+      }
+      return '<section class="card"><h2 class="sub">Your balance</h2>' +
+        '<p class="dash-balance">' + formatRupees(this.wallet.balancePaise) + '</p>' +
+        '<p class="hint">' + (this.wallet.minutesRemaining === null ? '' : 'About ' + this.wallet.minutesRemaining + ' minutes of calls left. ') +
+        'Calls cost ' + formatRupees(this.wallet.callPricePaise) + ' per minute, GST included.</p></section>';
+    }
+
+    eventsMarkup() {
+      const rows = this.events.map((item) =>
+        '<tr data-event-id="' + escapeHtml(item.id) + '"><td><strong>' + escapeHtml(item.title) + '</strong></td>' +
+        '<td>' + escapeHtml(formatDateTime(item.startsAt)) + '</td><td>' + escapeHtml(item.status) + '</td>' +
+        '<td><button class="btn btn-small" type="button" data-action="open">Open</button></td></tr>').join('');
+      return '<section class="card"><h2 class="sub">Recent events</h2>' +
+        (rows
+          ? '<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Starts</th><th>Status</th><th></th></tr></thead><tbody id="event-rows">' + rows + '</tbody></table></div>'
+          : '<p class="hint">You have no events yet. Create your first one to start inviting guests.</p>') +
+        '<div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap"><button class="btn btn-primary" id="create-event" type="button">Create an event</button>' +
+        '<a class="btn" href="events.html">All events</a></div></section>';
+    }
+
+    template() {
+      const s = this.summary;
+      const name = this.currentUser && this.currentUser.name ? ', ' + escapeHtml(String(this.currentUser.name).split(' ')[0]) : '';
+      return '<section class="card"><h1 class="title" style="font-size:32px;line-height:40px">Welcome back' + name + '</h1>' +
+        '<p class="meta">Here is where your invitations stand.</p></section>' +
+        '<ul class="stats dash-stats">' +
+        this.statMarkup('Events', s.totalEvents) + this.statMarkup('Guests', s.totalGuests) +
+        this.statMarkup('Calls made', s.totalCalls, Number(s.completedCalls || 0) + ' answered, ' + Number(s.failedCalls || 0) + ' failed') +
+        this.statMarkup('Coming', s.confirmedRsvps) + this.statMarkup('Not coming', s.declinedRsvps) + this.statMarkup('Waiting', s.pendingRsvps) +
+        '</ul>' + this.repliesMarkup() + this.walletMarkup() + this.eventsMarkup();
+    }
+  }
+
+  class ResultsPage extends WorkflowPage {
+    constructor(context) {
+      super(context, null, true);
+      this.navKey = 'results';
+    }
+
+    async load() {
+      const query = 'eventId=' + encodeURIComponent(this.state.eventId) + '&limit=100';
+      const [summary, campaigns, calls, rsvps] = await Promise.all([
+        this.api.get('/dashboard/summary'),
+        this.api.get('/campaigns?' + query),
+        this.api.get('/calls?' + query),
+        this.api.get('/rsvps?' + query)
+      ]);
+      this.summary = summary.data;
+      this.campaigns = campaigns.data;
+      this.calls = calls.data;
+      this.rsvps = rsvps.data;
+    }
+
+    totalsMarkup() {
+      const totals = [
+        ['Events', this.summary.totalEvents],
+        ['Calls', this.summary.totalCalls],
+        ['Completed', this.summary.completedCalls],
+        ['Failed', this.summary.failedCalls],
+        ['Coming', this.summary.confirmedRsvps],
+        ['Not coming', this.summary.declinedRsvps],
+        ['Pending', this.summary.pendingRsvps]
+      ];
+      return '<section class="card"><h2 class="sub">All your events</h2><ul class="stats" style="margin-top:16px">' +
+        totals.map((total) => '<li class="stat"><span class="stat-k">' + total[0] + '</span><span class="stat-v">' + Number(total[1] || 0) + '</span></li>').join('') +
+        '</ul></section>';
+    }
+
+    tableMarkup(title, headings, rows, emptyText) {
+      return '<section class="card"><h2 class="sub">' + title + '</h2>' +
+        (rows.length
+          ? '<div class="table-wrap"><table class="table"><thead><tr>' + headings.map((heading) => '<th>' + heading + '</th>').join('') +
+            '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'
+          : '<p class="hint">' + emptyText + '</p>') +
+        '</section>';
+    }
+
+    campaignRow(campaign) {
+      const actionsByStatus = { ACTIVE: ['pause', 'cancel'], PAUSED: ['resume', 'cancel'], DRAFT: ['cancel'], SCHEDULED: ['cancel'] };
+      const buttons = (actionsByStatus[campaign.status] || [])
+        .map((action) => '<button class="btn btn-small" type="button" data-campaign-id="' + escapeHtml(campaign.id) + '" data-action="' + action + '">' + capitalize(action) + '</button>')
+        .join(' ');
+      return '<tr><td>' + escapeHtml(campaign.name) + '</td><td>' + escapeHtml(campaign.status) + '</td><td>' + buttons + '</td></tr>';
+    }
+
+    callRow(call) {
+      return '<tr><td>' + escapeHtml(call.guest.name || 'Guest') + '</td><td>' + escapeHtml(call.guest.phoneE164) + '</td>' +
+        '<td>' + escapeHtml(call.status) + '</td><td>' + Number(call.attemptCount) + '</td>' +
+        '<td><button class="btn btn-small" type="button" data-call-id="' + escapeHtml(call.id) + '">Transcript</button></td></tr>';
+    }
+
+    rsvpRow(rsvp) {
+      const options = RSVP_STATUSES
+        .map((status) => '<option value="' + status + '"' + (status === rsvp.status ? ' selected' : '') + '>' + status + '</option>')
+        .join('');
+      const guest = rsvp.guest || {};
+      return '<tr data-rsvp-id="' + escapeHtml(rsvp.id) + '"><td>' + escapeHtml(guest.name || guest.phoneE164 || 'Guest') + '</td>' +
+        '<td><select class="select" aria-label="Reply">' + options + '</select></td>' +
+        '<td><input class="input input-count" type="number" min="1" max="50" aria-label="People coming" value="' + escapeHtml(rsvp.headcount || '') + '"></td>' +
+        '<td>' + (rsvp.needsManualReview ? 'Needs review' : 'Reviewed') + '</td>' +
+        '<td><button class="btn btn-small" type="button">Save</button></td></tr>';
+    }
+
+    template() {
+      return '<section class="card"><div class="crumb">Results for</div><h2 class="sub" style="margin-top:8px">' +
+        escapeHtml(this.state.eventTitle || 'This event') + '</h2>' +
+        '<p class="hint">Calls are demo simulations. No real calls have been placed.</p></section>' +
+        this.tableMarkup('Campaigns', ['Name', 'Status', ''], this.campaigns.map((item) => this.campaignRow(item)), 'No campaign yet.') +
+        this.tableMarkup('Replies', ['Guest', 'Reply', 'People', 'Review', ''], this.rsvps.map((item) => this.rsvpRow(item)), 'No replies yet.') +
+        this.tableMarkup('Calls', ['Guest', 'Phone', 'Status', 'Attempts', ''], this.calls.map((item) => this.callRow(item)), 'No calls yet.') +
+        '<section class="card" id="transcript" hidden></section>' +
+        this.totalsMarkup();
+    }
+
+    bindEvents() {
+      this.body.onclick = (domEvent) => {
+        const button = domEvent.target.closest('button');
+        if (!button) {
+          return;
+        }
+        if (button.hasAttribute('data-campaign-id')) {
+          this.runBusy(button, () => this.controlCampaign(button.getAttribute('data-campaign-id'), button.getAttribute('data-action')));
+        } else if (button.hasAttribute('data-call-id')) {
+          this.runBusy(button, () => this.showTranscript(button.getAttribute('data-call-id')));
+        } else {
+          this.runBusy(button, () => this.saveReply(button.closest('tr')));
+        }
+      };
+    }
+
+    async reload(message) {
+      await this.load();
+      this.render();
+      this.showStatus(message);
+    }
+
+    async controlCampaign(campaignId, action) {
+      if (action === 'cancel' && !window.confirm('Cancel this campaign? Queued calls will not be made.')) {
+        return;
+      }
+      await this.api.post('/campaigns/' + encodeURIComponent(campaignId) + '/' + action);
+      await this.reload('Campaign updated.');
+    }
+
+    async saveReply(row) {
+      const headcount = row.querySelector('input').value;
+      const payload = { status: row.querySelector('select').value };
+      if (headcount) {
+        payload.partySize = Number(headcount);
+      }
+      await this.api.patch('/rsvps/' + encodeURIComponent(row.getAttribute('data-rsvp-id')), payload);
+      await this.reload('Reply saved.');
+    }
+
+    async showTranscript(callId) {
+      const call = (await this.api.get('/calls/' + encodeURIComponent(callId))).data;
+      const lines = call.attempts.map((attempt) =>
+        '<p class="hint">Attempt ' + Number(attempt.attemptNo) + ' (' + escapeHtml(attempt.status) + '): ' +
+        escapeHtml(attempt.transcript ? attempt.transcript.rawText : 'No transcript.') + '</p>'
+      );
+      const panel = this.select('#transcript');
+      panel.innerHTML = '<h2 class="sub">' + escapeHtml(call.guest.name || 'Guest') + '</h2>' + (lines.join('') || '<p class="hint">No attempts yet.</p>');
+      panel.hidden = false;
+      panel.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  class ExtractionsPage extends WorkflowPage {
+    constructor(context) {
+      super(context, null, true);
+      this.navKey = 'extractions';
+    }
+
+    async load() {
+      this.rows = (await this.api.get('/extractions')).data;
+    }
+
+    comingLabel(item) {
+      const answer = (item.coming || '').toLowerCase();
+      const labels = { yes: 'Yes, coming', no: 'No, not coming', maybe: 'Maybe', callback: 'Wants a call back' };
+      if (labels[answer]) {
+        return labels[answer];
+      }
+      const ended = { NO_ANSWER: 'No answer', BUSY: 'Busy', FAILED: 'Call failed', CANCELLED: 'Cancelled' };
+      return ended[item.callStatus] || 'Waiting for the call';
+    }
+
+    row(item) {
+      const answers = item.extractions.length
+        ? item.extractions.map((answer) =>
+          '<div><strong>' + escapeHtml(answer.name.replace(/_/g, ' ')) + ':</strong> ' + escapeHtml(answer.value === null ? '-' : answer.value) +
+          (answer.confidence === null ? '' : ' <span class="hint">(' + Math.round(answer.confidence * 100) + '%)</span>') + '</div>').join('')
+        : '<span class="hint">Not extracted yet</span>';
+      const when = new Date(item.callDate).toLocaleString();
+      return '<tr><td>' + escapeHtml(item.guestName || 'Guest') + '</td><td>' + escapeHtml(item.guestPhone) + '</td>' +
+        '<td>' + escapeHtml(item.eventTitle) + '</td><td>' + escapeHtml(item.callStatus) + '<br><span class="hint">' + escapeHtml(when) + '</span></td>' +
+        '<td><strong>' + escapeHtml(this.comingLabel(item)) + '</strong></td>' +
+        '<td>' + (item.people === null ? '-' : Number(item.people)) + '</td>' +
+        '<td>' + answers + '</td>' +
+        '<td>' + (item.transcript ? '<details><summary>Show</summary><p class="hint">' + escapeHtml(item.transcript) + '</p></details>' : '<span class="hint">None</span>') + '</td></tr>';
+    }
+
+    template() {
+      return '<section class="card"><h2 class="sub">Extractions from Bolna calls</h2>' +
+        '<p class="hint">Everything Bolna pulled out of each call. Answers appear a few minutes after a call ends. <button class="btn btn-small" type="button" id="refresh">Refresh</button></p></section>' +
+        '<section class="card">' + (this.rows.length
+          ? '<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Phone</th><th>Event</th><th>Call</th><th>Coming?</th><th>People</th><th>All extractions</th><th>Transcript</th></tr></thead><tbody>' +
+            this.rows.map((item) => this.row(item)).join('') + '</tbody></table></div>'
+          : '<p class="hint">No Bolna calls yet.</p>') + '</section>';
+    }
+
+    bindEvents() {
+      this.body.onclick = (domEvent) => {
+        const button = domEvent.target.closest('#refresh');
+        if (button) {
+          this.runBusy(button, async () => {
+            await this.load();
+            this.render();
+          });
+        }
+      };
+    }
+  }
+
   /* ------------------------------------------------------------------ */
   /* App                                                                 */
   /* ------------------------------------------------------------------ */
+
+  /** Paise to a rupee string, for example 600 becomes "Rs 6.00". */
+  function formatRupees(paise) {
+    return 'Rs ' + (Number(paise) / 100).toFixed(2);
+  }
+
+  class AdminPage extends WorkflowPage {
+    constructor(context) {
+      super(context, null, false);
+      this.navKey = 'admin';
+    }
+
+    async load() {
+      if (!this.currentUser.isSuperAdmin) {
+        this.overview = null;
+        return;
+      }
+      this.overview = (await this.api.get('/admin/users')).data;
+    }
+
+    userRow(user) {
+      const low = user.balancePaise < this.overview.callPricePaise;
+      const who = escapeHtml(user.name || '(no name)') + '<br><span class="hint">' + escapeHtml(user.email || user.phone || '') + '</span>';
+      return '<tr data-user="' + escapeHtml(user.userId) + '"><td>' + who + (user.role === 'ADMIN' ? ' <span class="hint">admin</span>' : '') + '</td>' +
+        '<td><strong' + (low ? ' style="color:#b3261e"' : '') + '>' + formatRupees(user.balancePaise) + '</strong>' + (low ? '<br><span class="hint">Out of minutes</span>' : '') + '</td>' +
+        '<td>' + user.callsCharged + '</td><td>' + formatRupees(user.totalSpentPaise) + '</td><td>' + formatRupees(user.totalToppedUpPaise) + '</td>' +
+        '<td>' + user.eventCount + '</td>' +
+        '<td>' + (user.lastCallAt ? escapeHtml(new Date(user.lastCallAt).toLocaleDateString()) : '-') + '</td>' +
+        '<td><form class="inline-form wallet-form" data-user="' + escapeHtml(user.userId) + '" style="margin:0;flex-wrap:nowrap">' +
+        '<input class="input" name="amount" type="number" step="0.01" placeholder="Rs, use - to remove" aria-label="Amount in rupees" required>' +
+        '<button class="btn btn-small btn-primary" type="submit">Apply</button></form></td></tr>';
+    }
+
+    template() {
+      if (!this.overview) {
+        return '<section class="card"><h2 class="sub">Super admin only</h2><p class="hint">Your account does not have access to this page.</p></section>';
+      }
+      const totals = this.overview.totals;
+      return '<section class="card"><h2 class="sub">Super admin</h2>' +
+        '<p class="hint">Everyone using BakBak. Pay as you go: ' + formatRupees(this.overview.callPricePaise) +
+        ' per minute of call, GST included, billed when each call ends. Add credit to a user with the amount box; a negative amount removes credit.</p>' +
+        '<ul class="stats" style="margin-top:16px">' +
+        '<li class="stat"><span class="stat-k">Users</span><span class="stat-v">' + totals.users + '</span></li>' +
+        '<li class="stat"><span class="stat-k">Balance held by users</span><span class="stat-v">' + formatRupees(totals.balancePaise) + '</span></li>' +
+        '<li class="stat"><span class="stat-k">Calls billed / revenue</span><span class="stat-v">' + totals.callsCharged + ' / ' + formatRupees(totals.spentPaise) + '</span></li></ul></section>' +
+        '<section class="card"><div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Balance</th><th>Calls</th><th>Spent</th><th>Added</th><th>Events</th><th>Last call</th><th>Add credit</th></tr></thead><tbody>' +
+        this.overview.users.map((user) => this.userRow(user)).join('') + '</tbody></table></div></section>';
+    }
+
+    bindEvents() {
+      this.body.onsubmit = (domEvent) => {
+        const form = domEvent.target.closest('.wallet-form');
+        if (!form) {
+          return;
+        }
+        domEvent.preventDefault();
+        const rupees = Number(form.elements.amount.value);
+        if (!Number.isFinite(rupees) || rupees === 0) {
+          this.showError('Enter an amount in rupees, not zero.');
+          return;
+        }
+        const label = (rupees > 0 ? 'Add ' : 'Remove ') + formatRupees(Math.abs(rupees) * 100) + ' for this user?';
+        if (!window.confirm(label)) {
+          return;
+        }
+        this.runBusy(form.querySelector('button'), async () => {
+          await this.api.post('/admin/users/' + encodeURIComponent(form.dataset.user) + '/wallet', { amountRupees: rupees });
+          await this.load();
+          this.render();
+          this.showStatus('Wallet updated.');
+        });
+      };
+    }
+  }
 
   class BakbakFrontendApp {
     constructor(pageClassesByName) {
@@ -1223,7 +1832,12 @@
       voice: VoicePickerPage,
       invitation: InvitationPage,
       'test-call': TestCallPage,
-      launch: LaunchPage
+      launch: LaunchPage,
+      dashboard: DashboardPage,
+      events: EventListPage,
+      results: ResultsPage,
+      extractions: ExtractionsPage,
+      admin: AdminPage
     }).start();
   });
 })();
