@@ -62,6 +62,69 @@
     'हम {{event}} में आपको आमंत्रित करना चाहते हैं। ' +
     'यह {{date}} को {{time}} बजे होगा। क्या आप आ पाएँगे?';
 
+
+  /**
+   * Ready-made agents. The host only adds guests, date and time, and venue; the script,
+   * language and voice come from here. Scripts use the same placeholders as any other.
+   */
+  const EVENT_TEMPLATES = [
+    {
+      id: 'kitty-party',
+      title: 'Kitty Party',
+      blurb: 'A friendly invite for your kitty group: games, food and good company.',
+      voice: 'priya',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने आपको अपनी किटी पार्टी में आमंत्रित किया है। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगी। खूब बातें, खेल और लज़ीज़ खाना होगा। ' +
+        'क्या आप आ पाएँगी? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'griha-pravesh',
+      title: 'Housewarming (Griha Pravesh)',
+      blurb: 'Invites family and friends to the puja and meal at your new home.',
+      voice: 'amit',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} के नए घर का गृह प्रवेश है, और वे चाहते हैं कि आप परिवार सहित पूजा और भोजन में शामिल हों। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} पर होगा। ' +
+        'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'family-get-together',
+      title: 'Family Get-together',
+      blurb: 'Brings relatives together for a warm family meet-up.',
+      voice: 'ritu',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने पूरे परिवार का एक गेट-टुगेदर रखा है, और सब आपसे मिलने के लिए बहुत उत्सुक हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप आ पाएँगे? और आपके साथ कितने लोग आएँगे?'
+    },
+    {
+      id: 'college-reunion',
+      title: 'College Reunion',
+      blurb: 'Gets old college friends back in one room.',
+      voice: 'rahul',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'कॉलेज के पुराने दोस्त फिर से मिल रहे हैं, और {{host}} आपको कॉलेज रीयूनियन में बुला रहे हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। पुरानी यादें ताज़ा करने का मौक़ा है। ' +
+        'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'school-reunion',
+      title: 'School Reunion',
+      blurb: 'Calls back childhood classmates for a school-days reunion.',
+      voice: 'kavya',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'स्कूल के दिनों के सारे दोस्त फिर से मिल रहे हैं, और {{host}} आपको स्कूल रीयूनियन में आमंत्रित कर रहे हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। बचपन की यादें साझा करने का अच्छा मौक़ा है। ' +
+        'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    }
+  ];
+
   const PREVIEW_SAMPLE_VALUES = {
     name: 'Sunita',
     host: 'Aditya',
@@ -627,6 +690,8 @@
       super(context, 0, false);
       this.event = null;
       this.guestTotal = 0;
+      this.agent = null;
+      this.chooseCustom = false;
     }
 
     async load() {
@@ -646,26 +711,52 @@
       return this.eventSummaryMarkup();
     }
 
+    templatePickerMarkup() {
+      const cards = EVENT_TEMPLATES.map((item) =>
+        '<button class="tpl-card" type="button" data-template="' + item.id + '">' +
+        '<strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.blurb) + '</span></button>'
+      ).join('');
+      return '<section class="card" aria-labelledby="new-event-title">' +
+        '<h2 id="new-event-title" class="sub">What are you celebrating?</h2>' +
+        '<p class="hint">Pick a ready-made agent. It already knows what to say. You only add your guests, the date and time, and the venue.</p>' +
+        '<div class="tpl-grid">' + cards +
+        '<button class="tpl-card tpl-custom" type="button" data-template="custom"><strong>Something else</strong>' +
+        '<span>Write your own invitation for any other event.</span></button></div></section>';
+    }
+
     createEventMarkup() {
+      if (!this.agent && !this.chooseCustom) {
+        return this.templatePickerMarkup();
+      }
       const languageOptions = LANGUAGE_OPTIONS
         .map((option) => '<option value="' + option.code + '">' + option.label + '</option>')
         .join('');
+      const isTemplate = Boolean(this.agent);
+      const title = isTemplate ? this.agent.title : '';
 
       return '<section class="card" aria-labelledby="new-event-title">' +
-        '<h2 id="new-event-title" class="sub">Create an event</h2>' +
-        '<p class="hint">Name the event and set when it happens. You can change the script later.</p>' +
+        '<div class="crumb">' + (isTemplate ? 'Ready-made agent' : 'Custom event') + '</div>' +
+        '<h2 id="new-event-title" class="sub" style="margin-top:8px">' + (isTemplate ? escapeHtml(title) : 'Create an event') + '</h2>' +
+        '<p class="hint">' + (isTemplate
+          ? 'The invitation is written for you. Set when and where it happens, then add your guests next.'
+          : 'Name the event and set when it happens. You can change the script later.') + '</p>' +
         '<form id="event-form" style="margin-top:24px">' +
-        '<div class="field"><label class="label" for="event-title">Event name</label>' +
-        '<input id="event-title" class="input" required maxlength="200" placeholder="Family dinner"></div>' +
+        (isTemplate
+          ? '<input id="event-title" type="hidden" value="' + escapeHtml(title) + '">'
+          : '<div class="field"><label class="label" for="event-title">Event name</label>' +
+            '<input id="event-title" class="input" required maxlength="200" placeholder="Family dinner"></div>') +
         '<div class="row2" style="margin-top:16px">' +
         '<div class="field"><label class="label" for="event-starts">Date and time</label>' +
         '<input id="event-starts" class="input" type="datetime-local" required></div>' +
         '<div class="field"><label class="label" for="event-venue">Venue</label>' +
-        '<input id="event-venue" class="input" maxlength="200" placeholder="The house"></div></div>' +
-        '<div class="field" style="margin-top:16px; max-width:320px">' +
-        '<label class="label" for="event-language">Call language</label>' +
-        '<select id="event-language" class="select">' + languageOptions + '</select></div>' +
-        '<div class="actions" style="margin-top:24px"><button class="btn btn-primary" type="submit">Create event</button></div>' +
+        '<input id="event-venue" class="input" maxlength="200" placeholder="The house"' + (isTemplate ? ' required' : '') + '></div></div>' +
+        (isTemplate
+          ? '<input id="event-language" type="hidden" value="hi-IN">'
+          : '<div class="field" style="margin-top:16px; max-width:320px">' +
+            '<label class="label" for="event-language">Call language</label>' +
+            '<select id="event-language" class="select">' + languageOptions + '</select></div>') +
+        '<div class="actions" style="margin-top:24px"><button class="btn" id="change-type" type="button">Change event type</button>' +
+        '<button class="btn btn-primary" type="submit">Create event</button></div>' +
         '</form></section>';
     }
 
@@ -717,6 +808,23 @@
     }
 
     bindEvents() {
+      this.body.querySelectorAll('[data-template]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-template');
+          this.agent = EVENT_TEMPLATES.find((item) => item.id === id) || null;
+          this.chooseCustom = id === 'custom';
+          this.render();
+        });
+      });
+      const changeType = this.select('#change-type');
+      if (changeType) {
+        changeType.addEventListener('click', () => {
+          this.agent = null;
+          this.chooseCustom = false;
+          this.render();
+        });
+      }
+
       const editForm = this.select('#event-edit');
       if (editForm) {
         editForm.addEventListener('submit', (domEvent) => {
@@ -752,7 +860,7 @@
         venue: this.select('#event-venue').value.trim() || undefined,
         timezone: DEFAULT_TIMEZONE,
         languageCode: languageCode,
-        scriptTemplate: DEFAULT_INVITATION_SCRIPT
+        scriptTemplate: this.agent ? this.agent.script : DEFAULT_INVITATION_SCRIPT
       });
 
       this.resetWorkflowProgress();
@@ -762,7 +870,35 @@
         eventStartsAt: envelope.data.startsAt,
         languageCode: languageCode
       });
+      if (this.agent) {
+        this.saveState({ script: this.agent.script, scriptSaved: true });
+        await this.assignTemplateVoice(envelope.data.id, languageCode);
+      }
       window.location.href = 'guests.html';
+    }
+
+    /**
+     * Gives a ready-made agent its voice so the host does not have to choose one. If this
+     * fails the event still exists and the Voice step simply stays open for a manual pick.
+     */
+    async assignTemplateVoice(eventId, languageCode) {
+      try {
+        const wanted = this.agent.voice;
+        let voices = await this.api.listVoices(languageCode);
+        let voice = voices.find((item) => String(item.name).toLowerCase() === wanted || item.speakerId === wanted);
+        if (!voice) {
+          voice = (await this.api.post('/voices', {
+            name: capitalize(wanted),
+            provider: VOICE_PROFILE_PROVIDER,
+            providerVoiceId: wanted,
+            languageCode: languageCode
+          })).data;
+        }
+        await this.api.patch('/events/' + encodeURIComponent(eventId), { defaultVoiceProfileId: voice.id, languageCode: languageCode });
+        this.saveState({ voiceProfileId: voice.id, voiceName: voice.name, voiceConfirmed: true });
+      } catch (error) {
+        this.saveState({ voiceConfirmed: false });
+      }
     }
 
     /** Clears per-event progress so a new event starts from step one. */
