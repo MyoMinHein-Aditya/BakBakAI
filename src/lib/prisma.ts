@@ -17,7 +17,7 @@ export function getPrisma(): PrismaClient {
 
   const { DATABASE_URL, NODE_ENV } = getServerEnv();
   const adapter = new PrismaPg(
-    { connectionString: DATABASE_URL },
+    { connectionString: process.env.BAKBAK_DATABASE_URL || DATABASE_URL },
     // BakBak shares a Postgres database with other apps, so its tables live in their own schema.
     process.env.DATABASE_SCHEMA ? { schema: process.env.DATABASE_SCHEMA } : undefined
   );
