@@ -24,7 +24,7 @@ export async function parseJsonBody(request: Request): Promise<unknown>;
 export async function parseJsonBody<TSchema extends z.ZodTypeAny>(
   request: Request,
   schema: TSchema
-): Promise<z.infer<TSchema>>;
+): Promise<z.output<TSchema>>;
 export async function parseJsonBody<TSchema extends z.ZodTypeAny>(
   request: Request,
   schema?: TSchema
