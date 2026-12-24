@@ -25,7 +25,7 @@ export const envSchema = z.object({
 
   // Voice provider for outbound calls. `demo` never places a real call.
   // `bolna` is the live provider for now; `sarvam` is reserved for a later integration.
-  VOICE_PROVIDER: z.enum(["demo", "bolna", "sarvam"]).default("demo"),
+  VOICE_PROVIDER: z.enum(["demo", "bolna", "exotel", "sarvam"]).default("demo"),
 
   // Pay-as-you-go price of one started minute of a live call, in paise, GST included. 600 = Rs 6.
   CALL_PRICE_PAISE: z.coerce.number().int().min(0).default(600),
@@ -59,6 +59,29 @@ export const envSchema = z.object({
   EXOTEL_SUBDOMAIN: z.string().min(1).default("api.exotel.com"),
   EXOTEL_CALLER_ID: z.string().min(1).optional(),
   EXOTEL_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /** ID of the Exotel flow (App Bazaar) that holds the Voicebot applet pointing at the voice bridge. */
+  EXOTEL_APP_ID: z.string().min(1).optional(),
+  /** Real calls through Exotel need VOICE_PROVIDER=exotel and this set to true. */
+  EXOTEL_TELEPHONY_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+
+  // Sarvam voice models used by the Exotel voice bridge (SARVAM_API_KEY is above).
+  SARVAM_STT_MODEL: z.string().min(1).default("saaras:v4"),
+  SARVAM_TTS_MODEL: z.string().min(1).default("bulbul:v4-flash"),
+  /** Bulbul speaker. Must belong to SARVAM_TTS_MODEL. Pick one on docs.sarvam.ai/voices. */
+  SARVAM_TTS_SPEAKER: z.string().min(1).optional(),
+  SARVAM_LLM_MODEL: z.string().min(1).default("sarvam-105b-conversations"),
+
+  // Voice bridge (separate Node process that Exotel streams call audio to)
+  VOICE_BRIDGE_PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  /** Public wss:// address of the bridge, shown in the setup check. Set in the Exotel applet, not sent per call. */
+  VOICE_BRIDGE_PUBLIC_URL: z.string().min(1).optional(),
+  /** Hard limit of a call, counted from the moment the guest answers. */
+  MAX_CALL_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
+  /** Calls the bridge talks on at once. Raise only after load testing. */
+  VOICE_MAX_CONCURRENT_CALLS: z.coerce.number().int().min(1).max(500).default(5),
 
   // Object Storage
   STORAGE_PROVIDER: z.enum(["s3", "r2", "vercel-blob"]).default("s3"),
@@ -76,7 +99,11 @@ export type ServerEnv = z.infer<typeof envSchema>;
  * Throws a descriptive error listing invalid or missing keys.
  */
 export function parseEnv(raw: Record<string, string | undefined>): ServerEnv {
-  const result = envSchema.safeParse(raw);
+  // An empty value (a name waiting to be filled in) counts as not set.
+  const cleaned = Object.fromEntries(
+    Object.entries(raw).filter(([, value]) => value !== undefined && value.trim() !== "")
+  );
+  const result = envSchema.safeParse(cleaned);
   if (!result.success) {
     const issues = result.error.issues
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)

@@ -29,3 +29,11 @@ export type {
   TelephonyAdapter,
   TelephonyMode,
 } from "@/modules/telephony/telephony.types";
+export {
+  buildConnectBody,
+  createExotelTelephonyAdapter,
+  exotelStatusCallbackUrl,
+  extractLegSids,
+  hangupExotelCall,
+  type ExotelAdapterConfig,
+} from "@/modules/telephony/exotel.adapter";

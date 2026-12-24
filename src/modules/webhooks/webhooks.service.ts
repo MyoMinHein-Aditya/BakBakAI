@@ -10,6 +10,7 @@ import {
   type WebhooksRepository,
 } from "@/modules/webhooks/webhooks.repository";
 import type {
+  ExtractedRsvp,
   NormalizedExotelWebhook,
   ProcessWebhookResult,
 } from "@/modules/webhooks/webhooks.types";
@@ -47,7 +48,8 @@ function constantTimeMatch(expected: string, actual: string): boolean {
 export function verifyExotelWebhookSecret(
   headers: Headers,
   configuredSecret = process.env.EXOTEL_WEBHOOK_SECRET,
-  nodeEnv = process.env.NODE_ENV
+  nodeEnv = process.env.NODE_ENV,
+  urlToken: string | null = null
 ): void {
   const secret = configuredSecret?.trim();
   if (!secret) {
@@ -57,7 +59,9 @@ export function verifyExotelWebhookSecret(
     return;
   }
 
+  // Exotel cannot sign its callbacks, so the secret travels as ?token= in the callback URL.
   const headerSecret =
+    urlToken ??
     headers.get("x-exotel-webhook-secret") ??
     headers.get("x-webhook-secret") ??
     (() => {
@@ -105,8 +109,19 @@ export function verifyBolnaWebhookSecret(
 export interface WebhooksService {
   processExotelStatusWebhook(
     headers: Headers,
-    payload: unknown
+    payload: unknown,
+    urlToken?: string | null
   ): Promise<ProcessWebhookResult>;
+  /**
+   * What the voice bridge learned on a finished call: the transcript and the guest's answer.
+   * It never changes the call status or billing. Exotel's own callback does that.
+   */
+  recordBridgeOutcome(input: {
+    providerCallSid: string;
+    transcript: string | null;
+    rsvp: ExtractedRsvp | null;
+    endReason: string | null;
+  }): Promise<{ recorded: boolean }>;
   /** Bolna call update posted to our webhook URL. */
   processBolnaWebhook(
     headers: Headers,
@@ -192,7 +207,7 @@ export function createWebhooksService(
 
       // Pay as you go: a finished live call is billed per started minute, once (safe to repeat).
       if (
-        normalized.provider === "bolna" &&
+        (normalized.provider === "bolna" || normalized.provider === "exotel") &&
         normalized.status === "COMPLETED" &&
         normalized.durationSeconds &&
         normalized.durationSeconds > 0
@@ -236,8 +251,37 @@ export function createWebhooksService(
   }
 
   return {
-    async processExotelStatusWebhook(headers, rawPayload) {
-      verifyExotelWebhookSecret(headers);
+    async recordBridgeOutcome(input) {
+      const attempt = await repository.findCallAttemptBySid(input.providerCallSid);
+      if (!attempt) {
+        return { recorded: false };
+      }
+      // A guest who only said hello has not answered: ignore a guessed extraction.
+      const guestTurns = (input.transcript ?? "")
+        .split("\n")
+        .filter((line) => line.startsWith("user:")).length;
+      const rsvp = guestTurns >= 2 ? input.rsvp : null;
+      await repository.recordCallOutcome({
+        rsvp,
+        userId: attempt.userId,
+        eventId: attempt.callJob.eventId,
+        guestId: attempt.callJob.guestId,
+        callAttemptId: attempt.id,
+        provider: "exotel",
+        transcript: input.transcript,
+        detectedLanguage: "hi-IN",
+        rawPayload: { source: "voice-bridge", endReason: input.endReason },
+      });
+      return { recorded: true };
+    },
+
+    async processExotelStatusWebhook(headers, rawPayload, urlToken = null) {
+      verifyExotelWebhookSecret(
+        headers,
+        process.env.EXOTEL_WEBHOOK_SECRET,
+        process.env.NODE_ENV,
+        urlToken
+      );
       return applyWebhook(parseExotelWebhookPayload(rawPayload));
     },
 

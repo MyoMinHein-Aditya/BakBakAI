@@ -5,6 +5,10 @@ import {
   type BolnaAgentClient,
 } from "@/modules/telephony/bolna.agent";
 import { createBolnaTelephonyAdapter } from "@/modules/telephony/bolna.adapter";
+import {
+  createExotelTelephonyAdapter,
+  exotelStatusCallbackUrl,
+} from "@/modules/telephony/exotel.adapter";
 import { createDemoTelephonyAdapter } from "@/modules/telephony/demo.adapter";
 import { createSarvamTelephonyAdapter } from "@/modules/telephony/sarvam.adapter";
 import type { TelephonyAdapter } from "@/modules/telephony/telephony.types";
@@ -21,7 +25,22 @@ type VoiceEnv = Pick<
   | "BOLNA_TELEPHONY_PROVIDER"
   | "BOLNA_WEBHOOK_SECRET"
   | "NEXT_PUBLIC_APP_URL"
->;
+>
+  & Partial<
+    Pick<
+      ServerEnv,
+      | "EXOTEL_ACCOUNT_SID"
+      | "EXOTEL_API_KEY"
+      | "EXOTEL_API_TOKEN"
+      | "EXOTEL_SUBDOMAIN"
+      | "EXOTEL_CALLER_ID"
+      | "EXOTEL_APP_ID"
+      | "EXOTEL_WEBHOOK_SECRET"
+      | "EXOTEL_TELEPHONY_ENABLED"
+      | "SARVAM_API_KEY"
+      | "MAX_CALL_SECONDS"
+    >
+  >;
 
 /**
  * Picks the adapter for `VOICE_PROVIDER`. A live provider that is selected but not fully
@@ -46,6 +65,43 @@ export function createTelephonyAdapter(env: VoiceEnv): TelephonyAdapter {
         agentId: env.BOLNA_AGENT_ID,
         baseUrl: env.BOLNA_BASE_URL,
         fromNumber: env.BOLNA_FROM_NUMBER,
+      });
+    }
+
+    case "exotel": {
+      if (!env.EXOTEL_TELEPHONY_ENABLED) {
+        throw new ConflictError(
+          "VOICE_PROVIDER is exotel but EXOTEL_TELEPHONY_ENABLED is not true, so no real calls will be placed."
+        );
+      }
+      const missing = (
+        [
+          ["EXOTEL_ACCOUNT_SID", env.EXOTEL_ACCOUNT_SID],
+          ["EXOTEL_API_KEY", env.EXOTEL_API_KEY],
+          ["EXOTEL_API_TOKEN", env.EXOTEL_API_TOKEN],
+          ["EXOTEL_CALLER_ID", env.EXOTEL_CALLER_ID],
+          ["EXOTEL_APP_ID", env.EXOTEL_APP_ID],
+          ["SARVAM_API_KEY", env.SARVAM_API_KEY],
+        ] as const
+      )
+        .filter(([, value]) => !value)
+        .map(([name]) => name);
+      if (missing.length > 0) {
+        throw new ConflictError(`Exotel is not configured. Missing: ${missing.join(", ")}`);
+      }
+      return createExotelTelephonyAdapter({
+        accountSid: env.EXOTEL_ACCOUNT_SID!,
+        apiKey: env.EXOTEL_API_KEY!,
+        apiToken: env.EXOTEL_API_TOKEN!,
+        subdomain: env.EXOTEL_SUBDOMAIN ?? "api.exotel.com",
+        callerId: env.EXOTEL_CALLER_ID!,
+        appId: env.EXOTEL_APP_ID!,
+        statusCallbackUrl: exotelStatusCallbackUrl(
+          env.NEXT_PUBLIC_APP_URL,
+          env.EXOTEL_WEBHOOK_SECRET
+        ),
+        // Provider-side cap, a little above ours so our graceful close runs first.
+        timeLimitSeconds: (env.MAX_CALL_SECONDS ?? 60) + 30,
       });
     }
 

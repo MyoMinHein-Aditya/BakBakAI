@@ -382,6 +382,12 @@ model CallAttempt {
   recordingKey    String?    @map("recording_key")
   startedAt       DateTime?  @map("started_at")
   endedAt         DateTime?  @map("ended_at")
+  /** When the guest picked up (set by the voice bridge). */
+  answeredAt      DateTime?  @map("answered_at")
+  /** answeredAt + MAX_CALL_SECONDS. Survives restarts so a sweeper can still hang the call up. */
+  deadlineAt      DateTime?  @map("deadline_at")
+  /** Why the bridge ended the call, for example MAX_DURATION_REACHED. */
+  endReason       String?    @map("end_reason")
   errorCode       String?    @map("error_code")
   errorMessage    String?    @map("error_message")
   createdAt       DateTime   @default(now()) @map("created_at")
@@ -398,6 +404,7 @@ model CallAttempt {
   @@unique([provider, providerCallSid])
   @@index([userId, status])
   @@index([status, startedAt])
+  @@index([deadlineAt])
   @@map("call_attempts")
 }
 

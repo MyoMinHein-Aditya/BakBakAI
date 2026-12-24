@@ -371,7 +371,14 @@ describe("Calls, Webhooks, RSVPs & Dashboard Summary", () => {
       },
     };
 
-    const service = createWebhooksService(repo);
+    const charged: number[] = [];
+    // Exotel calls are billed like Bolna calls now, so the test supplies a fake wallet.
+    const service = createWebhooksService(repo, {
+      async chargeCompletedCall(input) {
+        charged.push(input.durationSeconds);
+        return undefined as never;
+      },
+    });
 
     // Invalid secret rejected
     await expect(
