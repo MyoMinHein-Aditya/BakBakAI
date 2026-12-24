@@ -8,7 +8,7 @@ import { ValidationError } from "@/lib/errors";
 export function validateInput<TSchema extends z.ZodTypeAny>(
   schema: TSchema,
   input: unknown
-): z.infer<TSchema> {
+): z.output<TSchema> {
   const result = schema.safeParse(input);
   if (!result.success) {
     throw new ValidationError("Request validation failed", result.error.flatten());
