@@ -25,8 +25,8 @@
 - **Completed Foundation (Verified):**
   - Next.js 15 (`15.5.31`) App Router + strict TypeScript + Tailwind CSS v4.
   - Auth.js v5 (`next-auth@5.0.0-beta.32`), Google OAuth, `@auth/prisma-adapter@2.11.3`, database sessions (`src/modules/auth/`), `UserService` / `PrismaUserRepository` (`src/modules/users/`), `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `GET /api/v1/health`.
-  - Prisma 7 (`prisma@7.10.1`, `@prisma/adapter-pg`), 18-table `prisma/schema.prisma`, initial migration SQL (`prisma/migrations/20261222105001_init/migration.sql`), lazy `src/lib/prisma.ts`.
-  - Redis/BullMQ foundation (`src/lib/redis.ts`, `src/workers/queues.ts`, `src/workers/health.ts`, `src/workers/index.ts`), `docker-compose.yml` (`bakbak-postgres` & `bakbak-redis` both `Up` and `(healthy)`).
+  - Prisma 7 (`prisma@7.10.1`, `@prisma/adapter-pg`), 18-table `prisma/schema.prisma`, initial migration SQL (`prisma/migrations/20261222105001_init/migration.sql`), lazy `src/infrastructure/database/prisma.ts`.
+  - Redis/BullMQ foundation (`src/infrastructure/cache/redis.ts`, `src/infrastructure/queue/queues.ts`, `src/workers/health.ts`, `src/workers/index.ts`), `docker-compose.yml` (`bakbak-postgres` & `bakbak-redis` both `Up` and `(healthy)`).
   - Tests & Build: `npm run lint` (`0`), `npx tsc --noEmit` (`0`), `npm test` (`7` files / `72` tests passed including live Redis `tests/queue-live.test.ts`), `npm run build` (`0`).
 - **Missing Backend MVP Modules (Stage 1 Scope):**
   - `events` CRUD (`/api/v1/events/**`) — placeholder stub only (`src/modules/events/index.ts`).

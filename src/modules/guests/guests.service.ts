@@ -3,7 +3,7 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
-} from "@/lib/errors";
+} from "@/shared/errors/errors";
 import type { AuthActor } from "@/modules/auth";
 import { parseContactsCsv, type CsvImportRowError } from "@/modules/guests/csv-import";
 import type {

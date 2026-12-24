@@ -1,7 +1,7 @@
-import { ok, withApiHandler } from "@/lib/api-response";
-import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
-import { pingRedis } from "@/lib/redis";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { logger } from "@/shared/logging/logger";
+import { prisma } from "@/infrastructure/database/prisma";
+import { pingRedis } from "@/infrastructure/cache/redis";
 
 type CheckStatus = "ok" | "error";
 

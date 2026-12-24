@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ServiceUnavailableError, UnauthorizedError, ValidationError } from "@/lib/errors";
+import { ServiceUnavailableError, UnauthorizedError, ValidationError } from "@/shared/errors/errors";
 import { createReportsService, type ReportsRepository } from "@/modules/reports";
 import {
   createBolnaVoiceProvider,

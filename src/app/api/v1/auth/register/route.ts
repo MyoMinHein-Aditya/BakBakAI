@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { ok, withApiHandler } from "@/lib/api-response";
-import { ConflictError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
-import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
-import { parseJsonBody } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { ConflictError } from "@/shared/errors/errors";
+import { prisma } from "@/infrastructure/database/prisma";
+import { enforceRateLimit, getClientIp } from "@/infrastructure/cache/rate-limit";
+import { parseJsonBody } from "@/shared/validation/validation";
 import { mapPrismaRoleToAuthRole } from "@/modules/auth/auth.types";
 import {
   generateSessionToken,

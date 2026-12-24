@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cacheKeys } from "@/lib/cache";
+import { cacheKeys } from "@/infrastructure/cache/cache";
 import { resetAuthProvider, setAuthProvider } from "@/modules/auth";
 import { POST as resetRoute } from "@/app/api/v1/data/reset/route";
 import { GET as statusRoute } from "@/app/api/v1/data/status/route";

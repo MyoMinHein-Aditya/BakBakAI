@@ -1,4 +1,4 @@
-import { ServiceUnavailableError } from "@/lib/errors";
+import { ServiceUnavailableError } from "@/shared/errors/errors";
 import {
   resolveProviderVoiceId,
   type ResolvedSarvamConfig,

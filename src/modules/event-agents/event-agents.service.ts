@@ -1,5 +1,6 @@
-import { logger } from "@/lib/logger";
+import { logger } from "@/shared/logging/logger";
 import {
+  assembleCallPrompt,
   createVoiceProvider,
   VOICE_PACKS,
   type VoicePack,
@@ -8,7 +9,7 @@ import {
 import type { AgentProvisioningStatus, PrismaClient } from "@prisma/client";
 
 async function getDb(): Promise<PrismaClient> {
-  const { prisma } = await import("@/lib/prisma");
+  const { prisma } = await import("@/infrastructure/database/prisma");
   return prisma;
 }
 
@@ -109,7 +110,55 @@ export async function provisionOrSyncEventAgent(
 
   const voicePack = input.voicePack ?? normalizeVoicePack(existing?.voicePack);
   const languageCode = input.languageCode?.trim() || existing?.languageCode || "hi-IN";
-  const prompt = input.scriptTemplate?.trim() || existing?.promptSnapshot || buildDefaultEventPrompt(input.title);
+  const rawScript =
+    input.scriptTemplate?.trim() || existing?.promptSnapshot || buildDefaultEventPrompt(input.title);
+
+  // Assemble mandatory 4-layer prompt (Global Base + Event Base + User Prompt + Event Context)
+  let prompt = rawScript;
+  try {
+    const eventRow = await prisma.event.findUnique({
+      where: { id: input.eventId },
+      select: {
+        title: true,
+        eventType: true,
+        hostName: true,
+        venue: true,
+        venueAddress: true,
+        startsAt: true,
+        timezone: true,
+        description: true,
+        scriptTemplate: true,
+        eventSpecificData: true,
+      },
+    });
+    const assembled = await assembleCallPrompt({
+      event: {
+        eventType: eventRow?.eventType ?? null,
+        eventTitle: eventRow?.title ?? input.title,
+        hostName: eventRow?.hostName ?? null,
+        eventDate: eventRow?.startsAt ?? null,
+        timezone: eventRow?.timezone ?? "Asia/Kolkata",
+        venue: eventRow?.venue ?? null,
+        venueAddress: eventRow?.venueAddress ?? null,
+        description: eventRow?.description ?? null,
+        customerScript: input.scriptTemplate?.trim() || eventRow?.scriptTemplate || rawScript,
+        eventSpecificData:
+          eventRow?.eventSpecificData &&
+          typeof eventRow.eventSpecificData === "object" &&
+          !Array.isArray(eventRow.eventSpecificData)
+            ? (eventRow.eventSpecificData as Record<string, unknown>)
+            : null,
+      },
+      guest: { guestName: null },
+      agentConfig: { voicePack },
+    });
+    prompt = assembled.finalPrompt;
+  } catch (err) {
+    logger.warn("Falling back to raw event prompt during agent sync", {
+      eventId: input.eventId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 
   let provider: VoiceProvider;
   try {

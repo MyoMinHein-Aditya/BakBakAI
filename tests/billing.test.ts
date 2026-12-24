@@ -15,7 +15,7 @@ const billingDb = {
   ledgers: new Map<string, Record<string, unknown>>(),
 };
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: {
     rateCard: {
       findFirst: vi.fn(async () => null),

@@ -46,7 +46,7 @@
 | **`CallStatus` vs `RsvpStatus` separation** | PASS | `prisma/schema.prisma` defines separate `CallStatus` and `RsvpStatus` enums. `runSingleDemoJob` (`src/modules/calls/demo-runner.ts:155-161`) and `ensurePendingRsvp` (`src/modules/calls/calls.repository.ts:292-321`) never auto-confirm RSVP on `COMPLETED` calls; new RSVPs default to `PENDING` with `needsManualReview: true`, and `HOST_MANUAL` RSVPs are preserved. |
 | **Bounded demo execution** | PASS | `startDemoCampaign` (`src/modules/calls/calls.service.ts:86`) clamps `maxDemoGuests` to `1..5`; `demo-runner.ts:6-7` enforces `DEMO_MAX_CONCURRENT_CALLS = 2` and `DEMO_MAX_RETRIES = 1` (`maxAttempts = 2`). |
 | **Webhook idempotency & ordering** | PASS | `processExotelStatusWebhook` (`src/modules/webhooks/webhooks.service.ts:81-147`) deduplicates by `(provider, providerEventId)` when `processedAt !== null` and guards out-of-order callbacks via monotonic `STATUS_RANK`. |
-| **Secret non-exposure & Zod validation** | PASS | `withApiHandler` / `fail()` (`src/lib/api-response.ts:22-51`) returns structured `AppError` payloads or generic `INTERNAL_ERROR` without stack traces or env secrets. Request bodies and query params are validated via `parseJsonBody` / `validateInput` with module Zod schemas. |
+| **Secret non-exposure & Zod validation** | PASS | `withApiHandler` / `fail()` (`src/shared/api/api-response.ts:22-51`) returns structured `AppError` payloads or generic `INTERNAL_ERROR` without stack traces or env secrets. Request bodies and query params are validated via `parseJsonBody` / `validateInput` with module Zod schemas. |
 
 ---
 
@@ -77,7 +77,7 @@
 ### P2-3: `next build` emits BullMQ optional dependency warning (`@valkey/valkey-glide`)
 - **Severity:** P2
 - **Module:** `calls` / `workers` / Next.js config
-- **File / Line:** `src/workers/queues.ts` imported via `src/modules/calls/demo-runner.ts:4` into `src/app/api/v1/calls/route.ts`
+- **File / Line:** `src/infrastructure/queue/queues.ts` imported via `src/modules/calls/demo-runner.ts:4` into `src/app/api/v1/calls/route.ts`
 - **Repro:** Run `npm run build`.
 - **Expected vs Actual:**
   - *Expected:* Clean webpack compilation without module-resolution warnings.

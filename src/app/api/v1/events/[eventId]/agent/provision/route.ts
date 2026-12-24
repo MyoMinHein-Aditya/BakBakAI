@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { ok, withApiHandler } from "@/lib/api-response";
-import { ValidationError } from "@/lib/errors";
-import { validateInput } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { ValidationError } from "@/shared/errors/errors";
+import { validateInput } from "@/shared/validation/validation";
 import { requireAuth } from "@/modules/auth";
 import { provisionOrSyncEventAgent } from "@/modules/event-agents";
 import { createEventService, prismaEventRepository } from "@/modules/events";

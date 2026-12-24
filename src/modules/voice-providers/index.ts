@@ -31,3 +31,13 @@ export {
 export { createSarvamVoiceProvider } from "@/modules/voice-providers/sarvam.adapter";
 export { createDemoVoiceProvider } from "@/modules/voice-providers/demo.voice-provider";
 export { createVoiceProvider } from "@/modules/voice-providers/factory";
+export {
+  assembleCallPrompt,
+  assembleCallPromptSync,
+  sanitizeUntrustedPromptValue,
+  type AssembledCallPrompt,
+  type PromptAssemblyAgentConfig,
+  type PromptAssemblyEventInput,
+  type PromptAssemblyGuestInput,
+  type ResolvedPromptVariables,
+} from "@/modules/voice-providers/promptAssemblyService";

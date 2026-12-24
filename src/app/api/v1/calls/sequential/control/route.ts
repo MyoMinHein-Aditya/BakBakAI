@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ok, withApiHandler } from "@/lib/api-response";
-import { parseJsonBody } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { parseJsonBody } from "@/shared/validation/validation";
 import { requireAuth } from "@/modules/auth";
 import {
   pauseSequentialBatch,

@@ -608,50 +608,7 @@
   }
 
   function handleCreateEvent() {
-    if (!window.BakBakUI || typeof window.BakBakUI.promptModal !== 'function') {
-      notifyError('Dialog component is not ready. Please reload the page.');
-      return;
-    }
-
-    window.BakBakUI.promptModal({
-      title: 'Create New Event',
-      message: 'Give your invitation event a name. You can add guests, pick a voice, and customize the script next.',
-      label: 'Event name',
-      placeholder: 'e.g., Sharma Family Reception',
-      confirmText: 'Create event',
-      cancelText: 'Cancel'
-    }).then(function (value) {
-      if (value === null || value === undefined) return;
-      var title = String(value).trim();
-      if (!title) return;
-
-      var defaultStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      return apiRequest('/events', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title,
-          startsAt: defaultStart,
-          timezone: 'Asia/Kolkata'
-        })
-      })
-        .then(function (res) {
-          var created = res && (res.data || res);
-          var newId = created && (created.id || created.eventId);
-          notifySuccess('Event "' + title + '" created.');
-          if (newId) {
-            window.location.href = 'event.html?eventId=' + encodeURIComponent(newId);
-          } else {
-            return loadOverview();
-          }
-        })
-        .catch(function (err) {
-          if (err && err.status === 401) {
-            redirectToLogin();
-            return;
-          }
-          notifyError(err.message || 'Could not create event.');
-        });
-    });
+    window.location.href = 'event.html?mode=create';
   }
 
   function loadOverview() {

@@ -232,6 +232,9 @@ model Event {
   userId                String      @map("user_id")
   title                 String
   eventType             String?     @map("event_type")
+  hostName              String?     @map("host_name")
+  contactNumber         String?     @map("contact_number")
+  eventImageUrl         String?     @map("event_image_url")
   description           String?
   /// [UNVERIFIED - Awaiting PRD v1.0]
   venue                 String?
@@ -241,6 +244,8 @@ model Event {
   timezone              String      @default("Asia/Kolkata")
   languageCode          String?     @map("language_code")
   scriptTemplate        String?     @map("script_template")
+  whatsappTemplate      String?     @map("whatsapp_template") @db.Text
+  eventSpecificData     Json?       @map("event_specific_data")
   status                EventStatus @default(DRAFT)
   defaultVoiceProfileId String?     @map("default_voice_profile_id")
   createdAt             DateTime    @default(now()) @map("created_at")
@@ -259,6 +264,36 @@ model Event {
   @@index([userId, status, startsAt])
   @@index([userId, deletedAt])
   @@map("events")
+}
+
+model EventBasePrompt {
+  id            String   @id @default(cuid())
+  eventType     String   @map("event_type")
+  promptName    String   @map("prompt_name")
+  promptContent String   @map("prompt_content") @db.Text
+  version       Int      @default(1)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([eventType, version])
+  @@index([eventType, isActive])
+  @@map("event_base_prompts")
+}
+
+model GlobalBasePrompt {
+  id              String   @id @default(cuid())
+  promptKey       String   @map("prompt_key")
+  promptContent   String   @map("prompt_content") @db.Text
+  version         Int      @default(1)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdByUserId String?  @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([promptKey, version])
+  @@index([promptKey, isActive])
+  @@map("global_base_prompts")
 }
 
 model EventAgent {
@@ -377,22 +412,29 @@ model CallJob {
 }
 
 model CallAttempt {
-  id              String     @id @default(cuid())
-  userId          String     @map("user_id")
-  callJobId       String     @map("call_job_id")
-  attemptNo       Int        @map("attempt_no")
-  idempotencyKey  String     @unique @map("idempotency_key")
-  provider        String     @default("exotel")
-  providerCallSid String?    @map("provider_call_sid")
-  status          CallStatus @default(INITIATED)
-  durationSeconds Int?       @map("duration_seconds")
-  recordingKey    String?    @map("recording_key")
-  startedAt       DateTime?  @map("started_at")
-  endedAt         DateTime?  @map("ended_at")
-  errorCode       String?    @map("error_code")
-  errorMessage    String?    @map("error_message")
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
+  id                  String     @id @default(cuid())
+  userId              String     @map("user_id")
+  callJobId           String     @map("call_job_id")
+  attemptNo           Int        @map("attempt_no")
+  idempotencyKey      String     @unique @map("idempotency_key")
+  provider            String     @default("exotel")
+  providerCallSid     String?    @map("provider_call_sid")
+  status              CallStatus @default(INITIATED)
+  durationSeconds     Int?       @map("duration_seconds")
+  recordingKey        String?    @map("recording_key")
+  startedAt           DateTime?  @map("started_at")
+  answeredAt          DateTime?  @map("answered_at")
+  deadlineAt          DateTime?  @map("deadline_at")
+  endedAt             DateTime?  @map("ended_at")
+  terminationReason   String?    @map("termination_reason")
+  globalPromptKey     String?    @map("global_prompt_key")
+  globalPromptVersion Int?       @map("global_prompt_version")
+  eventPromptVersion  Int?       @map("event_prompt_version")
+  agentGender         String?    @map("agent_gender")
+  errorCode           String?    @map("error_code")
+  errorMessage        String?    @map("error_message")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
 
   user             User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   callJob          CallJob        @relation(fields: [callJobId], references: [id], onDelete: Restrict)

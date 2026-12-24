@@ -1,4 +1,4 @@
-import type { RsvpStatus } from "@/types/common";
+import type { RsvpStatus } from "@/shared/types/common";
 
 export interface ListRsvpsQuery {
   eventId?: string;

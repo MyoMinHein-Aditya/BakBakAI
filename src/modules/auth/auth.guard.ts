@@ -1,5 +1,5 @@
-import { UnauthorizedError } from "@/lib/errors";
-import { setRequestContextUser } from "@/lib/request-context";
+import { UnauthorizedError } from "@/shared/errors/errors";
+import { setRequestContextUser } from "@/shared/logging/request-context";
 import type { AuthActor, AuthProvider } from "@/modules/auth/auth.types";
 
 /**

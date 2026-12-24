@@ -1,6 +1,6 @@
-import { AppError } from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { getRedisConnection } from "@/lib/redis";
+import { AppError } from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { getRedisConnection } from "@/infrastructure/cache/redis";
 
 export interface RateLimitOptions {
   /** Logical bucket name (e.g., "auth-login", "campaign-start", "data-reset"). */

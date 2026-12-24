@@ -1,5 +1,5 @@
-import { cacheKeys, getCachedJson, setCachedJson } from "@/lib/cache";
-import { prisma } from "@/lib/prisma";
+import { cacheKeys, getCachedJson, setCachedJson } from "@/infrastructure/cache/cache";
+import { prisma } from "@/infrastructure/database/prisma";
 import type { AuthActor } from "@/modules/auth";
 import type {
   DashboardOverview,

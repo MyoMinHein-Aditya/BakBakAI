@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { prisma } from "@/infrastructure/database/prisma";
 import type { AuthActor } from "@/modules/auth";
 import {
   calculateCallUsagePaise,

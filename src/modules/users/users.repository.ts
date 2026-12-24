@@ -1,5 +1,5 @@
 import type { PrismaClient, User } from "@prisma/client";
-import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import { ForbiddenError, UnauthorizedError } from "@/shared/errors/errors";
 import { mapPrismaRoleToAuthRole, type AuthActor } from "@/modules/auth";
 import type {
   CreateUserInput,
@@ -43,7 +43,7 @@ export class PrismaUserRepository implements UserRepository {
 
   private async getDb(): Promise<PrismaClient> {
     if (!this.db) {
-      const { prisma } = await import("@/lib/prisma");
+      const { prisma } = await import("@/infrastructure/database/prisma");
       this.db = prisma;
     }
     return this.db;

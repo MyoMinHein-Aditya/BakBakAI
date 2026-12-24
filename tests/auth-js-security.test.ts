@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Mock next-auth (whose ESM dist imports "next/server" without .js under Vitest Node SSR)
-// and @/lib/prisma (whose Prisma 7 client requires a driver adapter at runtime).
+// and @/infrastructure/database/prisma (whose Prisma 7 client requires a driver adapter at runtime).
 vi.mock("next-auth", () => ({
   default: () => ({
     handlers: {
@@ -26,7 +26,7 @@ vi.mock("next-auth/providers/google", () => ({
   }),
 }));
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: {
     user: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
     account: { create: vi.fn(), findUnique: vi.fn() },
@@ -45,8 +45,8 @@ import { GET as authMeGet } from "@/app/api/v1/auth/me/route";
 import { GET as nextAuthGet, POST as nextAuthPost } from "@/app/api/auth/[...nextauth]/route";
 import * as envModule from "@/config/env";
 import { envSchema, parseEnv } from "@/config/env";
-import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
-import { logger } from "@/lib/logger";
+import { ForbiddenError, UnauthorizedError } from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
 import {
   AuthJsAuthProvider,
   requireAuth,
@@ -309,7 +309,7 @@ describe("Auth.js v5 Security & QA Suite", () => {
     });
 
     it("POST /api/v1/auth/logout revokes PostgreSQL session and clears all Auth.js session cookies", async () => {
-      const { prisma } = await import("@/lib/prisma");
+      const { prisma } = await import("@/infrastructure/database/prisma");
       const deleteManySpy = vi.mocked(prisma.session.deleteMany);
       deleteManySpy.mockReset();
       deleteManySpy.mockResolvedValue({ count: 1 } as never);
@@ -344,7 +344,7 @@ describe("Auth.js v5 Security & QA Suite", () => {
     });
 
     it("POST /api/v1/auth/logout is idempotent when no session cookie is present", async () => {
-      const { prisma } = await import("@/lib/prisma");
+      const { prisma } = await import("@/infrastructure/database/prisma");
       const deleteManySpy = vi.mocked(prisma.session.deleteMany);
       deleteManySpy.mockReset();
 

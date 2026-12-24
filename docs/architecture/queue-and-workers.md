@@ -13,7 +13,7 @@ BakBak.ai separates **request-time API handling** (Vercel Serverless via Next.js
 ### 1.1 Architectural Boundary Rules
 1. **Vercel Serverless (`src/app/api/**`) is Producer-Only:** API routes validate requests (`zod`), enforce auth/tenant boundaries, persist canonical state to PostgreSQL (via Prisma), and enqueue lightweight job references into Redis/BullMQ. Vercel Serverless functions **must never** run BullMQ `Worker` instances or hold long-lived telephony/AI WebSocket connections.
 2. **External Worker Process (`src/workers/**`) Owns Execution:** All `Worker`, `QueueEvents`, repeatable scheduler/reaper jobs, and Redis Lua concurrency/rate-limit scripts execute inside the dedicated Node.js/TS worker service.
-3. **PostgreSQL is the Source of Truth; Redis is Ephemeral Coordination:** BullMQ job payloads carry minimal identifiers (`tenantId`, `campaignId`, `callJobId`, `attemptNo`, `webhookEventId`, `correlationId`). Full guest PII is hydrated from PostgreSQL at execution time and redacted in logs (`src/lib/logger.ts`).
+3. **PostgreSQL is the Source of Truth; Redis is Ephemeral Coordination:** BullMQ job payloads carry minimal identifiers (`tenantId`, `campaignId`, `callJobId`, `attemptNo`, `webhookEventId`, `correlationId`). Full guest PII is hydrated from PostgreSQL at execution time and redacted in logs (`src/shared/logging/logger.ts`).
 
 ### 1.2 Queue Inventory
 

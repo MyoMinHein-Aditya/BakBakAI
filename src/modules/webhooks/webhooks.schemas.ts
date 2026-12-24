@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { ValidationError } from "@/lib/errors";
+import { ValidationError } from "@/shared/errors/errors";
 import type { NormalizedExotelWebhook } from "@/modules/webhooks/webhooks.types";
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 const rawExotelStatusSchema = z
   .object({

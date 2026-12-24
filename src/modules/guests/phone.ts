@@ -1,4 +1,4 @@
-import { ValidationError } from "@/lib/errors";
+import { ValidationError } from "@/shared/errors/errors";
 
 const E164_REGEX = /^\+[1-9]\d{7,14}$/;
 

@@ -1,6 +1,6 @@
 import http, { type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { logger } from "@/lib/logger";
-import { pingRedis } from "@/lib/redis";
+import { logger } from "@/shared/logging/logger";
+import { pingRedis } from "@/infrastructure/cache/redis";
 
 export interface WorkerHealthServerOptions {
   port?: number;

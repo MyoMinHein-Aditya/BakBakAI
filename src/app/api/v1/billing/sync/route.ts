@@ -1,5 +1,5 @@
-import { ok, withApiHandler } from "@/lib/api-response";
-import { prisma } from "@/lib/prisma";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { prisma } from "@/infrastructure/database/prisma";
 import { requireAuth } from "@/modules/auth";
 import { syncCallExecution } from "@/modules/calls/direct-call.service";
 

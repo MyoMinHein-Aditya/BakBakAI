@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildRedisOptions, closeRedisConnections, pingRedis } from "@/lib/redis";
+import { buildRedisOptions, closeRedisConnections, pingRedis } from "@/infrastructure/cache/redis";
 import { startWorkerHealthServer, type WorkerHealthController } from "@/workers/health";
 import { WORKER_CONCURRENCY } from "@/workers/index";
 import {
@@ -13,7 +13,7 @@ import {
   getQueuesHealth,
   PHASE1_QUEUE_NAMES,
   QUEUE_DEFAULT_JOB_OPTIONS,
-} from "@/workers/queues";
+} from "@/infrastructure/queue/queues";
 
 describe("Phase 1 Queue & Redis Foundation", () => {
   const originalRedisUrl = process.env.REDIS_URL;

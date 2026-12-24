@@ -4,11 +4,12 @@ import {
   NotFoundError,
   ServiceUnavailableError,
   ValidationError,
-} from "@/lib/errors";
-import { logger } from "@/lib/logger";
+} from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
 import type { AuthActor } from "@/modules/auth";
 import { getInternalEventAgent } from "@/modules/event-agents";
 import { createBolnaVoiceProvider } from "@/modules/voice-providers/bolna.adapter";
+import { assembleCallPrompt } from "@/modules/voice-providers/promptAssemblyService";
 import {
   createBolnaBatch,
   scheduleBolnaBatch,
@@ -35,7 +36,7 @@ import {
   type DemoCallJobTarget,
 } from "@/modules/calls/demo-runner";
 import { createDemoTelephonyAdapter, type TelephonyAdapter } from "@/modules/telephony";
-import { buildIdempotencyKey } from "@/workers/queues";
+import { buildIdempotencyKey } from "@/infrastructure/queue/queues";
 
 const STARTABLE_CAMPAIGN_STATUSES = new Set(["DRAFT", "SCHEDULED", "PAUSED"]);
 
@@ -195,6 +196,45 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
           });
 
           try {
+            const { prisma } = await import("@/infrastructure/database/prisma");
+            const eventRow = await prisma.event.findUnique({
+              where: { id: target.eventId },
+              select: {
+                title: true,
+                eventType: true,
+                hostName: true,
+                venue: true,
+                venueAddress: true,
+                startsAt: true,
+                timezone: true,
+                description: true,
+                scriptTemplate: true,
+                eventSpecificData: true,
+              },
+            });
+            const voicePack = (eventAgent.voicePack as VoicePack) || "ritu";
+            const assembled = await assembleCallPrompt({
+              event: {
+                eventType: eventRow?.eventType ?? null,
+                eventTitle: eventRow?.title ?? "Event Invitation",
+                hostName: eventRow?.hostName ?? null,
+                eventDate: eventRow?.startsAt ?? null,
+                timezone: eventRow?.timezone ?? "Asia/Kolkata",
+                venue: eventRow?.venue ?? null,
+                venueAddress: eventRow?.venueAddress ?? null,
+                description: eventRow?.description ?? null,
+                customerScript: target.scriptTemplate ?? eventRow?.scriptTemplate ?? null,
+                eventSpecificData:
+                  eventRow?.eventSpecificData &&
+                  typeof eventRow.eventSpecificData === "object" &&
+                  !Array.isArray(eventRow.eventSpecificData)
+                    ? (eventRow.eventSpecificData as Record<string, unknown>)
+                    : null,
+              },
+              guest: { guestName: target.guestName },
+              agentConfig: { voicePack },
+            });
+
             const callRes = await bolna.createCall({
               callJobId: target.callJobId,
               attemptNo,
@@ -203,20 +243,35 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
               guestId: target.guestId,
               providerAgentId: eventAgent.providerAgentId,
               recipientPhoneE164: target.phoneE164,
-              guestName: target.guestName,
-              promptTemplate: target.scriptTemplate ?? "",
-              variables: { guestName: target.guestName },
-              voicePack: (eventAgent.voicePack as VoicePack) || "female_1",
+              guestName: assembled.resolvedVariables.guestName || null,
+              promptTemplate: assembled.finalPrompt,
+              variables: {
+                guestName: assembled.resolvedVariables.guestName,
+                hostName: assembled.resolvedVariables.hostName,
+                eventName: assembled.resolvedVariables.eventName,
+                eventType: assembled.resolvedVariables.eventType,
+                eventDate: assembled.resolvedVariables.eventDate,
+                eventTime: assembled.resolvedVariables.eventTime,
+                venueName: assembled.resolvedVariables.venueName,
+                venueAddress: assembled.resolvedVariables.venueAddress,
+                venue: assembled.resolvedVariables.venue,
+                eventDescription: assembled.resolvedVariables.eventDescription,
+                agentGender: assembled.resolvedVariables.agentGender,
+              },
+              voicePack,
               languageCode: target.preferredLanguage ?? eventAgent.languageCode ?? "hi-IN",
             });
 
-            const { prisma } = await import("@/lib/prisma");
             await prisma.callAttempt.update({
               where: { id: attempt.id },
               data: {
                 provider: "bolna",
                 providerCallSid: callRes.providerCallId,
                 status: callRes.status,
+                globalPromptKey: assembled.metadata.globalPromptKey,
+                globalPromptVersion: assembled.metadata.globalPromptVersion,
+                eventPromptVersion: assembled.metadata.eventPromptVersion,
+                agentGender: assembled.metadata.agentGender,
               },
             });
             await prisma.callJob.update({
@@ -237,7 +292,7 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
             };
           } catch (err) {
             const errMsg = err instanceof Error ? err.message : "Bolna call dispatch failed";
-            const { prisma } = await import("@/lib/prisma");
+            const { prisma } = await import("@/infrastructure/database/prisma");
             await prisma.callAttempt.update({
               where: { id: attempt.id },
               data: {
@@ -282,7 +337,7 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
             await scheduleBolnaBatch(providerCfg, batch.batchId);
 
             // Persist providerBatchId on campaign metadata without losing existing keys.
-            const { prisma } = await import("@/lib/prisma");
+            const { prisma } = await import("@/infrastructure/database/prisma");
             const existingMeta =
               campaign.metadata && typeof campaign.metadata === "object"
                 ? (campaign.metadata as Record<string, unknown>)
@@ -315,7 +370,7 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
             };
           } catch (err) {
             const errMsg = err instanceof Error ? err.message : "Bolna batch campaign launch failed";
-            const { prisma } = await import("@/lib/prisma");
+            const { prisma } = await import("@/infrastructure/database/prisma");
             for (const t of runnableTargets) {
               await prisma.callJob.update({
                 where: { id: t.callJobId },

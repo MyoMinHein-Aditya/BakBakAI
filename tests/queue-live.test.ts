@@ -1,7 +1,7 @@
 import { Queue, Worker, type ConnectionOptions, type Job } from "bullmq";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { closeRedisConnections, createRedisConnection, pingRedis } from "@/lib/redis";
-import { buildJobId, getQueuePrefix } from "@/workers/queues";
+import { closeRedisConnections, createRedisConnection, pingRedis } from "@/infrastructure/cache/redis";
+import { buildJobId, getQueuePrefix } from "@/infrastructure/queue/queues";
 
 const LIVE_REDIS_URL = process.env.REDIS_URL ?? "redis://localhost:6379";
 

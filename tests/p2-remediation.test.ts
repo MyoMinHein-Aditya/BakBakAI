@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { UnauthorizedError } from "@/lib/errors";
+import { UnauthorizedError } from "@/shared/errors/errors";
 import { verifyExotelWebhookSecret } from "@/modules/webhooks";
 import {
   createComplianceService,

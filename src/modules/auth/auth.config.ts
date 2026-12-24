@@ -2,7 +2,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth, { type NextAuthConfig, type Session } from "next-auth";
 import Google from "next-auth/providers/google";
 import { getServerEnv } from "@/config/env";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/infrastructure/database/prisma";
 import { mapPrismaRoleToAuthRole, type AuthRole } from "@/modules/auth/auth.types";
 
 declare module "next-auth" {

@@ -13,6 +13,9 @@ export interface EventRecord {
   userId: string;
   title: string;
   eventType: string | null;
+  hostName: string | null;
+  contactNumber: string | null;
+  eventImageUrl: string | null;
   description: string | null;
   venue: string | null;
   venueAddress: string | null;
@@ -21,6 +24,8 @@ export interface EventRecord {
   timezone: string;
   languageCode: string | null;
   scriptTemplate: string | null;
+  whatsappTemplate: string | null;
+  eventSpecificData: Record<string, unknown> | null;
   status: EventStatus;
   defaultVoiceProfileId: string | null;
   createdAt: Date;
@@ -44,6 +49,9 @@ export interface PaginatedEvents {
 export interface CreateEventInput {
   title: string;
   eventType?: string | null;
+  hostName?: string | null;
+  contactNumber?: string | null;
+  eventImageUrl?: string | null;
   description?: string | null;
   venue?: string | null;
   venueAddress?: string | null;
@@ -52,6 +60,8 @@ export interface CreateEventInput {
   timezone?: string;
   languageCode?: string | null;
   scriptTemplate?: string | null;
+  whatsappTemplate?: string | null;
+  eventSpecificData?: Record<string, unknown> | null;
   status?: EventStatus;
   defaultVoiceProfileId?: string | null;
 }
@@ -59,6 +69,9 @@ export interface CreateEventInput {
 export interface UpdateEventInput {
   title?: string;
   eventType?: string | null;
+  hostName?: string | null;
+  contactNumber?: string | null;
+  eventImageUrl?: string | null;
   description?: string | null;
   venue?: string | null;
   venueAddress?: string | null;
@@ -67,6 +80,8 @@ export interface UpdateEventInput {
   timezone?: string;
   languageCode?: string | null;
   scriptTemplate?: string | null;
+  whatsappTemplate?: string | null;
+  eventSpecificData?: Record<string, unknown> | null;
   status?: EventStatus;
   defaultVoiceProfileId?: string | null;
 }

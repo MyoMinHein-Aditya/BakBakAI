@@ -60,7 +60,7 @@ flowchart TB
   end
 
   %% 5. QUEUE & WORKER PROCESSING LAYER
-  subgraph L5["5. QUEUE & WORKER PROCESSING LAYER (src/lib/redis.ts + src/workers/*)"]
+  subgraph L5["5. QUEUE & WORKER PROCESSING LAYER (src/infrastructure/cache/redis.ts + src/workers/*)"]
     RED["Redis 7 (localhost:6379)\npingRedis() · Coordination & Queues\n(NOT permanent DB)"]:::queue
     BMQ["BullMQ Queues (prefix: bakbak:{NODE_ENV}:bull)\ncampaign-dispatch · call-execution · webhook-processing\ntranscript-processing · rsvp-processing · export-processing · dead-letter"]:::queue
     ENQ["tryEnqueueDemoCallJobs()\nRedis OK -> BullMQ | Down -> db-fallback"]:::queue

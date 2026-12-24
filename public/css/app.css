@@ -269,3 +269,204 @@ button, select, input, textarea { font-family: inherit; }
 @media (max-width: 767px) {
   .gr-filter { flex: 1 1 100%; }
 }
+
+/* Event Templates Selection, Dynamic Form & Preview */
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.tpl-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.tpl-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(114, 28, 42, 0.08);
+  transform: translateY(-1px);
+}
+.tpl-card.is-selected {
+  border: 2px solid var(--accent);
+  background: #fcf8f9;
+}
+.tpl-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.tpl-icon {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #f6eced;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tpl-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.tpl-desc {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--body);
+}
+.tpl-select-btn {
+  width: 100%;
+}
+
+.ev-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fcf2f4;
+  color: var(--accent);
+  border: 1px solid #eedbe0;
+}
+
+.ev-form-section-title {
+  margin: 24px 0 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ev-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  margin-top: 16px;
+}
+.ev-field-full {
+  grid-column: 1 / -1;
+}
+.req-mark {
+  color: var(--accent);
+  font-weight: 700;
+  margin-left: 2px;
+}
+.opt-mark {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+  margin-left: 4px;
+}
+.field-error {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--accent);
+  font-weight: 500;
+  min-height: 0;
+}
+.input.is-invalid,
+.textarea.is-invalid {
+  border-color: var(--accent);
+  background: #fffafb;
+}
+
+.ev-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin-top: 16px;
+}
+.ev-preview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fafafa;
+  border: 1px solid #efefef;
+}
+.ev-preview-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.ev-preview-value {
+  font-size: 14.5px;
+  line-height: 21px;
+  color: var(--ink);
+  font-weight: 500;
+  word-break: break-word;
+}
+.ev-preview-img {
+  margin-top: 14px;
+  max-height: 180px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+.ev-channel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.ev-channel-tab {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d6d6d6;
+  background: #ffffff;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ev-channel-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.ev-channel-box {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fafafa;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+@media (max-width: 1024px) {
+  .tpl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .tpl-grid,
+  .ev-form-grid,
+  .ev-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

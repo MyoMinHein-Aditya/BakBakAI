@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuthProvider, setAuthProvider, type AuthActor } from "@/modules/auth";
 import { normalizePhoneE164 } from "@/modules/guests";
-import type { ApiResponse } from "@/types/common";
+import type { ApiResponse } from "@/shared/types/common";
 
 interface MockEventRow {
   id: string;
@@ -302,7 +302,7 @@ function filterGuests(where: Record<string, unknown>): MockGuestRow[] {
   });
 }
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: mockPrisma,
 }));
 

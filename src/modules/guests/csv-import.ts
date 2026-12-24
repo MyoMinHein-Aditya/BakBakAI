@@ -1,4 +1,4 @@
-import { ValidationError } from "@/lib/errors";
+import { ValidationError } from "@/shared/errors/errors";
 import { tryNormalizePhoneE164 } from "@/modules/guests/phone";
 
 export const MAX_CSV_BYTES = 1024 * 1024; // 1MB

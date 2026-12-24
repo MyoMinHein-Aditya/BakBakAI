@@ -1,8 +1,8 @@
 # BakBak.ai — Backend Architecture & API Standards
 
-**Status:** Phase 0 Baseline (Aligned with `src/lib/`, `src/config/env.ts`, `src/types/common.ts`, `src/modules/`, and `docs/architecture.md`)  
+**Status:** Phase 0 Baseline (Aligned with `src/shared/`, `src/infrastructure/`, `src/config/env.ts`, `src/modules/`, and `docs/architecture.md`)
 **Owner:** Backend Architecture (under Kalpataru, Engineering Lead)  
-**Scope:** Next.js 15 App Router API routes (`src/app/api/v1/*`), domain modules (`src/modules/*`), cross-cutting utilities (`src/lib/*`), and background worker boundaries (`src/workers/*`).
+**Scope:** Next.js 15 App Router API routes (`src/app/api/v1/*`), domain modules (`src/modules/*`), shared utilities (`src/shared/*`), infrastructure (`src/infrastructure/*`), and background worker boundaries (`src/workers/*`).
 
 > **Note on PRD Alignment:** `AGENTS.md`, `docs/requirements/BakBak-PRD-v1.md`, and `docs/requirements/7-Day-Execution-Timeline.md` are not present in the workspace. Any product-specific or PRD-dependent rules are explicitly marked `[UNVERIFIED - Awaiting PRD v1.0]`.
 
@@ -20,7 +20,7 @@ Every synchronous API request MUST flow strictly through the following layered p
 HTTP Request
   └─▶ Route Handler (src/app/api/v1/**/route.ts)
         ├─▶ 1. Request Context & Correlation (x-request-id / correlationId)
-        ├─▶ 2. Zod Validation (src/lib/validation.ts -> validateInput)
+        ├─▶ 2. Zod Validation (src/shared/validation/validation.ts -> validateInput)
         ├─▶ 3. Auth / Tenant Guard (src/modules/auth -> actor userId)
         └─▶ 4. Service (src/modules/<domain>/<domain>.service.ts)
               ├─▶ Repository (src/modules/<domain>/<domain>.repository.ts -> Prisma/DB)
@@ -31,12 +31,12 @@ HTTP Request
 
 | Layer | Location | Allowed Dependencies | Responsibilities | Forbidden |
 | :--- | :--- | :--- | :--- | :--- |
-| **Route Handler** | `src/app/api/v1/**/route.ts` | `@/lib/*`, `@/modules/auth`, target module `service` & `schemas` | Extract request/headers/params, run `validateInput`, enforce Auth/Tenant guard, invoke Service, return `ok(...)` or `fail(error)`. | Business logic, direct Prisma queries, direct `process.env` reads, raw `NextResponse.json` bypassing `ok`/`fail`. |
-| **Zod Validation** | `src/modules/<domain>/<domain>.schemas.ts` + `@/lib/validation` | `zod`, `@/lib/validation` | Define and parse `body`, `query`, and `params` schemas; produce typed DTOs. | Side effects, database calls, mutating input objects in-place. |
-| **Auth / Tenant Guard** | `src/modules/auth/*` | HTTP-only session utilities, `@/lib/errors` | Verify authenticated session, resolve `actor.userId`, enforce ownership/tenant scope, throw `UnauthorizedError` / `ForbiddenError`. | Trusting client-supplied `userId` or `ownerId` from body/query. |
-| **Service** | `src/modules/<domain>/<domain>.service.ts` | Own Repository, own Adapters, other modules' public Service interfaces, `@/lib/*` | Orchestrate domain use cases, enforce business invariants, state transitions, and authorization checks; wrap multi-step DB writes in transactions. | Importing `NextRequest`/`NextResponse`, parsing HTTP headers/cookies directly. |
-| **Repository** | `src/modules/<domain>/<domain>.repository.ts` | Prisma client, `@/types/*` | Encapsulate all PostgreSQL reads/writes; always scope queries by `userId` / tenant key when accessing user-owned resources. | Business logic, calling external HTTP APIs, catching and swallowing DB errors silently. |
-| **Adapter** | `src/modules/<domain>/<domain>.adapter.ts` | `@/config/env` (`getServerEnv()`), `@/lib/logger`, external SDKs (Sarvam, Exotel, S3/R2/Blob, Redis/BullMQ) | Wrap third-party I/O behind clean domain interfaces; normalize external errors into `AppError` subclasses; propagate `correlationId`. | Direct Prisma access, containing core domain business rules. |
+| **Route Handler** | `src/app/api/v1/**/route.ts` | `@/shared/*`, `@/infrastructure/*`, `@/modules/auth`, target module `service` & `schemas` | Extract request/headers/params, run `validateInput`, enforce Auth/Tenant guard, invoke Service, return `ok(...)` or `fail(error)`. | Business logic, direct Prisma queries, direct `process.env` reads, raw `NextResponse.json` bypassing `ok`/`fail`. |
+| **Zod Validation** | `src/modules/<domain>/<domain>.schemas.ts` + `@/shared/validation/validation` | `zod`, `@/shared/validation/validation` | Define and parse `body`, `query`, and `params` schemas; produce typed DTOs. | Side effects, database calls, mutating input objects in-place. |
+| **Auth / Tenant Guard** | `src/modules/auth/*` | HTTP-only session utilities, `@/shared/errors/errors` | Verify authenticated session, resolve `actor.userId`, enforce ownership/tenant scope, throw `UnauthorizedError` / `ForbiddenError`. | Trusting client-supplied `userId` or `ownerId` from body/query. |
+| **Service** | `src/modules/<domain>/<domain>.service.ts` | Own Repository, own Adapters, other modules' public Service interfaces, `@/shared/*`, `@/infrastructure/*` | Orchestrate domain use cases, enforce business invariants, state transitions, and authorization checks; wrap multi-step DB writes in transactions. | Importing `NextRequest`/`NextResponse`, parsing HTTP headers/cookies directly. |
+| **Repository** | `src/modules/<domain>/<domain>.repository.ts` | `@/infrastructure/database/*`, `@/shared/types/*` | Encapsulate all PostgreSQL reads/writes; always scope queries by `userId` / tenant key when accessing user-owned resources. | Business logic, calling external HTTP APIs, catching and swallowing DB errors silently. |
+| **Adapter** | `src/modules/<domain>/<domain>.adapter.ts` | `@/config/env` (`getServerEnv()`), `@/shared/logging/logger`, external SDKs (Sarvam, Exotel, S3/R2/Blob, Redis/BullMQ) | Wrap third-party I/O behind clean domain interfaces; normalize external errors into `AppError` subclasses; propagate `correlationId`. | Direct Prisma access, containing core domain business rules. |
 
 ### 1.2 Domain Module Boundaries (`src/modules/`)
 
@@ -58,9 +58,9 @@ Rules:
 - **Health Endpoints:** Infrastructure health checks (e.g., `/api/health` or `/api/v1/health`) `[UNVERIFIED - Awaiting PRD v1.0]`.
 - **Breaking Changes:** Non-backward-compatible contract changes (removing fields, changing types, altering error codes) require a new major version prefix (`/api/v2/*`). Additive optional fields in `data` or `meta` are backward-compatible within `v1`.
 
-### 2.2 Standard Response Envelope (`src/types/common.ts` & `src/lib/api-response.ts`)
+### 2.2 Standard Response Envelope (`src/shared/types/common.ts` & `src/shared/api/api-response.ts`)
 
-All API routes MUST return `NextResponse<ApiResponse<T>>` using `ok()` or `fail()` from `@/lib/api-response`:
+All API routes MUST return `NextResponse<ApiResponse<T>>` using `ok()` or `fail()` from `@/shared/api/api-response`:
 
 ```ts
 export interface ApiSuccessResponse<T> {
@@ -90,7 +90,7 @@ export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
 
 ## 3. Centralized Error Handling (`AppError` Hierarchy)
 
-All expected operational errors MUST be thrown as `AppError` (or one of its subclasses) defined in `src/lib/errors.ts`:
+All expected operational errors MUST be thrown as `AppError` (or one of its subclasses) defined in `src/shared/errors/errors.ts`:
 
 | Class | `code` | HTTP Status | Usage |
 | :--- | :--- | :--- | :--- |
@@ -109,11 +109,11 @@ All expected operational errors MUST be thrown as `AppError` (or one of its subc
 
 ## 4. Zod Validation Conventions
 
-All external inputs MUST be validated with Zod (`zod ^3.24.1`) via `validateInput` (`src/lib/validation.ts`):
+All external inputs MUST be validated with Zod (`zod ^3.24.1`) via `validateInput` (`src/shared/validation/validation.ts`):
 1. **Co-location:** Place domain schemas in `src/modules/<domain>/<domain>.schemas.ts` and export inferred TypeScript types.
 2. **Strict Objects:** Use `.strict()` where unexpected fields should be rejected; never spread raw `req.json()` into Prisma calls.
 3. **Safe JSON Body Parsing:** Wrap `await request.json()` in `try/catch` so malformed JSON throws `ValidationError`.
-4. **Domain Enums:** Reuse `CallStatus` and `RsvpStatus` from `@/types/common`.
+4. **Domain Enums:** Reuse `CallStatus` and `RsvpStatus` from `@/shared/types/common`.
 
 ---
 
@@ -128,6 +128,6 @@ All external inputs MUST be validated with Zod (`zod ^3.24.1`) via `validateInpu
 
 ## 6. Structured JSON Logging & `x-request-id` / `correlationId` Propagation
 
-- All server-side logging MUST use `logger` from `@/lib/logger` (`debug`, `info`, `warn`, `error`)—never raw `console.log`.
-- `src/lib/logger.ts` automatically redacts sensitive/PII keys (`password`, `token`, `secret`, `authorization`, `apikey`, `api_key`, `phone`, `phonee164`, `transcript`).
+- All server-side logging MUST use `logger` from `@/shared/logging/logger` (`debug`, `info`, `warn`, `error`)—never raw `console.log`.
+- `src/shared/logging/logger.ts` automatically redacts sensitive/PII keys (`password`, `token`, `secret`, `authorization`, `apikey`, `api_key`, `phone`, `phonee164`, `transcript`).
 - **Correlation:** Ingress Route Handlers read or generate `x-request-id` (`crypto.randomUUID()`), return it in response headers, and propagate `correlationId` through Services, BullMQ job payloads, Workers, and Adapters.

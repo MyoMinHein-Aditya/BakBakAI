@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { parseEnv } from "@/config/env";
-import { ValidationError } from "@/lib/errors";
-import { validateInput } from "@/lib/validation";
+import { ValidationError } from "@/shared/errors/errors";
+import { validateInput } from "@/shared/validation/validation";
 
 describe("Phase 0 Foundation", () => {
   it("validates required environment variables via parseEnv", () => {

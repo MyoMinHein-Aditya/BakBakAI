@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/infrastructure/database/prisma";
 import type { ListRsvpsQuery, RsvpRecord } from "@/modules/rsvps/rsvps.types";
-import type { RsvpStatus } from "@/types/common";
+import type { RsvpStatus } from "@/shared/types/common";
 
 export interface RsvpsRepository {
   listRsvps(

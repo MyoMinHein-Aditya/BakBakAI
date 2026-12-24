@@ -4,7 +4,7 @@ import {
   NotFoundError,
   UnauthorizedError,
   ValidationError,
-} from "@/lib/errors";
+} from "@/shared/errors/errors";
 import type { AuthActor } from "@/modules/auth";
 import type {
   CampaignRecord,

@@ -4,9 +4,9 @@ import {
   NotFoundError,
   ServiceUnavailableError,
   ValidationError,
-} from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+} from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { prisma } from "@/infrastructure/database/prisma";
 import type { AuthActor } from "@/modules/auth";
 import { recordCallUsage } from "@/modules/billing/billing.service";
 import { getInternalEventAgent } from "@/modules/event-agents";
@@ -15,11 +15,15 @@ import {
   mapBolnaStatusToCallStatus,
 } from "@/modules/voice-providers/bolna.adapter";
 import { resolveVerifiedBolnaVoice } from "@/modules/voice-providers/bolna-catalog";
-import { composeInvitationPrompt } from "@/modules/voice-providers/prompt-composer";
+import { composeInvitationPromptWithStoredBase } from "@/modules/voice-providers/prompt-composer";
 import { resolveVoiceProviderConfig } from "@/modules/voice-providers/provider-config";
 import type { VoicePack } from "@/modules/voice-providers/voice-providers.types";
-import type { CallStatus, RsvpStatus } from "@/types/common";
-import { buildIdempotencyKey } from "@/workers/queues";
+import type { CallStatus, RsvpStatus } from "@/shared/types/common";
+import { buildIdempotencyKey } from "@/infrastructure/queue/queues";
+import {
+  enforceCallDurationLimit,
+  recordCallAnsweredAndScheduleDeadline,
+} from "@/modules/calls/call-duration.service";
 
 const ACTIVE_CALL_STATUSES = new Set<CallStatus>([
   "QUEUED",
@@ -47,16 +51,25 @@ export function extractRsvpFromTranscript(
   const rawStructured = extractedData?.rsvp ?? extractedData?.attending ?? extractedData?.status;
   if (typeof rawStructured === "string") {
     const s = rawStructured.trim().toLowerCase();
-    if (["yes", "attending", "confirmed", "coming", "true"].includes(s)) return "CONFIRMED";
+    if (["yes", "attending", "confirmed", "accepted", "coming", "true"].includes(s)) {
+      return "CONFIRMED";
+    }
     if (["no", "not_attending", "not attending", "declined", "cannot_attend", "false"].includes(s)) {
       return "DECLINED";
     }
-    if (["maybe", "unsure", "tentative", "pending"].includes(s)) return "PENDING";
+    if (["callback", "call_back", "callback_requested", "call_later"].includes(s)) {
+      return "CALLBACK_REQUESTED";
+    }
+    if (["maybe", "unsure", "tentative", "pending"].includes(s)) return "MAYBE";
   }
 
   if (!transcript || transcript.trim().length === 0) return null;
 
   const text = transcript.toLowerCase();
+  const hasCallback =
+    /\b(call back|callback|call me later|call later|busy right now|not a good time|not convenient)\b/.test(
+      text
+    ) || /(बाद में कॉल|दोबारा कॉल|व्यस्त हूँ|अभी समय नहीं|सुविधाजनक नहीं)/.test(text);
   const hasDecline =
     /\b(can't make it|cannot make it|won't be able|not coming|not attending|unable to attend|nahi aa|nahin aa|sorry.*no)\b/.test(
       text
@@ -65,13 +78,14 @@ export function extractRsvpFromTranscript(
     /\b(i will come|i'll be there|yes i can|definitely coming|count me in|attending|haan aaunga|haan aaungi|zaroor aa)\b/.test(
       text
     ) || /(हाँ.*आ|आ रहा हूँ|आ रही हूँ|आ सकते हैं|ज़रूर आ|पक्का आ)/.test(text);
-  const hasPending =
-    /\b(later|let you know|confirm later|call back|maybe|not sure|will tell you)\b/.test(text) ||
+  const hasMaybe =
+    /\b(later|let you know|confirm later|maybe|not sure|will tell you)\b/.test(text) ||
     /(बाद में बता|सोचकर बता|चेक करके बता|अभी पता नहीं|शायद)/.test(text);
 
+  if (hasCallback && !hasConfirm && !hasDecline) return "CALLBACK_REQUESTED";
   if (hasDecline && !hasConfirm) return "DECLINED";
   if (hasConfirm && !hasDecline) return "CONFIRMED";
-  if (hasPending && !hasConfirm && !hasDecline) return "PENDING";
+  if (hasMaybe && !hasConfirm && !hasDecline) return "MAYBE";
   return "UNCLEAR";
 }
 
@@ -161,6 +175,7 @@ export async function initiateIndividualCall(
       userId: true,
       title: true,
       eventType: true,
+      hostName: true,
       description: true,
       scriptTemplate: true,
       languageCode: true,
@@ -168,6 +183,7 @@ export async function initiateIndividualCall(
       venueAddress: true,
       startsAt: true,
       timezone: true,
+      eventSpecificData: true,
     },
   });
   if (!event) throw new NotFoundError("Event not found");
@@ -300,18 +316,26 @@ export async function initiateIndividualCall(
     voiceCategory = null;
   }
 
-  const composed = composeInvitationPrompt({
+  const composed = await composeInvitationPromptWithStoredBase({
     event: {
       eventType: event.eventType,
       eventTitle: event.title,
+      hostName: event.hostName,
       eventDate: event.startsAt,
       timezone: event.timezone,
       venue: event.venue,
       venueAddress: event.venueAddress,
       description: event.description,
       customerScript: event.scriptTemplate,
+      eventSpecificData:
+        event.eventSpecificData &&
+        typeof event.eventSpecificData === "object" &&
+        !Array.isArray(event.eventSpecificData)
+          ? (event.eventSpecificData as Record<string, unknown>)
+          : null,
     },
     guest: { guestName: guest.name },
+    voicePack: selectedVoicePack,
     voiceLabel,
     voiceCategory,
   });
@@ -325,15 +349,20 @@ export async function initiateIndividualCall(
       guestId: guest.id,
       providerAgentId: eventAgent.providerAgentId,
       recipientPhoneE164: guest.phoneE164,
-      guestName: composed.resolvedVariables.guestName,
+      guestName: composed.resolvedVariables.guestName || null,
       promptTemplate: composed.finalPrompt,
       variables: {
         guestName: composed.resolvedVariables.guestName,
         hostName: composed.resolvedVariables.hostName,
         eventName: composed.resolvedVariables.eventName,
+        eventType: composed.resolvedVariables.eventType,
         eventDate: composed.resolvedVariables.eventDate,
         eventTime: composed.resolvedVariables.eventTime,
+        venueName: composed.resolvedVariables.venueName,
+        venueAddress: composed.resolvedVariables.venueAddress,
         venue: composed.resolvedVariables.venue,
+        eventDescription: composed.resolvedVariables.eventDescription,
+        agentGender: composed.resolvedVariables.agentGender,
       },
       voicePack: selectedVoicePack,
       languageCode: guest.preferredLanguage ?? eventAgent.languageCode ?? event.languageCode ?? "hi-IN",
@@ -345,6 +374,10 @@ export async function initiateIndividualCall(
         provider: "bolna",
         providerCallSid: callRes.providerCallId,
         status: callRes.status,
+        globalPromptKey: composed.metadata.globalPromptKey,
+        globalPromptVersion: composed.metadata.globalPromptVersion,
+        eventPromptVersion: composed.metadata.eventPromptVersion,
+        agentGender: composed.metadata.agentGender,
       },
     });
     await prisma.callJob.update({
@@ -541,6 +574,27 @@ export async function syncCallExecution(
       ...(isTerminal && !job.completedAt ? { completedAt: new Date() } : {}),
     },
   });
+
+  // Server-side 60s call-duration enforcement on ANSWERED calls
+  if (effectiveStatus === "ANSWERED") {
+    await recordCallAnsweredAndScheduleDeadline({ callAttemptId: attempt.id });
+    const deadlineCheck = await enforceCallDurationLimit(attempt.id);
+    if (deadlineCheck.enforced) {
+      return {
+        guestId: job.guest.id,
+        guestName: job.guest.name || "Guest",
+        phoneE164: job.guest.phoneE164,
+        callJobId: job.id,
+        status: "COMPLETED",
+        isTerminal: true,
+        isProcessingTranscript: false,
+        rsvpStatus: mapRsvpToCustomerResult("UNCLEAR"),
+        recordingUrl,
+        errorMessage: null,
+        isPermanentError: false,
+      };
+    }
+  }
 
   // Postpaid usage metering: record exactly once per completed billable execution.
   if (effectiveStatus === "COMPLETED" && durationSeconds && durationSeconds > 0 && executionId) {

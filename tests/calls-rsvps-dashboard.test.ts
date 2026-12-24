@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/lib/errors";
+import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/shared/errors/errors";
 import { resetAuthProvider, type AuthActor } from "@/modules/auth";
 import {
   createCallsService,

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { ValidationError } from "@/lib/errors";
+import { ValidationError } from "@/shared/errors/errors";
 
 /**
  * Parses and validates unknown input using a Zod schema.

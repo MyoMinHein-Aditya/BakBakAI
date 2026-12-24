@@ -21,12 +21,14 @@ describe("Direct individual calling & RSVP extraction", () => {
     expect(extractRsvpFromTranscript("Guest: Yes, I will come!")).toBe("CONFIRMED");
     expect(extractRsvpFromTranscript("Guest: सॉरी, मैं नहीं आ पाऊँगा।")).toBe("DECLINED");
     expect(extractRsvpFromTranscript("Guest: Sorry, cannot make it.")).toBe("DECLINED");
-    expect(extractRsvpFromTranscript("Guest: बाद में बताऊँगा")).toBe("PENDING");
-    expect(extractRsvpFromTranscript("Guest: Maybe I will check later.")).toBe("PENDING");
+    expect(extractRsvpFromTranscript("Guest: बाद में बताऊँगा")).toBe("MAYBE");
+    expect(extractRsvpFromTranscript("Guest: Maybe I will check later.")).toBe("MAYBE");
+    expect(extractRsvpFromTranscript("Guest: अभी व्यस्त हूँ, बाद में कॉल करना।")).toBe("CALLBACK_REQUESTED");
     expect(extractRsvpFromTranscript("Guest: हेलो कौन बोल रहा है?")).toBe("UNCLEAR");
     expect(extractRsvpFromTranscript(null)).toBeNull();
     expect(extractRsvpFromTranscript("   ")).toBeNull();
-    expect(extractRsvpFromTranscript(null, { rsvp: "maybe" })).toBe("PENDING");
+    expect(extractRsvpFromTranscript(null, { rsvp: "maybe" })).toBe("MAYBE");
+    expect(extractRsvpFromTranscript(null, { rsvp: "callback_requested" })).toBe("CALLBACK_REQUESTED");
     expect(extractRsvpFromTranscript(null, { attending: "yes" })).toBe("CONFIRMED");
     expect(mapRsvpToCustomerResult("CONFIRMED")).toBe("ATTENDING");
     expect(mapRsvpToCustomerResult("DECLINED")).toBe("NOT_ATTENDING");

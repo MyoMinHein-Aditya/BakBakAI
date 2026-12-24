@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { AppError } from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { runWithRequestContext } from "@/lib/request-context";
-import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/common";
+import { AppError } from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { runWithRequestContext } from "@/shared/logging/request-context";
+import type { ApiErrorResponse, ApiSuccessResponse } from "@/shared/types/common";
 
 export function ok<T>(
   data: T,

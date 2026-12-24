@@ -1,4 +1,4 @@
-import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import { ForbiddenError, NotFoundError } from "@/shared/errors/errors";
 import type { AuthActor } from "@/modules/auth";
 import {
   createPrismaRsvpsRepository,

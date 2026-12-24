@@ -1,5 +1,5 @@
 import Redis, { type RedisOptions } from "ioredis";
-import { logger } from "@/lib/logger";
+import { logger } from "@/shared/logging/logger";
 
 export interface RedisHealthResult {
   ok: boolean;

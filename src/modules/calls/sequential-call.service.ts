@@ -3,17 +3,17 @@ import {
   ForbiddenError,
   NotFoundError,
   ValidationError,
-} from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
-import { getRedisConnection } from "@/lib/redis";
+} from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { prisma } from "@/infrastructure/database/prisma";
+import { getRedisConnection } from "@/infrastructure/cache/redis";
 import type { AuthActor } from "@/modules/auth";
 import {
   initiateIndividualCall,
   syncCallExecution,
 } from "@/modules/calls/direct-call.service";
-import type { CallStatus } from "@/types/common";
-import { buildJobId, getQueue } from "@/workers/queues";
+import type { CallStatus } from "@/shared/types/common";
+import { buildJobId, getQueue } from "@/infrastructure/queue/queues";
 
 export type SequentialBatchStatus =
   | "IDLE"

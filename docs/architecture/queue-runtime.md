@@ -1,19 +1,19 @@
 # BakBak.ai — Phase 1 Queue & Worker Runtime
 
-> **Scope:** Phase 1 Queue & Worker Foundation (`src/lib/redis.ts`, `src/workers/queues.ts`, `src/workers/health.ts`, `src/workers/index.ts`)  
+> **Scope:** Phase 1 Queue & Worker Foundation (`src/infrastructure/cache/redis.ts`, `src/infrastructure/queue/queues.ts`, `src/workers/health.ts`, `src/workers/index.ts`)
 > **Runtime Target:** Node.js `>=22.0.0` external worker process (outside Vercel Serverless)
 
 ---
 
 ## 1. Runtime Separation Boundary
 
-- **Vercel Serverless (`src/app/api/**`)** is **producer-only**: API handlers enqueue lightweight job references using `getQueue()` from `src/workers/queues.ts`. They must never instantiate BullMQ `Worker` instances.
+- **Vercel Serverless (`src/app/api/**`)** is **producer-only**: API handlers enqueue lightweight job references using `getQueue()` from `src/infrastructure/queue/queues.ts`. They must never instantiate BullMQ `Worker` instances.
 - **External Worker Service (`src/workers/index.ts`)** owns BullMQ `Worker` execution, bounded concurrency, and graceful `SIGTERM`/`SIGINT` draining.
-- **Lazy Initialization:** Neither `src/lib/redis.ts` nor `src/workers/queues.ts` opens Redis sockets or validates unrelated environment secrets at module import time, so `next build` and unit tests remain safe when `REDIS_URL` is absent.
+- **Lazy Initialization:** Neither `src/infrastructure/cache/redis.ts` nor `src/infrastructure/queue/queues.ts` opens Redis sockets or validates unrelated environment secrets at module import time, so `next build` and unit tests remain safe when `REDIS_URL` is absent.
 
 ---
 
-## 2. Redis Connection Management (`src/lib/redis.ts`)
+## 2. Redis Connection Management (`src/infrastructure/cache/redis.ts`)
 
 | Export                                 | Purpose                                                                                                                                                                                                                  |
 | :------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +24,7 @@
 
 ---
 
-## 3. BullMQ Queue Registry (`src/workers/queues.ts`)
+## 3. BullMQ Queue Registry (`src/infrastructure/queue/queues.ts`)
 
 ### 3.1 Registered Queues & Defaults
 

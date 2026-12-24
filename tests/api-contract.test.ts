@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fail, ok } from "@/lib/api-response";
+import { fail, ok } from "@/shared/api/api-response";
 import {
   AppError,
   ConflictError,
@@ -8,8 +8,8 @@ import {
   RateLimitError,
   UnauthorizedError,
   ValidationError,
-} from "@/lib/errors";
-import type { ApiResponse } from "@/types/common";
+} from "@/shared/errors/errors";
+import type { ApiResponse } from "@/shared/types/common";
 
 describe("API response contract (ok / fail) and AppError mapping", () => {
   afterEach(() => {

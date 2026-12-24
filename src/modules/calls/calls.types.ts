@@ -1,4 +1,4 @@
-import type { CallStatus, RsvpStatus } from "@/types/common";
+import type { CallStatus, RsvpStatus } from "@/shared/types/common";
 
 export interface PaginationMeta {
   page: number;

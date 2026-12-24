@@ -1,7 +1,7 @@
-import { logger } from "@/lib/logger";
-import { pingRedis } from "@/lib/redis";
+import { logger } from "@/shared/logging/logger";
+import { pingRedis } from "@/infrastructure/cache/redis";
 import type { TelephonyAdapter } from "@/modules/telephony";
-import { buildIdempotencyKey, buildJobId, getQueue } from "@/workers/queues";
+import { buildIdempotencyKey, buildJobId, getQueue } from "@/infrastructure/queue/queues";
 
 export const DEMO_MAX_CONCURRENT_CALLS = 2;
 export const DEMO_MAX_RETRIES = 1; // 1 initial attempt + 1 retry = max 2 attempts

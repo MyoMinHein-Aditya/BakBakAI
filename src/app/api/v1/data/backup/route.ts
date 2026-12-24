@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { withApiHandler } from "@/lib/api-response";
-import { prisma } from "@/lib/prisma";
+import { withApiHandler } from "@/shared/api/api-response";
+import { prisma } from "@/infrastructure/database/prisma";
 import { requireAuth } from "@/modules/auth";
 
 /**

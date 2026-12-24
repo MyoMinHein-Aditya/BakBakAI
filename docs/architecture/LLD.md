@@ -2,7 +2,7 @@
 
 - **Status:** Draft (Phase 0 / Architecture Foundation)
 - **Author:** Principal System Architect (reporting to Kalpataru, Engineering Lead)
-- **Grounding:** Reflects existing Phase 0 files in `src/modules/`, `src/lib/`, `src/config/env.ts`, and `src/types/common.ts`. PRD-dependent details are marked `[UNVERIFIED - Awaiting PRD v1.0]`.
+- **Grounding:** Reflects existing files in `src/modules/`, `src/shared/`, `src/infrastructure/`, and `src/config/env.ts`. PRD-dependent details are marked `[UNVERIFIED - Awaiting PRD v1.0]`.
 
 ---
 
@@ -13,7 +13,7 @@ Every vertical slice follows a strict unidirectional dependency flow:
 ```text
 Next.js Route Handler (src/app/api/v1/**/route.ts)
   ├── Auth & Rate Limit Middleware
-  ├── Zod Request Validation (src/lib/validation.ts)
+  ├── Zod Request Validation (src/shared/validation/validation.ts)
   └── Calls Module Service (src/modules/<domain>/<domain>.service.ts)
         ├── Enforces Business Rules & Authorization
         ├── Calls Domain Repositories (src/modules/<domain>/<domain>.repository.ts) -> Prisma / PG
@@ -22,10 +22,10 @@ Next.js Route Handler (src/app/api/v1/**/route.ts)
 ```
 
 **Hard Rules:**
-1. **Zero business logic in `src/app/api/`**: Route handlers only parse/validate input, resolve auth context, invoke a module service, and format output using `ok()` / `fail()` from `src/lib/api-response.ts`.
+1. **Zero business logic in `src/app/api/`**: Route handlers only parse/validate input, resolve auth context, invoke a module service, and format output using `ok()` / `fail()` from `src/shared/api/api-response.ts`.
 2. **Service / Repository separation**: Services own domain invariants, cross-module orchestration, and authorization checks; repositories own Prisma queries and data mapping.
 3. **Cross-module communication**: Modules communicate through public barrel exports (`src/modules/<name>/index.ts`), never by importing another module's internal repository directly.
-4. **Error & Response Contract**: All domain errors extend `AppError` (`src/lib/errors.ts`). All API responses conform to `ApiResponse<T>` (`src/types/common.ts`).
+4. **Error & Response Contract**: All domain errors extend `AppError` (`src/shared/errors/errors.ts`). All API responses conform to `ApiResponse<T>` (`src/shared/types/common.ts`).
 
 ---
 

@@ -25,8 +25,8 @@ $WorkerErrLog = Join-Path $StateDir "worker.err.log"
 
 $PostgresPort = if ($env:POSTGRES_PORT) { [int]$env:POSTGRES_PORT } else { 5433 }
 $RedisPort = if ($env:REDIS_PORT) { [int]$env:REDIS_PORT } else { 6379 }
-$WebPort = 3000
-$WorkerPort = 4000
+$WebPort = if ($env:WEB_PORT) { [int]$env:WEB_PORT } elseif ($env:PORT) { [int]$env:PORT } else { 3000 }
+$WorkerPort = if ($env:WORKER_PORT) { [int]$env:WORKER_PORT } else { 4000 }
 
 New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
 
@@ -49,20 +49,22 @@ function Test-PortOpen {
 }
 
 function Test-HttpHealthy {
-  param([string]$Url)
+  param([string]$Url, [string]$RequiredText = "")
   try {
     $resp = Invoke-WebRequest -Uri $Url -Method Get -TimeoutSec 3 -UseBasicParsing -ErrorAction Stop
-    return ($resp.StatusCode -ge 200 -and $resp.StatusCode -lt 300)
+    if ($resp.StatusCode -lt 200 -or $resp.StatusCode -ge 300) { return $false }
+    if ($RequiredText -and ($resp.Content -notmatch [regex]::Escape($RequiredText))) { return $false }
+    return $true
   } catch {
     return $false
   }
 }
 
 function Wait-ForHttp {
-  param([string]$Url, [int]$TimeoutSeconds = 45)
+  param([string]$Url, [int]$TimeoutSeconds = 45, [string]$RequiredText = "")
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   while ((Get-Date) -lt $deadline) {
-    if (Test-HttpHealthy -Url $Url) { return $true }
+    if (Test-HttpHealthy -Url $Url -RequiredText $RequiredText) { return $true }
     Start-Sleep -Seconds 1
   }
   return $false
@@ -185,29 +187,47 @@ $results += [PSCustomObject]@{ Service = "Redis 7"; Port = $RedisPort; Status = 
 # 2. Next.js Web + API
 $webStatus = "Stopped"
 if (Is-ProcessAlive -ProcessId $state.webPid) {
+  if ($prev.webPort) { $WebPort = [int]$prev.webPort }
   $webStatus = "Already running (PID $($state.webPid))"
-} elseif (Test-PortOpen -Port $WebPort) {
-  if (Test-HttpHealthy -Url "http://localhost:$WebPort/api/v1/health") {
-    $webStatus = "Already running (external)"
-  } else {
-    $webStatus = "Port conflict ($WebPort in use)"
-    Write-Host "[ERROR] Port $WebPort is already in use by another process." -ForegroundColor Red
-  }
 } else {
-  Write-Host "[3/4] Starting Next.js App (npm run dev on port $WebPort)..." -ForegroundColor Yellow
-  $webProc = Start-Process -FilePath "npm.cmd" `
-    -ArgumentList "run", "dev" `
-    -WorkingDirectory $Root `
-    -RedirectStandardOutput $WebLog `
-    -RedirectStandardError $WebErrLog `
-    -PassThru -WindowStyle Hidden
-  $state.webPid = $webProc.Id
-  if (Wait-ForHttp -Url "http://localhost:$WebPort/api/v1/health" -TimeoutSeconds 45) {
-    $webStatus = "Healthy (PID $($webProc.Id))"
-  } elseif (Is-ProcessAlive -ProcessId $webProc.Id) {
-    $webStatus = "Running / Degraded (PID $($webProc.Id))"
+  if ((Test-PortOpen -Port $WebPort) -and -not (Test-HttpHealthy -Url "http://localhost:$WebPort/api/v1/health" -RequiredText "bakbak-web")) {
+    $fallbackPort = $null
+    for ($p = $WebPort + 1; $p -le $WebPort + 20; $p++) {
+      if (-not (Test-PortOpen -Port $p)) {
+        $fallbackPort = $p
+        break
+      }
+    }
+    if ($fallbackPort) {
+      Write-Host "[INFO] Port $WebPort is in use by another app. Using port $fallbackPort for BakBak.ai." -ForegroundColor Yellow
+      $WebPort = $fallbackPort
+      $state.webPort = $WebPort
+    }
+  }
+
+  if (Test-PortOpen -Port $WebPort) {
+    if (Test-HttpHealthy -Url "http://localhost:$WebPort/api/v1/health" -RequiredText "bakbak-web") {
+      $webStatus = "Already running (external)"
+    } else {
+      $webStatus = "Port conflict ($WebPort in use)"
+      Write-Host "[ERROR] Port $WebPort is already in use by another process." -ForegroundColor Red
+    }
   } else {
-    $webStatus = "Failed (see .bakbak-dev/web.err.log)"
+    Write-Host "[3/4] Starting Next.js App (npm run dev -- -p $WebPort)..." -ForegroundColor Yellow
+    $webProc = Start-Process -FilePath "npm.cmd" `
+      -ArgumentList "run", "dev", "--", "-p", "$WebPort" `
+      -WorkingDirectory $Root `
+      -RedirectStandardOutput $WebLog `
+      -RedirectStandardError $WebErrLog `
+      -PassThru -WindowStyle Hidden
+    $state.webPid = $webProc.Id
+    if (Wait-ForHttp -Url "http://localhost:$WebPort/api/v1/health" -TimeoutSeconds 45 -RequiredText "bakbak-web") {
+      $webStatus = "Healthy (PID $($webProc.Id))"
+    } elseif (Is-ProcessAlive -ProcessId $webProc.Id) {
+      $webStatus = "Running / Degraded (PID $($webProc.Id))"
+    } else {
+      $webStatus = "Failed (see .bakbak-dev/web.err.log)"
+    }
   }
 }
 $results += [PSCustomObject]@{ Service = "Next.js Web/API"; Port = $WebPort; Status = $webStatus; URL = "http://localhost:$WebPort" }

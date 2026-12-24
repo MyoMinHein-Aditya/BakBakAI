@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   callJobCount: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: {
     event: {
       findMany: mocks.eventFindMany,

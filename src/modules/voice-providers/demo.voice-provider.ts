@@ -9,7 +9,7 @@ import {
   type NormalizedWebhookEvent,
   type VoiceProvider,
 } from "@/modules/voice-providers/voice-providers.types";
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 /**
  * Wraps the existing DEMO_SIMULATION TelephonyAdapter behind the unified VoiceProvider interface.

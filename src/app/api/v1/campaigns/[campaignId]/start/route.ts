@@ -1,7 +1,7 @@
-import { ok, withApiHandler } from "@/lib/api-response";
-import { ValidationError } from "@/lib/errors";
-import { enforceRateLimit } from "@/lib/rate-limit";
-import { validateInput } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { ValidationError } from "@/shared/errors/errors";
+import { enforceRateLimit } from "@/infrastructure/cache/rate-limit";
+import { validateInput } from "@/shared/validation/validation";
 import { requireAuth } from "@/modules/auth";
 import { createCallsService, startCampaignSchema } from "@/modules/calls";
 

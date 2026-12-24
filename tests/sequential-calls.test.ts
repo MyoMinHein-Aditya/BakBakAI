@@ -24,7 +24,7 @@ const dbState = {
   callAttempts: new Map<string, { callJobId: string; providerCallSid: string | null }>(),
 };
 
-vi.mock("@/lib/redis", () => ({
+vi.mock("@/infrastructure/cache/redis", () => ({
   getRedisConnection: () => ({
     set: vi.fn().mockResolvedValue("OK"),
     del: vi.fn().mockResolvedValue(1),
@@ -34,7 +34,7 @@ vi.mock("@/lib/redis", () => ({
   closeRedisConnections: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: {
     campaign: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {

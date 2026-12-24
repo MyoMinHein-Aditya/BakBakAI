@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { ok, withApiHandler } from "@/lib/api-response";
-import { ForbiddenError, NotFoundError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
-import { validateInput } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { ForbiddenError, NotFoundError } from "@/shared/errors/errors";
+import { prisma } from "@/infrastructure/database/prisma";
+import { validateInput } from "@/shared/validation/validation";
 import { requireAuth } from "@/modules/auth";
 
 export type AttendanceStatus =

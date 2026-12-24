@@ -1,4 +1,4 @@
-import { ServiceUnavailableError, ValidationError } from "@/lib/errors";
+import { ServiceUnavailableError, ValidationError } from "@/shared/errors/errors";
 import {
   VOICE_PACKS,
   type VoicePack,

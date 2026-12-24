@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { ok, withApiHandler } from "@/lib/api-response";
-import { cacheKeys, invalidateCacheKeys } from "@/lib/cache";
-import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
-import { enforceRateLimit } from "@/lib/rate-limit";
-import { parseJsonBody } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { cacheKeys, invalidateCacheKeys } from "@/infrastructure/cache/cache";
+import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { prisma } from "@/infrastructure/database/prisma";
+import { enforceRateLimit } from "@/infrastructure/cache/rate-limit";
+import { parseJsonBody } from "@/shared/validation/validation";
 import { requireAuth } from "@/modules/auth";
 
 const resetSchema = z

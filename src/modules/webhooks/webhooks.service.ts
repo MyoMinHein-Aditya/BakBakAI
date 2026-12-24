@@ -1,12 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
-import { UnauthorizedError } from "@/lib/errors";
+import { UnauthorizedError } from "@/shared/errors/errors";
 import { parseExotelWebhookPayload } from "@/modules/webhooks/webhooks.schemas";
 import {
   createPrismaWebhooksRepository,
   type WebhooksRepository,
 } from "@/modules/webhooks/webhooks.repository";
 import type { ProcessWebhookResult } from "@/modules/webhooks/webhooks.types";
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 const STATUS_RANK: Record<CallStatus, number> = {
   QUEUED: 1,

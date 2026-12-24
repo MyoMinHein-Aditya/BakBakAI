@@ -35,7 +35,7 @@ export class PrismaVoiceProfileRepository implements VoiceProfileRepository {
 
   private async getDb(): Promise<PrismaClient> {
     if (!this.db) {
-      const { prisma } = await import("@/lib/prisma");
+      const { prisma } = await import("@/infrastructure/database/prisma");
       this.db = prisma;
     }
     return this.db;

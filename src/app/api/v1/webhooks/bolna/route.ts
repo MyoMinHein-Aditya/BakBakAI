@@ -1,13 +1,14 @@
 import type { Prisma } from "@prisma/client";
-import { ok, withApiHandler } from "@/lib/api-response";
-import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
-import { parseJsonBody } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { logger } from "@/shared/logging/logger";
+import { prisma } from "@/infrastructure/database/prisma";
+import { parseJsonBody } from "@/shared/validation/validation";
 import { recordCallUsage } from "@/modules/billing/billing.service";
+import { recordCallAnsweredAndScheduleDeadline } from "@/modules/calls/call-duration.service";
 import { notifySequentialCallTerminal } from "@/modules/calls/sequential-call.service";
 import { createVoiceProvider } from "@/modules/voice-providers";
 import { createPrismaWebhooksRepository } from "@/modules/webhooks";
-import type { CallStatus, RsvpStatus } from "@/types/common";
+import type { CallStatus, RsvpStatus } from "@/shared/types/common";
 
 /**
  * Conservatively extracts an RSVP status from transcript text / structured data.
@@ -20,12 +21,16 @@ function extractConservativeRsvp(
   const rawStructured = extractedData?.rsvp ?? extractedData?.attending ?? extractedData?.status;
   if (typeof rawStructured === "string") {
     const s = rawStructured.trim().toLowerCase();
-    if (["yes", "attending", "confirmed", "coming", "true"].includes(s)) return "CONFIRMED";
+    if (["yes", "attending", "confirmed", "accepted", "coming", "true"].includes(s)) {
+      return "CONFIRMED";
+    }
     if (["no", "not_attending", "not attending", "declined", "cannot_attend", "false"].includes(s)) {
       return "DECLINED";
     }
     if (["maybe", "unsure", "tentative"].includes(s)) return "MAYBE";
-    if (["callback", "call_back", "callback_requested"].includes(s)) return "CALLBACK_REQUESTED";
+    if (["callback", "call_back", "callback_requested", "call_later"].includes(s)) {
+      return "CALLBACK_REQUESTED";
+    }
   }
 
   if (!transcript || transcript.trim().length === 0) {
@@ -33,11 +38,26 @@ function extractConservativeRsvp(
   }
 
   const text = transcript.toLowerCase();
-  const hasDecline = /\b(can't make it|cannot make it|won't be able|not coming|not attending|unable to attend|nahi aa|nahin aa)\b/.test(text);
-  const hasConfirm = /\b(i will come|i'll be there|yes i can|definitely coming|count me in|attending|haan aaunga|haan aaungi|zaroor aa)\b/.test(text);
+  const hasCallback =
+    /\b(call back|callback|call me later|call later|busy right now|not a good time|not convenient)\b/.test(
+      text
+    ) || /(बाद में कॉल|दोबारा कॉल|व्यस्त हूँ|अभी समय नहीं|सुविधाजनक नहीं)/.test(text);
+  const hasDecline =
+    /\b(can't make it|cannot make it|won't be able|not coming|not attending|unable to attend|nahi aa|nahin aa)\b/.test(
+      text
+    ) || /(नहीं आ|नही आ|आ नहीं पाऊँ|नहीं आ पाऊँ|नहीं आ सकती|नहीं आ सकता)/.test(text);
+  const hasConfirm =
+    /\b(i will come|i'll be there|yes i can|definitely coming|count me in|attending|haan aaunga|haan aaungi|zaroor aa)\b/.test(
+      text
+    ) || /(हाँ.*आ|आ रहा हूँ|आ रही हूँ|आ सकते हैं|ज़रूर आ|पक्का आ)/.test(text);
+  const hasMaybe =
+    /\b(later|let you know|confirm later|maybe|not sure|will tell you)\b/.test(text) ||
+    /(बाद में बता|सोचकर बता|चेक करके बता|अभी पता नहीं|शायद)/.test(text);
 
+  if (hasCallback && !hasConfirm && !hasDecline) return "CALLBACK_REQUESTED";
   if (hasDecline && !hasConfirm) return "DECLINED";
   if (hasConfirm && !hasDecline) return "CONFIRMED";
+  if (hasMaybe && !hasConfirm && !hasDecline) return "MAYBE";
   return "UNCLEAR";
 }
 
@@ -157,6 +177,10 @@ export const POST = withApiHandler(async (request) => {
       errorMessage: normalized.errorMessage ?? null,
       isTerminal: TERMINAL_STATUSES.has(normalized.status),
     });
+  }
+
+  if (normalized.status === "ANSWERED") {
+    await recordCallAnsweredAndScheduleDeadline({ callAttemptId: attempt.id });
   }
 
   // Persist transcript & conservative RSVP extraction when available.

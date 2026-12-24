@@ -66,7 +66,7 @@ export function extractSessionToken(request: Request): string | null {
 async function defaultFindSessionByToken(
   sessionToken: string
 ): Promise<AuthJsSessionRecord | null> {
-  const { prisma } = await import("@/lib/prisma");
+  const { prisma } = await import("@/infrastructure/database/prisma");
   return prisma.session.findUnique({
     where: { sessionToken },
     select: {
@@ -84,7 +84,7 @@ async function defaultFindSessionByToken(
 }
 
 async function defaultDeleteSessionByToken(sessionToken: string): Promise<number> {
-  const { prisma } = await import("@/lib/prisma");
+  const { prisma } = await import("@/infrastructure/database/prisma");
   const result = await prisma.session.deleteMany({
     where: { sessionToken },
   });

@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/infrastructure/database/prisma";
 import { createComplianceService } from "@/modules/compliance";
 import type { DemoCallPersistence } from "@/modules/calls/demo-runner";
 import type {
@@ -7,7 +7,7 @@ import type {
   CallJobListItem,
   ListCallsQuery,
 } from "@/modules/calls/calls.types";
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 export interface CampaignWithEventRecord {
   id: string;

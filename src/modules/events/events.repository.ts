@@ -19,11 +19,21 @@ function toEventRecord(
       }
     : undefined;
 
+  const specificData =
+    event.eventSpecificData &&
+    typeof event.eventSpecificData === "object" &&
+    !Array.isArray(event.eventSpecificData)
+      ? (event.eventSpecificData as Record<string, unknown>)
+      : null;
+
   return {
     id: event.id,
     userId: event.userId,
     title: event.title,
     eventType: event.eventType,
+    hostName: event.hostName ?? null,
+    contactNumber: event.contactNumber ?? null,
+    eventImageUrl: event.eventImageUrl ?? null,
     description: event.description,
     venue: event.venue,
     venueAddress: event.venueAddress,
@@ -32,6 +42,8 @@ function toEventRecord(
     timezone: event.timezone,
     languageCode: event.languageCode,
     scriptTemplate: event.scriptTemplate,
+    whatsappTemplate: event.whatsappTemplate ?? null,
+    eventSpecificData: specificData,
     status: event.status,
     defaultVoiceProfileId: event.defaultVoiceProfileId,
     createdAt: event.createdAt,
@@ -53,7 +65,7 @@ export class PrismaEventRepository implements EventRepository {
 
   private async getDb(): Promise<PrismaClient> {
     if (!this.db) {
-      const { prisma } = await import("@/lib/prisma");
+      const { prisma } = await import("@/infrastructure/database/prisma");
       this.db = prisma;
     }
     return this.db;
@@ -66,6 +78,9 @@ export class PrismaEventRepository implements EventRepository {
         userId,
         title: input.title,
         eventType: input.eventType ?? null,
+        hostName: input.hostName ?? null,
+        contactNumber: input.contactNumber ?? null,
+        eventImageUrl: input.eventImageUrl ?? null,
         description: input.description ?? null,
         venue: input.venue ?? null,
         venueAddress: input.venueAddress ?? null,
@@ -74,6 +89,12 @@ export class PrismaEventRepository implements EventRepository {
         timezone: input.timezone ?? "Asia/Kolkata",
         languageCode: input.languageCode ?? null,
         scriptTemplate: input.scriptTemplate ?? null,
+        whatsappTemplate: input.whatsappTemplate ?? null,
+        ...(input.eventSpecificData !== undefined
+          ? {
+              eventSpecificData: input.eventSpecificData as Prisma.InputJsonValue,
+            }
+          : {}),
         status: input.status ?? "DRAFT",
         defaultVoiceProfileId: input.defaultVoiceProfileId ?? null,
       },
@@ -158,6 +179,9 @@ export class PrismaEventRepository implements EventRepository {
       data: {
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.eventType !== undefined ? { eventType: input.eventType } : {}),
+        ...(input.hostName !== undefined ? { hostName: input.hostName } : {}),
+        ...(input.contactNumber !== undefined ? { contactNumber: input.contactNumber } : {}),
+        ...(input.eventImageUrl !== undefined ? { eventImageUrl: input.eventImageUrl } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.venue !== undefined ? { venue: input.venue } : {}),
         ...(input.venueAddress !== undefined ? { venueAddress: input.venueAddress } : {}),
@@ -166,6 +190,10 @@ export class PrismaEventRepository implements EventRepository {
         ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
         ...(input.languageCode !== undefined ? { languageCode: input.languageCode } : {}),
         ...(input.scriptTemplate !== undefined ? { scriptTemplate: input.scriptTemplate } : {}),
+        ...(input.whatsappTemplate !== undefined ? { whatsappTemplate: input.whatsappTemplate } : {}),
+        ...(input.eventSpecificData !== undefined
+          ? { eventSpecificData: input.eventSpecificData as Prisma.InputJsonValue }
+          : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.defaultVoiceProfileId !== undefined
           ? { defaultVoiceProfileId: input.defaultVoiceProfileId }

@@ -1,6 +1,6 @@
-import { ok, withApiHandler } from "@/lib/api-response";
-import { prisma } from "@/lib/prisma";
-import { pingRedis } from "@/lib/redis";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { prisma } from "@/infrastructure/database/prisma";
+import { pingRedis } from "@/infrastructure/cache/redis";
 import { requireAuth } from "@/modules/auth";
 
 /**

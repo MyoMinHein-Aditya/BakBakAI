@@ -1,4 +1,4 @@
-import { getCorrelationId } from "@/lib/request-context";
+import { getCorrelationId } from "@/shared/logging/request-context";
 
 type LogLevel = "debug" | "info" | "warn" | "error";
 

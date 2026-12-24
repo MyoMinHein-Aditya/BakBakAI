@@ -6,7 +6,7 @@ const mockPrismaQueryRaw = vi.fn();
 const mockSessionDeleteMany = vi.fn();
 const mockPingRedis = vi.fn();
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: {
     $queryRaw: (...args: unknown[]) => mockPrismaQueryRaw(...args),
     session: {
@@ -16,22 +16,22 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/lib/redis", () => ({
+vi.mock("@/infrastructure/cache/redis", () => ({
   pingRedis: (...args: unknown[]) => mockPingRedis(...args),
 }));
 
 import { POST as logoutPost } from "@/app/api/v1/auth/logout/route";
 import { GET as healthGet } from "@/app/api/v1/health/route";
-import { ok, withApiHandler } from "@/lib/api-response";
+import { ok, withApiHandler } from "@/shared/api/api-response";
 import {
   BadGatewayError,
   ServiceUnavailableError,
   UnauthorizedError,
   ValidationError,
-} from "@/lib/errors";
-import { logger } from "@/lib/logger";
-import { getRequestContext } from "@/lib/request-context";
-import { parseJsonBody } from "@/lib/validation";
+} from "@/shared/errors/errors";
+import { logger } from "@/shared/logging/logger";
+import { getRequestContext } from "@/shared/logging/request-context";
+import { parseJsonBody } from "@/shared/validation/validation";
 import {
   requireAuth,
   resetAuthProvider,

@@ -1,4 +1,4 @@
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 export type TelephonyMode = "DEMO_SIMULATION" | "LIVE_PROVIDER";
 

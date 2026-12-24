@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { logger } from "@/lib/logger";
+import { logger } from "@/shared/logging/logger";
 
 describe("logger JSON format and PII/secret redaction", () => {
   const originalLogLevel = process.env.LOG_LEVEL;

@@ -1053,6 +1053,10 @@
       '<div class="field"><label class="label" for="retry">Reminder if no answer</label>' +
       '<select id="retry" class="select"><option>After 1 day, up to 2 times</option><option>After 2 days, up to 3 times</option><option>No reminders</option></select></div></div>' +
       '<p class="note" style="margin-top:20px">Voice and assistant rules remain separate from this spoken invitation script.</p></section>' +
+      '<section class="card" id="wa-preview-card" style="display:none" aria-labelledby="wa-preview-heading">' +
+      '<h2 id="wa-preview-heading" class="sub">WhatsApp Invitation Message</h2>' +
+      '<p class="hint">Generated for this event template. Dispatched only through your campaign workflow.</p>' +
+      '<div class="ev-channel-box" id="wa-preview-box"></div></section>' +
       '<footer class="foot"><div class="foot-text">Script <strong id="script-state">loading…</strong></div>' +
       '<div class="actions"><a class="btn" href="voice.html">Back</a>' +
       '<button class="btn btn-primary" id="s-next">Save &amp; continue to test call</button></div></footer>'
@@ -1103,6 +1107,14 @@
       }
       if (ev.agent && ev.agent.voicePack) {
         setText('#preview-voice', voicePackLabel(ev.agent.voicePack));
+      }
+      if (ev.whatsappTemplate && typeof ev.whatsappTemplate === 'string' && ev.whatsappTemplate.trim()) {
+        var waCard = $('#wa-preview-card');
+        var waBox = $('#wa-preview-box');
+        if (waCard && waBox) {
+          waBox.textContent = ev.whatsappTemplate.trim();
+          waCard.style.display = 'block';
+        }
       }
     }).catch(function () {
       syncEditorMeta(false);
@@ -1366,6 +1378,33 @@
   function initEvent() {
     var s = shell(0);
     var d = doneMap(s);
+    var params = new URLSearchParams(window.location.search);
+    var isCreateMode = params.get('mode') === 'create';
+
+    if (isCreateMode && window.BakBakEventTemplates) {
+      mountPage('<div id="ev-wizard-root"></div>');
+      window.BakBakEventTemplates.mountEventWizard(document.getElementById('ev-wizard-root'), {
+        apiRequest: apiRequest,
+        onCancel: function () {
+          location.href = 'event.html';
+        },
+        onSaved: function (created) {
+          write({
+            eventId: created.id,
+            eventTitle: created.title,
+            script: created.scriptTemplate || DEFAULT_SCRIPT,
+            scriptSaved: !!created.scriptTemplate,
+            guests: null,
+            voiceConfirmed: false,
+            testPassed: false,
+            launched: false
+          });
+          location.href = 'event.html?eventId=' + encodeURIComponent(created.id);
+        }
+      });
+      return;
+    }
+
     var next = STEPS.filter(function (st) { return !d[st.key]; })[0];
     var nextHtml = next
       ? '<section class="card"><div class="crumb">Next step</div><h2 class="sub" style="margin-top:8px">' + esc(next.name) + '</h2>' +
@@ -1373,15 +1412,19 @@
       : '<section class="card"><h2 class="sub">Ready</h2><p class="hint">All steps are complete.</p></section>';
 
     mountPage(
+      '<div id="ev-wizard-root" style="display:none"></div>' +
+      '<div id="ev-overview-root">' +
       '<section class="card"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">' +
-      '<h2 class="sub">Your event</h2>' +
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="sub">Your event</h2><span class="ev-type-pill" id="ev-type-badge" style="display:none"></span></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
       '<select id="ev-select" class="select" aria-label="Switch event" style="width:auto;min-width:200px"></select>' +
-      '<button class="btn btn-small" id="ev-new" type="button">+ New event</button></div></div>' +
+      '<button class="btn btn-small" id="ev-edit-details" type="button" style="display:none">Edit details</button>' +
+      '<button class="btn btn-small btn-primary" id="ev-new" type="button">+ New event</button></div></div>' +
       '<div class="row-end" style="margin-top:16px">' +
       '<div class="field"><label class="label" for="ev-title">Event name</label>' +
       '<input id="ev-title" class="input" type="text" placeholder="Loading event…"></div>' +
       '<button class="btn" id="ev-save" type="button">Save name</button></div>' +
+      '<div id="ev-meta-summary" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--body);line-height:1.6"></div>' +
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">' +
       '<span class="hint" style="margin:0">Invitation assistant: <strong id="ev-agent-state">Checking…</strong></span>' +
       '<button class="btn btn-small" id="ev-agent-retry" type="button" style="display:none">Retry setup</button></div>' +
@@ -1415,7 +1458,8 @@
       '<button type="button" class="btn btn-small" id="gr-next" disabled>Next</button>' +
       '</div></div>' +
       '<p class="error" id="rsvp-error" role="alert"></p></section>' +
-      '<p class="note">Nothing is called until you run a test call and press Start calling.</p>'
+      '<p class="note">Nothing is called until you run a test call and press Start calling.</p>' +
+      '</div>'
     );
 
     function renderAgentState(agent) {
@@ -1467,43 +1511,56 @@
     }
 
     $('#ev-new').addEventListener('click', function () {
-      var askTitle = window.BakBakUI && window.BakBakUI.promptModal
-        ? window.BakBakUI.promptModal({
-            title: 'Create new event',
-            label: 'Event name',
-            placeholder: 'e.g. Rahul Birthday',
-            confirmText: 'Create event',
-            cancelText: 'Cancel'
-          })
-        : Promise.resolve(null);
-
-      askTitle.then(function (title) {
-        if (!title || !title.trim()) return;
-        setError('#ev-error', '');
-        setText('#ev-ok', 'Creating event…');
-        var defaultStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-        return apiRequest('/events', {
-          method: 'POST',
-          body: JSON.stringify({
-            title: title.trim(),
-            startsAt: defaultStart,
-            languageCode: 'hi-IN',
-            scriptTemplate: DEFAULT_SCRIPT
-          })
-        }).then(function (created) {
-          write({ eventId: created.data.id, eventTitle: created.data.title, guests: null, voiceConfirmed: false, scriptSaved: false, testPassed: false, launched: false });
-          if (window.BakBakUI) window.BakBakUI.notify.success('Event created.');
-          location.href = 'event.html?eventId=' + encodeURIComponent(created.data.id);
-        }).catch(function (err) {
-          setText('#ev-ok', '');
-          setError('#ev-error', err.message);
-          if (window.BakBakUI) window.BakBakUI.notify.error(err.message);
-        });
-      });
+      location.href = 'event.html?mode=create';
     });
 
     ensureActiveEvent().then(function (ev) {
       $('#ev-title').value = ev.title || '';
+
+      var tpl = window.BakBakEventTemplates && ev.eventType
+        ? window.BakBakEventTemplates.getTemplate(ev.eventType)
+        : null;
+      var typeBadge = $('#ev-type-badge');
+      if (typeBadge && tpl) {
+        typeBadge.textContent = tpl.name;
+        typeBadge.style.display = 'inline-flex';
+      }
+      var metaEl = $('#ev-meta-summary');
+      if (metaEl && (ev.hostName || ev.venue || ev.startsAt)) {
+        var metaParts = [];
+        if (ev.hostName) metaParts.push('<strong>Host:</strong> ' + esc(ev.hostName));
+        if (ev.venue) metaParts.push('<strong>Venue:</strong> ' + esc(ev.venue + (ev.venueAddress ? ', ' + ev.venueAddress : '')));
+        if (ev.startsAt) metaParts.push('<strong>Date:</strong> ' + esc(new Date(ev.startsAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })));
+        if (ev.contactNumber) metaParts.push('<strong>Contact:</strong> ' + esc(ev.contactNumber));
+        metaEl.innerHTML = metaParts.join(' &nbsp;·&nbsp; ');
+        metaEl.style.display = 'block';
+      }
+      var editDetailsBtn = $('#ev-edit-details');
+      if (editDetailsBtn && tpl && window.BakBakEventTemplates) {
+        editDetailsBtn.style.display = 'inline-flex';
+        editDetailsBtn.addEventListener('click', function () {
+          $('#ev-overview-root').style.display = 'none';
+          var wizRoot = $('#ev-wizard-root');
+          wizRoot.style.display = 'block';
+          window.BakBakEventTemplates.mountEventWizard(wizRoot, {
+            apiRequest: apiRequest,
+            existingEvent: ev,
+            onCancel: function () {
+              wizRoot.style.display = 'none';
+              $('#ev-overview-root').style.display = 'block';
+            },
+            onSaved: function (updated) {
+              write({
+                eventId: updated.id,
+                eventTitle: updated.title,
+                script: updated.scriptTemplate || s.script
+              });
+              location.href = 'event.html?eventId=' + encodeURIComponent(updated.id);
+            }
+          });
+        });
+      }
+
       populateEventSwitcher(ev.id);
       renderAgentState(ev.agent);
       loadSummary(ev.id).catch(function () {

@@ -4,12 +4,12 @@
 
 ## 1. Security Hardening Implemented
 - **HTTP Security Headers** (`next.config.ts`): Added `Content-Security-Policy` (compatible with Google OAuth & Google Fonts), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and production `Strict-Transport-Security`. Preserved `serverExternalPackages: ["bullmq", "ioredis"]` and `poweredByHeader: false`.
-- **Distributed Rate Limiting** (`src/lib/rate-limit.ts`): Redis-backed fixed-window limiter with graceful fail-open when Redis is unavailable. Applied to:
+- **Distributed Rate Limiting** (`src/infrastructure/cache/rate-limit.ts`): Redis-backed fixed-window limiter with graceful fail-open when Redis is unavailable. Applied to:
   - `POST /api/v1/auth/login` (20 req/min per IP)
   - `POST /api/v1/auth/register` (10 req/min per IP)
   - `POST /api/v1/campaigns/[campaignId]/start` (5 req/min per user+campaign)
   - `POST /api/v1/data/reset` (5 req/min per user)
-- **Redis Caching Layer** (`src/lib/cache.ts`): Tenant-isolated cache keys (`bakbak:user:{userId}:dashboard`, `bakbak:user:{userId}:events`, `bakbak:event:{eventId}:summary`), 30s TTL on `getDashboardOverview()`, invalidated on data reset, graceful fail-open when Redis is unreachable. PostgreSQL remains the source of truth.
+- **Redis Caching Layer** (`src/infrastructure/cache/cache.ts`): Tenant-isolated cache keys (`bakbak:user:{userId}:dashboard`, `bakbak:user:{userId}:events`, `bakbak:event:{eventId}:summary`), 30s TTL on `getDashboardOverview()`, invalidated on data reset, graceful fail-open when Redis is unreachable. PostgreSQL remains the source of truth.
 
 ## 2. Controlled Data & Reset Management
 Primary navigation remains strictly **`Dashboard`** and **`Events`**. `Data & Reset` is placed in the secondary account footer (`public/data.html`):

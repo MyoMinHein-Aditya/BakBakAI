@@ -1,4 +1,4 @@
-import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/lib/errors";
+import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/shared/errors/errors";
 import type { AuthActor } from "@/modules/auth";
 import type {
   CreateVoiceProfileInput,

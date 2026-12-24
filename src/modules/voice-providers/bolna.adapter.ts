@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { ServiceUnavailableError, UnauthorizedError } from "@/lib/errors";
+import { ServiceUnavailableError, UnauthorizedError } from "@/shared/errors/errors";
 import {
   resolveProviderVoiceId,
   validateProviderModel,
@@ -23,7 +23,7 @@ import {
   type VoicePack,
   type VoiceProvider,
 } from "@/modules/voice-providers/voice-providers.types";
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 /**
  * Maps official Bolna execution statuses to BakBak.ai internal CallStatus.
@@ -151,13 +151,19 @@ export function createBolnaVoiceProvider(
         buildEventWelcomeMessage({
           eventTitle: agentName,
           languageCode: input.languageCode,
+          agentGender: voiceEntry.gender,
+          voicePack: input.voicePack,
         });
-      const systemPrompt = buildEventSystemPrompt({
-        eventTitle: agentName,
-        customerPrompt: input.prompt,
-        voiceLabel: voiceEntry.label,
-        voiceCategory: voiceEntry.category,
-      });
+      const systemPrompt =
+        input.prompt && input.prompt.includes("GLOBAL BASE SYSTEM PROMPT")
+          ? input.prompt
+          : buildEventSystemPrompt({
+              eventTitle: agentName,
+              customerPrompt: input.prompt,
+              voiceLabel: voiceEntry.label,
+              voiceCategory: voiceEntry.category,
+              agentGender: voiceEntry.gender,
+            });
 
       const payload = {
         agent_config: {
@@ -215,7 +221,7 @@ export function createBolnaVoiceProvider(
               task_config: {
                 hangup_after_silence: 10,
                 hangup_after_LLMCall: true,
-                call_terminate: 180,
+                call_terminate: 60,
                 check_if_user_online: true,
               },
             },
@@ -275,13 +281,19 @@ export function createBolnaVoiceProvider(
         buildEventWelcomeMessage({
           eventTitle: agentName,
           languageCode: input.languageCode,
+          agentGender: voiceEntry.gender,
+          voicePack: input.voicePack,
         });
-      const systemPrompt = buildEventSystemPrompt({
-        eventTitle: agentName,
-        customerPrompt: input.prompt,
-        voiceLabel: voiceEntry.label,
-        voiceCategory: voiceEntry.category,
-      });
+      const systemPrompt =
+        input.prompt && input.prompt.includes("GLOBAL BASE SYSTEM PROMPT")
+          ? input.prompt
+          : buildEventSystemPrompt({
+              eventTitle: agentName,
+              customerPrompt: input.prompt,
+              voiceLabel: voiceEntry.label,
+              voiceCategory: voiceEntry.category,
+              agentGender: voiceEntry.gender,
+            });
 
       const payload = {
         agent_config: {
@@ -338,7 +350,7 @@ export function createBolnaVoiceProvider(
               task_config: {
                 hangup_after_silence: 10,
                 hangup_after_LLMCall: true,
-                call_terminate: 180,
+                call_terminate: 60,
                 check_if_user_online: true,
               },
             },
@@ -422,13 +434,18 @@ export function createBolnaVoiceProvider(
         ...(config.fromNumber ? { from_phone_number: config.fromNumber } : {}),
         ...(input.scheduledAtIso ? { scheduled_at: input.scheduledAtIso } : {}),
         user_data: {
-          customer_name: input.guestName ?? input.variables.guestName ?? "Guest",
-          guest_name: input.guestName ?? input.variables.guestName ?? "Guest",
+          customer_name: input.guestName ?? input.variables.guestName ?? "",
+          guest_name: input.guestName ?? input.variables.guestName ?? "",
           host_name: input.variables.hostName ?? "",
           event_name: input.variables.eventName ?? "",
+          event_type: input.variables.eventType ?? "",
           event_date: input.variables.eventDate ?? "",
           event_time: input.variables.eventTime ?? "",
+          venue_name: input.variables.venueName ?? "",
+          venue_address: input.variables.venueAddress ?? "",
           venue: input.variables.venue ?? "",
+          event_description: input.variables.eventDescription ?? "",
+          agent_gender: input.variables.agentGender ?? "female",
           language_code: input.languageCode,
           rendered_prompt: renderedPrompt,
           bakbak_call_job_id: input.callJobId,
@@ -505,6 +522,27 @@ export function createBolnaVoiceProvider(
             ? telephonyData.recording_url
             : undefined,
       };
+    },
+
+    async endCall(providerCallId: string): Promise<void> {
+      const res = await fetchFn(
+        `${config.baseUrl}/call/${encodeURIComponent(providerCallId)}/stop`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${config.apiKey}`,
+          },
+        }
+      );
+
+      // 404/409 indicates the execution already finished on Bolna's side.
+      if (!res.ok && res.status !== 404 && res.status !== 409) {
+        const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        const message =
+          (data && typeof data.message === "string" && data.message) ||
+          `Bolna call stop failed (HTTP ${res.status})`;
+        throw new ServiceUnavailableError(message);
+      }
     },
 
     async normalizeWebhook(

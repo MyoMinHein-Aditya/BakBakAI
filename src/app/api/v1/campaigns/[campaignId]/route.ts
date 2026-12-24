@@ -1,6 +1,6 @@
-import { ok, withApiHandler } from "@/lib/api-response";
-import { ValidationError } from "@/lib/errors";
-import { parseJsonBody } from "@/lib/validation";
+import { ok, withApiHandler } from "@/shared/api/api-response";
+import { ValidationError } from "@/shared/errors/errors";
+import { parseJsonBody } from "@/shared/validation/validation";
 import { requireAuth } from "@/modules/auth";
 import {
   createCampaignService,

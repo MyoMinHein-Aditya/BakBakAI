@@ -1,5 +1,5 @@
-import { logger } from "@/lib/logger";
-import { getRedisConnection } from "@/lib/redis";
+import { logger } from "@/shared/logging/logger";
+import { getRedisConnection } from "@/infrastructure/cache/redis";
 
 /**
  * Tenant-isolated cache key builders.

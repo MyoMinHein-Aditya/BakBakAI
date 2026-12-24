@@ -1,4 +1,4 @@
-import type { CallStatus } from "@/types/common";
+import type { CallStatus } from "@/shared/types/common";
 
 /**
  * Developer-controlled active voice provider.
@@ -55,9 +55,14 @@ export interface ScriptTemplateVariables {
   guestName?: string | null;
   hostName?: string | null;
   eventName?: string | null;
+  eventType?: string | null;
   eventDate?: string | null;
   eventTime?: string | null;
+  venueName?: string | null;
+  venueAddress?: string | null;
   venue?: string | null;
+  eventDescription?: string | null;
+  agentGender?: "female" | "male" | null;
 }
 
 export interface NormalizedAgentInput {

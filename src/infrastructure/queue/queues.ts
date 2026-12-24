@@ -1,6 +1,6 @@
 import { Queue, type ConnectionOptions, type JobsOptions } from "bullmq";
 import type Redis from "ioredis";
-import { createRedisConnection, pingRedis } from "@/lib/redis";
+import { createRedisConnection, pingRedis } from "@/infrastructure/cache/redis";
 
 export const PHASE1_QUEUE_NAMES = [
   "campaign-dispatch",

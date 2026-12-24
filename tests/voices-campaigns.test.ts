@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { UnauthorizedError } from "@/lib/errors";
+import { UnauthorizedError } from "@/shared/errors/errors";
 import {
   createVoiceService,
   type VoiceProfileRecord,
@@ -498,7 +498,7 @@ const mockPrisma = {
   $transaction: vi.fn(),
 };
 
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/infrastructure/database/prisma", () => ({
   prisma: mockPrisma,
 }));
 

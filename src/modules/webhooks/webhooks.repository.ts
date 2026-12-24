@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import type { CallStatus } from "@/types/common";
+import { prisma } from "@/infrastructure/database/prisma";
+import type { CallStatus } from "@/shared/types/common";
 
 export interface WebhookEventRecord {
   id: string;

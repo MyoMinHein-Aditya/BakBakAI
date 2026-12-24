@@ -49,9 +49,9 @@ B2C AI-powered event invitation and RSVP telephony platform.
 - `src/app/` — Next.js 15 App Router pages and thin API route handlers
 - `src/modules/` — Independent domain modules (`auth`, `users`, `events`, `guests`, `voices`, `campaigns`, `calls`, `telephony`, `ai-speech`, `rsvps`, `reports`, `compliance`, `webhooks`)
 - `src/components/` — Reusable UI components
-- `src/lib/` — Centralized errors, PII-redacting logger, API responses, and Zod validation helpers
+- `src/infrastructure/` — PostgreSQL/Prisma, Redis/cache/rate limiting, and BullMQ queue setup
+- `src/shared/` — API responses, errors, request validation, logging, and shared types
 - `src/config/` — Zod-validated environment configuration (`env.ts`)
-- `src/types/` — Shared domain and API contract types
 - `src/workers/` — External BullMQ worker entrypoints
 - `prisma/` — PostgreSQL schema and migrations (Phase 1)
 - `tests/` — Automated test suites

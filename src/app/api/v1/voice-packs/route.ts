@@ -1,4 +1,4 @@
-import { ok, withApiHandler } from "@/lib/api-response";
+import { ok, withApiHandler } from "@/shared/api/api-response";
 import { requireAuth } from "@/modules/auth";
 import { BOLNA_VERIFIED_VOICE_CATALOG } from "@/modules/voice-providers/bolna-catalog";
 

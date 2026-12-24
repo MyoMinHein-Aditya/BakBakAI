@@ -7,9 +7,9 @@ BakBak.ai is structured as a **Modular Monolith** built on Next.js 15 App Router
 - `src/app/` — Next.js 15 App Router pages, layouts, and thin API route handlers (no business logic).
 - `src/modules/` — Independent domain modules (`auth`, `users`, `events`, `guests`, `voices`, `campaigns`, `calls`, `telephony`, `ai-speech`, `rsvps`, `reports`, `compliance`, `webhooks`).
 - `src/components/` — Reusable UI components (Strict Black / White / Grayscale design system).
-- `src/lib/` — Cross-cutting infrastructure utilities (centralized error classes, PII-redacting structured logger, API response helpers, Zod validation helpers).
+- `src/infrastructure/` — Technical integrations and runtime services (Prisma, Redis/cache, rate limiting, and BullMQ queue setup).
+- `src/shared/` — Cross-cutting API response, error, validation, logging, and type utilities.
 - `src/config/` — Zod-validated environment configuration (`env.ts`).
-- `src/types/` — Shared domain & API contract types (`CallStatus`, `RsvpStatus`, `ApiResponse`).
 - `src/workers/` — External Node.js/TS BullMQ worker pool entrypoints (deployed separately from Vercel serverless functions).
 - `prisma/` — PostgreSQL schema & migrations (to be authored in Phase 1).
 - `tests/` — Vitest unit, integration, authorization, and webhook tests.

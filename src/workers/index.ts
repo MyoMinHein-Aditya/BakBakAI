@@ -1,7 +1,13 @@
 import { pathToFileURL } from "node:url";
 import { Worker, type ConnectionOptions, type Job } from "bullmq";
-import { logger } from "@/lib/logger";
-import { closeRedisConnections, createRedisConnection } from "@/lib/redis";
+import { logger } from "@/shared/logging/logger";
+import { closeRedisConnections, createRedisConnection } from "@/infrastructure/cache/redis";
+import {
+  CALL_DURATION_ENFORCE_JOB_NAME,
+  enforceCallDurationLimit,
+  recoverActiveCallDeadlines,
+  type CallDurationEnforceJobData,
+} from "@/modules/calls/call-duration.service";
 import {
   handleSequentialCallTerminal,
   processSequentialDispatchJob,
@@ -18,7 +24,7 @@ import {
   getQueuePrefix,
   PHASE1_QUEUE_NAMES,
   type Phase1QueueName,
-} from "@/workers/queues";
+} from "@/infrastructure/queue/queues";
 
 export const WORKER_CONCURRENCY: Record<Phase1QueueName, number> = {
   "campaign-dispatch": 1,
@@ -60,6 +66,11 @@ async function processQueueJob(
         source: data.source,
       });
     }
+  }
+
+  if (queueName === "call-execution" && job.name === CALL_DURATION_ENFORCE_JOB_NAME) {
+    const data = job.data as CallDurationEnforceJobData;
+    return enforceCallDurationLimit(data.callAttemptId);
   }
 
   logger.info("Worker received job", {
@@ -128,6 +139,13 @@ export async function startWorkerRuntime(options?: {
   // Crash/restart recovery: resume any active sequential batches persisted in PostgreSQL.
   void recoverActiveSequentialBatches().catch((err: unknown) => {
     logger.warn("Sequential batch recovery check failed on startup", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  });
+
+  // Crash/restart recovery: enforce or reschedule persisted 60s call deadlines.
+  void recoverActiveCallDeadlines().catch((err: unknown) => {
+    logger.warn("Active call 60s deadline recovery failed on startup", {
       error: err instanceof Error ? err.message : String(err),
     });
   });

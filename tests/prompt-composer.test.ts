@@ -24,9 +24,10 @@ describe("Two-Layer Prompt Architecture", () => {
       now: new Date("2026-12-23T06:00:00Z"),
     });
 
-    // Layer 1 preserved verbatim
-    expect(result.baseSystemPrompt).toContain("# UNIVERSAL EVENT INVITATION — MASTER SYSTEM PROMPT");
-    expect(result.baseSystemPrompt).toContain("VOICE_GENDER: MALE");
+    // Layer 1 preserved with Global Base System Prompt & Male Gender
+    expect(result.baseSystemPrompt).toContain("# GLOBAL BASE SYSTEM PROMPT (GLOBAL_INVITATION_BASE_V1)");
+    expect(result.baseSystemPrompt).toContain("agentGender = male");
+    expect(result.baseSystemPrompt).toContain("मैं एक AI असिस्टेंट बोल रहा हूँ।");
 
     // Layer 2 event details
     expect(result.eventPrompt).toContain("Event Type: Birthday Party");
@@ -38,7 +39,7 @@ describe("Two-Layer Prompt Architecture", () => {
 
     // Layer 3 guest resolution without leaking phone number
     expect(result.guestContext).toContain("Guest Name: Mahesh");
-    expect(result.guestContext).toContain("Mahesh Ji");
+    expect(result.guestContext).toContain("नमस्कार Mahesh जी।");
     expect(result.guestContext).not.toMatch(/\+91\d{10}/);
 
     // Zero unresolved placeholders in final composed prompt
@@ -60,12 +61,12 @@ describe("Two-Layer Prompt Architecture", () => {
       voiceCategory: "Female",
     });
 
-    expect(result.baseSystemPrompt).toContain("VOICE_GENDER: FEMALE");
-    expect(result.baseSystemPrompt).toContain("मैं बात कर रही हूँ");
+    expect(result.baseSystemPrompt).toContain("agentGender = female");
+    expect(result.baseSystemPrompt).toContain("मैं एक AI असिस्टेंट बोल रही हूँ।");
     expect(result.eventPrompt).toContain("Event Type: Wedding");
     expect(result.eventPrompt).toContain("Priya & Rohan Wedding");
     expect(result.eventPrompt.toLowerCase()).not.toContain("birthday");
-    expect(result.guestContext).toContain("Sunita Ji");
+    expect(result.guestContext).toContain("नमस्कार Sunita जी।");
     expect(result.finalPrompt).not.toMatch(/\{\{?\w+\}?\}/);
   });
 

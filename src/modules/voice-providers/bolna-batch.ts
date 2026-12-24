@@ -1,4 +1,4 @@
-import { ServiceUnavailableError } from "@/lib/errors";
+import { ServiceUnavailableError } from "@/shared/errors/errors";
 import type { ResolvedBolnaConfig } from "@/modules/voice-providers/provider-config";
 
 export interface BolnaBatchContact {

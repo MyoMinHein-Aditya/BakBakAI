@@ -170,7 +170,7 @@ BakBak.ai separates **request-response web/API traffic** from **long-running sta
 - **Environment isolation:** Maintain strictly separate credentials and databases/buckets for `development`, `preview/staging`, and `production`.
 - **Platform secret stores:** Store production secrets in **Vercel Environment Variables** (scoped to Production vs. Preview) and the **Worker host's encrypted secret manager** (e.g., Fly Secrets / AWS Secrets Manager / Railway Variables).
 - **Rotation:** Rotate `AUTH_SECRET`, `EXOTEL_WEBHOOK_SECRET`, `SARVAM_API_KEY`, and storage keys every 90 days or immediately upon suspected exposure.
-- **PII & Secret Redaction:** All application and worker logs must pass through `src/lib/logger.ts` so phone numbers, guest PII, tokens, and API keys are never written to stdout/log aggregators.
+- **PII & Secret Redaction:** All application and worker logs must pass through `src/shared/logging/logger.ts` so phone numbers, guest PII, tokens, and API keys are never written to stdout/log aggregators.
 
 ---
 
@@ -205,7 +205,7 @@ BakBak.ai separates **request-response web/API traffic** from **long-running sta
 - **Response Contract:** `200 OK` (`{ "status": "ok", "service": "bakbak-worker", ... }`) or `503 Service Unavailable` during drain/dependency outage.
 
 ### 6.2 Structured Monitoring & Logging
-- **Format:** Emit single-line **structured JSON logs** via `src/lib/logger.ts` with `level`, `timestamp`, `service` (`web` | `worker`), `requestId` / `jobId`, `campaignId`, and `durationMs`.
+- **Format:** Emit single-line **structured JSON logs** via `src/shared/logging/logger.ts` with `level`, `timestamp`, `service` (`web` | `worker`), `requestId` / `jobId`, `campaignId`, and `durationMs`.
 - **Log Level:** `LOG_LEVEL="info"` in production (`"debug"` reserved for local/ephemeral troubleshooting).
 - **Key Metrics to Track:**
   - **Web/API:** HTTP 5xx rate, p95/p99 latency on `/api/**`, Exotel webhook failure rate.

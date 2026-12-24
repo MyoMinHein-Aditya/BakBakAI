@@ -10,11 +10,11 @@
 
 | Module / Area | Status | Evidence | Notes |
 |---|---|---|---|
-| **Phase 0 Foundation** | `IMPLEMENTED` | `src/lib/*`, `src/config/env.ts`, `src/types/common.ts`, `docs/` | `ok`/`fail`/`withApiHandler`, `AppError`, `validateInput`, PII-redacting `logger`. |
-| **Database & Prisma** | `IMPLEMENTED` | `prisma/schema.prisma`, `prisma.config.ts`, `prisma/migrations/20261222112103_mvp_backend_fields/` | 18 PostgreSQL tables; `src/lib/prisma.ts` lazy `PrismaPg` singleton. |
+| **Phase 0 Foundation** | `IMPLEMENTED` | `src/shared/*`, `src/infrastructure/*`, `src/config/env.ts`, `docs/` | `ok`/`fail`/`withApiHandler`, `AppError`, `validateInput`, PII-redacting `logger`. |
+| **Database & Prisma** | `IMPLEMENTED` | `prisma/schema.prisma`, `prisma.config.ts`, `prisma/migrations/20261222112103_mvp_backend_fields/` | 18 PostgreSQL tables; `src/infrastructure/database/prisma.ts` lazy `PrismaPg` singleton. |
 | **Auth & Users** | `IMPLEMENTED` | `src/modules/auth/*`, `src/modules/users/*`, `/api/auth/[...nextauth]`, `/api/v1/auth/*` | Auth.js v5 + Google OAuth + DB sessions + `requireAuth` + `UserService`. |
 | **Health & Readiness** | `IMPLEMENTED` | `src/app/api/v1/health/route.ts` | Live Postgres (`SELECT 1`) + Redis (`PING`) checks (`200`/`503`). |
-| **Redis & BullMQ** | `IMPLEMENTED` | `src/lib/redis.ts`, `src/workers/queues.ts`, `tests/queue-live.test.ts` | 6 queues + `dead-letter`, live Redis verified (`5/5` tests). |
+| **Redis & BullMQ** | `IMPLEMENTED` | `src/infrastructure/cache/redis.ts`, `src/infrastructure/queue/queues.ts`, `tests/queue-live.test.ts` | 6 queues + `dead-letter`, live Redis verified (`5/5` tests). |
 | **Events (`events`)** | `IMPLEMENTED` | `src/modules/events/*`, `src/app/api/v1/events/**`, `tests/events-contacts.test.ts` | CRUD + soft-delete/archive + `userId` isolation. |
 | **Contacts (`guests`)** | `IMPLEMENTED` | `src/modules/guests/*`, `src/app/api/v1/contacts/**`, `tests/events-contacts.test.ts` | CRUD + E.164 normalization + CSV import + duplicate detection. |
 | **Voices (`voices`)** | `IMPLEMENTED` | `src/modules/voices/*`, `src/app/api/v1/voices/**`, `tests/voices-campaigns.test.ts` | Provider-neutral VoiceProfile CRUD (`SYSTEM` + custom `userId`). |

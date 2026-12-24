@@ -57,6 +57,9 @@ const baseCreateEventSchema = z
   .object({
     title: z.string().trim().min(1, "Title is required").max(200),
     eventType: z.string().trim().min(1).max(100).nullable().optional(),
+    hostName: z.string().trim().max(160).nullable().optional(),
+    contactNumber: z.string().trim().max(25).nullable().optional(),
+    eventImageUrl: z.string().trim().max(2048).nullable().optional(),
     description: z.string().trim().max(2000).nullable().optional(),
     venue: z.string().trim().max(200).nullable().optional(),
     venueName: z.string().trim().max(200).nullable().optional(),
@@ -66,6 +69,8 @@ const baseCreateEventSchema = z
     timezone: z.string().trim().min(1).max(100).default("Asia/Kolkata"),
     languageCode: z.string().trim().min(2).max(20).nullable().optional(),
     scriptTemplate: scriptTemplateSchema,
+    whatsappTemplate: z.string().trim().max(4000).nullable().optional(),
+    eventSpecificData: z.record(z.unknown()).nullable().optional(),
     status: eventStatusSchema.optional(),
     defaultVoiceProfileId: z.string().trim().min(1).nullable().optional(),
     voiceProfileId: z.string().trim().min(1).nullable().optional(),
@@ -83,6 +88,9 @@ export const createEventSchema = baseCreateEventSchema.transform(
   (data): CreateEventInput => ({
     title: data.title,
     ...(data.eventType !== undefined ? { eventType: data.eventType } : {}),
+    ...(data.hostName !== undefined ? { hostName: data.hostName } : {}),
+    ...(data.contactNumber !== undefined ? { contactNumber: data.contactNumber } : {}),
+    ...(data.eventImageUrl !== undefined ? { eventImageUrl: data.eventImageUrl } : {}),
     ...(data.description !== undefined ? { description: data.description } : {}),
     ...(data.venue !== undefined
       ? { venue: data.venue }
@@ -95,6 +103,8 @@ export const createEventSchema = baseCreateEventSchema.transform(
     timezone: data.timezone,
     ...(data.languageCode !== undefined ? { languageCode: data.languageCode } : {}),
     ...(data.scriptTemplate !== undefined ? { scriptTemplate: data.scriptTemplate } : {}),
+    ...(data.whatsappTemplate !== undefined ? { whatsappTemplate: data.whatsappTemplate } : {}),
+    ...(data.eventSpecificData !== undefined ? { eventSpecificData: data.eventSpecificData } : {}),
     ...(data.status !== undefined ? { status: data.status } : {}),
     ...(data.defaultVoiceProfileId !== undefined
       ? { defaultVoiceProfileId: data.defaultVoiceProfileId }
@@ -108,6 +118,9 @@ const baseUpdateEventSchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
     eventType: z.string().trim().min(1).max(100).nullable().optional(),
+    hostName: z.string().trim().max(160).nullable().optional(),
+    contactNumber: z.string().trim().max(25).nullable().optional(),
+    eventImageUrl: z.string().trim().max(2048).nullable().optional(),
     description: z.string().trim().max(2000).nullable().optional(),
     venue: z.string().trim().max(200).nullable().optional(),
     venueName: z.string().trim().max(200).nullable().optional(),
@@ -117,6 +130,8 @@ const baseUpdateEventSchema = z
     timezone: z.string().trim().min(1).max(100).optional(),
     languageCode: z.string().trim().min(2).max(20).nullable().optional(),
     scriptTemplate: scriptTemplateSchema,
+    whatsappTemplate: z.string().trim().max(4000).nullable().optional(),
+    eventSpecificData: z.record(z.unknown()).nullable().optional(),
     status: eventStatusSchema.optional(),
     defaultVoiceProfileId: z.string().trim().min(1).nullable().optional(),
     voiceProfileId: z.string().trim().min(1).nullable().optional(),
@@ -135,6 +150,9 @@ export const updateEventSchema = baseUpdateEventSchema.transform(
   (data): UpdateEventInput => ({
     ...(data.title !== undefined ? { title: data.title } : {}),
     ...(data.eventType !== undefined ? { eventType: data.eventType } : {}),
+    ...(data.hostName !== undefined ? { hostName: data.hostName } : {}),
+    ...(data.contactNumber !== undefined ? { contactNumber: data.contactNumber } : {}),
+    ...(data.eventImageUrl !== undefined ? { eventImageUrl: data.eventImageUrl } : {}),
     ...(data.description !== undefined ? { description: data.description } : {}),
     ...(data.venue !== undefined
       ? { venue: data.venue }
@@ -147,6 +165,8 @@ export const updateEventSchema = baseUpdateEventSchema.transform(
     ...(data.timezone !== undefined ? { timezone: data.timezone } : {}),
     ...(data.languageCode !== undefined ? { languageCode: data.languageCode } : {}),
     ...(data.scriptTemplate !== undefined ? { scriptTemplate: data.scriptTemplate } : {}),
+    ...(data.whatsappTemplate !== undefined ? { whatsappTemplate: data.whatsappTemplate } : {}),
+    ...(data.eventSpecificData !== undefined ? { eventSpecificData: data.eventSpecificData } : {}),
     ...(data.status !== undefined ? { status: data.status } : {}),
     ...(data.defaultVoiceProfileId !== undefined
       ? { defaultVoiceProfileId: data.defaultVoiceProfileId }
