@@ -202,6 +202,22 @@ export class PrismaEventRepository implements EventRepository {
     });
     return Boolean(profile);
   }
+
+  public async findAccessibleVoiceSpeaker(
+    userId: string,
+    voiceProfileId: string
+  ): Promise<string | null> {
+    const db = await this.getDb();
+    const profile = await db.voiceProfile.findFirst({
+      where: {
+        id: voiceProfileId,
+        isActive: true,
+        OR: [{ isPreset: true }, { userId }],
+      },
+      select: { speakerId: true },
+    });
+    return profile?.speakerId ?? null;
+  }
 }
 
 export const prismaEventRepository = new PrismaEventRepository();

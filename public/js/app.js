@@ -122,6 +122,61 @@
         'स्कूल के दिनों के सारे दोस्त फिर से मिल रहे हैं, और {{host}} आपको स्कूल रीयूनियन में आमंत्रित कर रहे हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। बचपन की यादें साझा करने का अच्छा मौक़ा है। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'corporate-event',
+      title: 'Corporate Event',
+      blurb: 'Invites colleagues, partners, and clients to your company gathering or annual meet.',
+      voice: 'amit',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} आपको {{event}} के कॉर्पोरेट कार्यक्रम में आमंत्रित कर रहे हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में आयोजित होगा। ' +
+        'क्या आप इस कार्यक्रम में शामिल हो पाएँगे? और आपकी ओर से कितने लोग आएँगे?'
+    },
+    {
+      id: 'product-launch',
+      title: 'Product Launch',
+      blurb: 'Shares your launch invite with VIP guests, media, and early supporters.',
+      voice: 'priya',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} अपने नए प्रोडक्ट के लॉन्च कार्यक्रम में आपको विशेष रूप से आमंत्रित कर रहे हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इस लॉन्च में शामिल हो पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'seminar-conference',
+      title: 'Seminar / Conference',
+      blurb: 'Invites attendees to your keynote, workshop, or industry conference.',
+      voice: 'rahul',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} आपको {{event}} सेमिनार और कॉन्फ़्रेंस में आमंत्रित कर रहे हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगी। ' +
+        'क्या आप इसमें भाग ले पाएँगे? और आपके साथ कितने लोग आएँगे?'
+    },
+    {
+      id: 'festival-celebration',
+      title: 'Festival Celebration',
+      blurb: 'Brings friends, neighbors, and community together for festive celebrations.',
+      voice: 'ritu',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} आपको परिवार और दोस्तों के साथ {{event}} उत्सव में शामिल होने का न्योता दे रहे हैं। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में मनाया जाएगा। ' +
+        'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'election-campaign',
+      title: 'Election Campaign / Public Meeting',
+      blurb: 'Invites voters and supporters to a public rally, sabha, or community meeting.',
+      voice: 'kavya',
+      script:
+        'नमस्ते {{name}} जी! यह {{host}} की ओर से एक स्वचालित एआई असिस्टेंट कॉल है। ' +
+        '{{host}} आपको जनसंपर्क और जनसभा कार्यक्रम में आमंत्रित कर रहे हैं। ' +
+        'यह सभा {{date}} को {{time}} बजे, {{venue}} में होगी। ' +
+        'क्या आप इस जनसभा में शामिल हो पाएँगे? और आपके साथ कितने लोग आएँगे?'
     }
   ];
 
@@ -1078,7 +1133,11 @@
     }
 
     async load() {
-      this.voices = await this.api.listVoices(this.languageCode());
+      const envelope = await this.api.get(
+        '/voices?languageCode=' + encodeURIComponent(this.languageCode()) + '&limit=' + VOICE_LIST_LIMIT
+      );
+      this.voices = envelope.data;
+      this.voiceProvider = envelope.voiceProvider || (envelope.meta && envelope.meta.voiceProvider) || null;
     }
 
     async reloadVoices() {
@@ -1087,17 +1146,31 @@
     }
 
     template() {
-      const hasVoices = this.voices.length > 0;
+      const availableVoices = this.voices.filter((voice) => voice.available !== false);
+      const unavailableVoices = this.voices.filter((voice) => voice.available === false);
+      const hasVoices = availableVoices.length > 0;
       const languageOptions = LANGUAGE_OPTIONS
         .map((option) => '<option value="' + option.code + '"' + (option.code === this.languageCode() ? ' selected' : '') + '>' + option.label + '</option>')
         .join('');
-      const voiceOptions = this.voices
+      const availableOptions = availableVoices
         .map((voice) => '<option value="' + escapeHtml(voice.id) + '">' + escapeHtml(capitalize(voice.name)) + '</option>')
         .join('');
+      const providerLabel = this.voiceProvider ? capitalize(this.voiceProvider) : null;
+      const unavailableGroupLabel = providerLabel
+        ? 'Unavailable on ' + providerLabel
+        : 'Unavailable on current provider';
+      const unavailableOptions = unavailableVoices.length
+        ? '<optgroup label="' + escapeHtml(unavailableGroupLabel) + '">' +
+          unavailableVoices
+            .map((voice) => '<option value="' + escapeHtml(voice.id) + '" disabled>' + escapeHtml(capitalize(voice.name)) + '</option>')
+            .join('') +
+          '</optgroup>'
+        : '';
+      const voiceOptions = availableOptions + unavailableOptions;
       const missingCount = this.missingSpeakers().length;
       const emptyMarkup = missingCount === 0
         ? ''
-        : (hasVoices ? '' : '<p class="hint" style="margin-top:16px">No voices for this language yet.</p>') +
+        : (this.voices.length > 0 ? '' : '<p class="hint" style="margin-top:16px">No voices for this language yet.</p>') +
           '<div style="margin-top:16px"><button class="btn" id="add-voices" type="button">Add ' + missingCount + ' Sarvam voices</button></div>';
 
       return '<section class="card" aria-labelledby="language-title">' +
@@ -1118,7 +1191,8 @@
         '<div class="voice-tag">Sarvam Bulbul v3</div></div>' +
         '<div class="play-wrap"><span class="voice-tag">Play sample</span>' +
         '<button class="play" id="play-sample" type="button" aria-label="Play sample voice"' + (hasVoices ? '' : ' disabled') + '>' +
-        PLAY_ICON_MARKUP + '</button></div></div></section>' +
+        PLAY_ICON_MARKUP + '</button></div></div>' +
+        '</section>' +
         '<footer class="foot"><div class="foot-text">Selected: <strong id="voice-summary"></strong></div>' +
         '<div class="actions"><a class="btn" href="guests.html">Back</a>' +
         '<button class="btn btn-primary" id="voice-next" type="button"' + (hasVoices ? '' : ' disabled') + '>Continue to invitation</button></div></footer>';
@@ -1126,9 +1200,10 @@
 
     bindEvents() {
       const voiceSelect = this.select('#voice-select');
-      if (this.voices.length > 0) {
-        const savedVoice = this.voices.find((voice) => voice.id === this.state.voiceProfileId);
-        voiceSelect.value = savedVoice ? savedVoice.id : this.voices[0].id;
+      const availableVoices = this.voices.filter((voice) => voice.available !== false);
+      if (availableVoices.length > 0) {
+        const savedVoice = availableVoices.find((voice) => voice.id === this.state.voiceProfileId);
+        voiceSelect.value = savedVoice ? savedVoice.id : availableVoices[0].id;
       }
       this.refreshSelection();
 
@@ -1216,6 +1291,10 @@
       const voice = this.selectedVoice();
       if (!voice) {
         this.showError('Add the Sarvam voices first, then choose one.');
+        return;
+      }
+      if (voice.available === false) {
+        this.showError(voice.unavailableReason || 'This voice is not available with the current voice provider.');
         return;
       }
 
@@ -1887,7 +1966,7 @@
         '<td><strong>' + escapeHtml(this.comingLabel(item)) + '</strong></td>' +
         '<td>' + (item.people === null ? '-' : Number(item.people)) + '</td>' +
         '<td>' + answers + '</td>' +
-        '<td>' + (item.transcript ? '<details><summary>Show</summary><p class="hint">' + escapeHtml(item.transcript) + '</p></details>' : '<span class="hint">None</span>') + '</td></tr>';
+        '<td class="transcript-cell">' + (item.transcript ? '<details class="transcript-details"><summary>Show</summary><p class="hint transcript-text">' + escapeHtml(item.transcript) + '</p></details>' : '<span class="hint">None</span>') + '</td></tr>';
     }
 
     template() {

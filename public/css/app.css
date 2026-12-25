@@ -234,3 +234,17 @@ button, select, input, textarea { font-family: inherit; }
 .tpl-custom { border-style: dashed; }
 @media (max-width: 900px) { .tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .tpl-grid { grid-template-columns: 1fr; } }
+
+/* Extractions transcript wrapping */
+.transcript-cell { min-width: 140px; max-width: 420px; vertical-align: top; }
+.transcript-details summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+.transcript-text {
+  margin-top: 8px;
+  max-width: 420px;
+  max-height: 240px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5;
+}

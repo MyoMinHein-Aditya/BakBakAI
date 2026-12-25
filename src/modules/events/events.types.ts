@@ -86,6 +86,7 @@ export interface EventRepository {
   updateById(eventId: string, input: UpdateEventInput): Promise<EventRecord>;
   softDeleteById(eventId: string): Promise<EventRecord>;
   isVoiceProfileAccessible(userId: string, voiceProfileId: string): Promise<boolean>;
+  findAccessibleVoiceSpeaker?(userId: string, voiceProfileId: string): Promise<string | null>;
 }
 
 export interface EventService {

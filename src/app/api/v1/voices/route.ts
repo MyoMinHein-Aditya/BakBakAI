@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { ok, withApiHandler } from "@/lib/api-response";
 import { parseJsonBody, validateInput } from "@/lib/validation";
 import { requireAuth } from "@/modules/auth";
@@ -18,7 +19,15 @@ export const GET = withApiHandler(async (request) => {
   );
 
   const result = await voiceService.listVoices(actor, query);
-  return ok(result.items, 200, { ...result.meta });
+  return NextResponse.json(
+    {
+      ok: true,
+      data: result.items,
+      voiceProvider: result.meta.voiceProvider,
+      meta: result.meta,
+    },
+    { status: 200 }
+  );
 });
 
 export const POST = withApiHandler(async (request) => {

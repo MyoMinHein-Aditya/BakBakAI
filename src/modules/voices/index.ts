@@ -9,8 +9,18 @@ export type {
   VoiceProfileRecord,
   VoiceProfileRepository,
   VoiceProfileService,
+  VoiceProfileWithAvailability,
   VoiceType,
 } from "@/modules/voices/voices.types";
+
+export {
+  BOLNA_VERIFIED_SPEAKERS,
+  PROVIDER_SPEAKER_SUPPORT,
+  annotateVoiceAvailability,
+  isSpeakerAvailableForProvider,
+  resolveActiveVoiceProvider,
+  type ActiveVoiceProvider,
+} from "@/modules/voices/voices.catalog";
 
 export {
   createVoiceSchema,
