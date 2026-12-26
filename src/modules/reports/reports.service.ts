@@ -21,16 +21,16 @@ export function createPrismaReportsRepository(): ReportsRepository {
         pendingRsvps,
       ] = await Promise.all([
         prisma.event.count({ where: { userId, deletedAt: null } }),
-        prisma.guest.count({ where: { userId, deletedAt: null } }),
-        prisma.campaign.count({ where: { userId } }),
-        prisma.callJob.count({ where: { userId } }),
-        prisma.callJob.count({ where: { userId, status: "COMPLETED" } }),
+        prisma.guest.count({ where: { userId, deletedAt: null, event: { deletedAt: null } } }),
+        prisma.campaign.count({ where: { userId, event: { deletedAt: null } } }),
+        prisma.callJob.count({ where: { userId, event: { deletedAt: null } } }),
+        prisma.callJob.count({ where: { userId, status: "COMPLETED", event: { deletedAt: null } } }),
         prisma.callJob.count({
-          where: { userId, status: { in: ["FAILED", "BUSY", "NO_ANSWER"] } },
+          where: { userId, status: { in: ["FAILED", "BUSY", "NO_ANSWER"] }, event: { deletedAt: null } },
         }),
-        prisma.rsvp.count({ where: { userId, status: "CONFIRMED" } }),
-        prisma.rsvp.count({ where: { userId, status: "DECLINED" } }),
-        prisma.rsvp.count({ where: { userId, status: "PENDING" } }),
+        prisma.rsvp.count({ where: { userId, status: "CONFIRMED", event: { deletedAt: null } } }),
+        prisma.rsvp.count({ where: { userId, status: "DECLINED", event: { deletedAt: null } } }),
+        prisma.rsvp.count({ where: { userId, status: "PENDING", event: { deletedAt: null } } }),
       ]);
 
       return {

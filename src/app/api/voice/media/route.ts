@@ -1,8 +1,8 @@
 import { upgradeWebSocket } from "@vercel/functions";
 import { getServerEnv } from "@/config/env";
-import { attachCall, countOpenCalls, health, isAuthorisedHeader, type SocketLike } from "@/voice-bridge/runtime";
+import { attachCall, authorizeUpgrade, countOpenCalls, health, type SocketLike } from "@/voice-bridge/runtime";
 
-// Exotel's Voicebot applet connects here: wss://KEY:TOKEN@<your-domain>/api/voice/media?sample-rate=16000
+// Exotel's Voicebot applet connects here: wss://<your-domain>/api/voice/media?sample-rate=16000&token=<STREAM_TOKEN>
 // Needs `vc dev` locally (next dev cannot upgrade WebSockets) or a Vercel deployment.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,12 @@ export async function GET(request: Request): Promise<Response> {
   let env;
   try {
     env = getServerEnv();
-    if (!isAuthorisedHeader(request.headers.get("authorization"))) {
+    const auth = authorizeUpgrade({
+      authorization: request.headers.get("authorization"),
+      requestUrl: request.url,
+      tokenHeader: request.headers.get("x-voice-bridge-token"),
+    });
+    if (!auth.authorized) {
       return new Response("Unauthorized", { status: 401 });
     }
   } catch {

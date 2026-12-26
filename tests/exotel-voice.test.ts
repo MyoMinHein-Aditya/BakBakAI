@@ -35,8 +35,24 @@ describe("exotel adapter", () => {
     });
     expect(result).toMatchObject({ provider: "exotel", providerCallSid: "SID1", status: "INITIATED" });
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.in.exotel.com/v1/Accounts/ACC/Calls/connect");
+    expect(url).toBe("https://api.in.exotel.com/v1/Accounts/ACC/Calls/connect.json");
     expect((init.headers as Record<string, string>).Authorization).toMatch(/^Basic /);
+  });
+
+  it("extracts Call Sid from XML fallback if Exotel returns XML", async () => {
+    const fetchFn = vi.fn(
+      async () =>
+        new Response("<TwilioResponse><Call><Sid>XML_SID_1</Sid></Call></TwilioResponse>", {
+          status: 200,
+          headers: { "Content-Type": "application/xml" },
+        })
+    );
+    const adapter = createExotelTelephonyAdapter({ ...cfg, fetchFn: fetchFn as unknown as typeof fetch });
+    const result = await adapter.initiateCall({
+      callJobId: "job1", attemptNo: 1, idempotencyKey: "k", toPhoneE164: "+919876543210",
+      guestName: "A", scriptTemplate: null, languageCode: "hi-IN", mode: "LIVE_PROVIDER",
+    });
+    expect(result).toMatchObject({ provider: "exotel", providerCallSid: "XML_SID_1", status: "INITIATED" });
   });
 
   it("builds the body with limits, flow url and callback", () => {
@@ -118,7 +134,9 @@ describe("prompt", () => {
     expect(() => buildOpeningLine({ context, userPrompt: "हाय {{who}}" })).toThrow();
   });
   it("opening line introduces as an assistant on behalf of host", () => {
-    expect(buildOpeningLine({ context, userPrompt: null })).toContain("Anita की ओर से बात करने वाला असिस्टेंट");
+    const line = buildOpeningLine({ context, userPrompt: null });
+    expect(line).toContain("Anita की ओर से");
+    expect(line).toContain("AI असिस्टेंट");
   });
   it("detects closing phrases but not a plain hello", () => {
     for (const t of ["thank you", "ठीक है", "bye", "shukriya", "धन्यवाद"]) expect(isClosingPhrase(t)).toBe(true);
@@ -177,17 +195,22 @@ function makeSession(over: Partial<SessionDeps> = {}) {
 const start = JSON.stringify({ event: "start", start: { call_sid: "C1", stream_sid: "S1", media_format: { sample_rate: "16000" } } });
 
 describe("call session", () => {
-  it("answers, speaks the opening, runs a turn, and stores the deadline", async () => {
+  it("answers, waits silently for guest first speech, greets on Hello, and stores the deadline", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { session, deps, sent, emit } = makeSession();
     await session.onMessage(start);
     expect(deps.markAnswered).toHaveBeenCalledTimes(1);
     const [, answeredAt, deadlineAt] = (deps.markAnswered as ReturnType<typeof vi.fn>).mock.calls[0] as [string, Date, Date];
     expect(deadlineAt.getTime() - answeredAt.getTime()).toBe(60_000);
-    expect(sent.some((m) => m.includes('"event":"media"'))).toBe(true);
-    emit({ type: "final", text: "हाँ आऊँगा" });
+    // Guest must speak first: Exotel stays silent on start
+    expect(sent.some((m) => m.includes('"event":"media"'))).toBe(false);
+    emit({ type: "final", text: "Hello" });
     await vi.advanceTimersByTimeAsync(10);
-    expect(sent.filter((m) => m.includes('"event":"media"')).length).toBeGreaterThan(1);
+    expect(sent.some((m) => m.includes('"event":"media"'))).toBe(true);
+    const mediaAfterGreeting = sent.filter((m) => m.includes('"event":"media"')).length;
+    emit({ type: "final", text: "हाँ बोलिए" });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(sent.filter((m) => m.includes('"event":"media"')).length).toBeGreaterThan(mediaAfterGreeting);
     await session.end("CALLER_ENDED");
     vi.useRealTimers();
   });
@@ -206,13 +229,21 @@ describe("call session", () => {
 
   it("barge-in clears queued audio", async () => {
     const pending: { resolve: () => void }[] = [];
+    let callIdx = 0;
     const { session, sent, emit } = makeSession({
+      bargeInGraceMs: 0,
+      guestSpeaksFirst: false,
       speak: (_r, _t, onPcm) => {
+        callIdx += 1;
         onPcm(Buffer.alloc(640), true);
+        if (callIdx <= 2) {
+          return { done: Promise.resolve(), cancel: vi.fn() };
+        }
         return { done: new Promise<void>((resolve) => pending.push({ resolve })), cancel: vi.fn() };
       },
     });
-    void session.onMessage(start);
+    await session.onMessage(start);
+    emit({ type: "final", text: "Haan" });
     await new Promise((r) => setTimeout(r, 30));
     emit({ type: "speech_start" });
     expect(sent.some((m) => m.includes('"event":"clear"'))).toBe(true);
@@ -245,5 +276,90 @@ describe("env", () => {
     expect(env.MAX_CALL_SECONDS).toBe(60);
     expect(env.SARVAM_STT_MODEL).toBe("saaras:v4");
     expect(env.SARVAM_TTS_MODEL).toBe("bulbul:v4-flash");
+  });
+});
+
+describe("voice bridge stream token auth", () => {
+  it("accepts valid stream token via query or header, rejects missing/invalid, and preserves Basic Auth", async () => {
+    const { isAuthorisedStreamToken, isAuthorisedUpgrade } = await import("@/voice-bridge/runtime");
+    const envModule = await import("@/config/env");
+
+    expect(isAuthorisedStreamToken("stream-secret-123", "stream-secret-123")).toBe(true);
+    expect(isAuthorisedStreamToken("wrong-secret", "stream-secret-123")).toBe(false);
+    expect(isAuthorisedStreamToken(null, "stream-secret-123")).toBe(false);
+    expect(isAuthorisedStreamToken("stream-secret-123", "")).toBe(false);
+
+    vi.spyOn(envModule, "getServerEnv").mockReturnValue(
+      parseEnv({
+        NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+        DATABASE_URL: "postgresql://u:p@localhost:5432/db",
+        REDIS_URL: "redis://127.0.0.1:6379",
+        AUTH_SECRET: "x".repeat(32),
+        SARVAM_API_KEY: "sarvam_test_key",
+        EXOTEL_ACCOUNT_SID: "ACC",
+        EXOTEL_API_KEY: "exo_key",
+        EXOTEL_API_TOKEN: "exo_tok",
+        EXOTEL_CALLER_ID: "09513886363",
+        EXOTEL_APP_ID: "1428912",
+        VOICE_BRIDGE_STREAM_TOKEN: "dedicated_stream_token_value",
+      })
+    );
+
+    // Valid token in query string (?sample-rate=16000&token=...)
+    expect(
+      isAuthorisedUpgrade({
+        requestUrl: "/media?sample-rate=16000&token=dedicated_stream_token_value",
+      })
+    ).toBe(true);
+
+    // Valid token in path (/media/t/<token>?sample-rate=16000) in case query params are stripped
+    expect(
+      isAuthorisedUpgrade({
+        requestUrl: "/media/t/dedicated_stream_token_value?sample-rate=16000",
+      })
+    ).toBe(true);
+    expect(
+      isAuthorisedUpgrade({
+        requestUrl: "/media/t/wrong_token?sample-rate=16000",
+      })
+    ).toBe(false);
+
+    // Valid token in header
+    expect(
+      isAuthorisedUpgrade({
+        requestUrl: "/media?sample-rate=16000",
+        tokenHeader: "dedicated_stream_token_value",
+      })
+    ).toBe(true);
+
+    // Missing token
+    expect(isAuthorisedUpgrade({ requestUrl: "/media?sample-rate=16000" })).toBe(false);
+
+    // Invalid token
+    expect(
+      isAuthorisedUpgrade({
+        requestUrl: "/media?sample-rate=16000&token=wrong_token",
+      })
+    ).toBe(false);
+
+    // Existing Basic Auth preserved
+    const basic = "Basic " + Buffer.from("exo_key:exo_tok").toString("base64");
+    expect(
+      isAuthorisedUpgrade({
+        authorization: basic,
+        requestUrl: "/media?sample-rate=16000",
+      })
+    ).toBe(true);
+
+    // Invalid Basic Auth rejected
+    const badBasic = "Basic " + Buffer.from("exo_key:wrong").toString("base64");
+    expect(
+      isAuthorisedUpgrade({
+        authorization: badBasic,
+        requestUrl: "/media?sample-rate=16000",
+      })
+    ).toBe(false);
+
+    vi.restoreAllMocks();
   });
 });

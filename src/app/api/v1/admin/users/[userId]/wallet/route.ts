@@ -8,6 +8,7 @@ const adjustSchema = z.object({
   /** Rupees, positive to add credit and negative to remove it. Up to two decimals. */
   amountRupees: z.number().finite(),
   note: z.string().trim().max(200).optional(),
+  idempotencyKey: z.string().trim().min(1).max(100).optional(),
 });
 
 export const POST = withApiHandler<{ userId: string }>(async (request, context) => {
@@ -22,6 +23,7 @@ export const POST = withApiHandler<{ userId: string }>(async (request, context) 
     userId,
     amountPaise: Math.round(body.amountRupees * 100),
     note: body.note,
+    idempotencyKey: body.idempotencyKey,
   });
   return ok(result);
 });

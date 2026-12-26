@@ -15,11 +15,36 @@ export function getPrisma(): PrismaClient {
     return globalForPrisma.prisma;
   }
 
-  const { DATABASE_URL, NODE_ENV } = getServerEnv();
+  const {
+    DATABASE_URL,
+    BAKBAK_DB_POOLER_URL,
+    BAKBAK_DATABASE_URL,
+    DATABASE_SCHEMA,
+    NODE_ENV,
+  } = getServerEnv();
+  const connectionString = BAKBAK_DB_POOLER_URL || BAKBAK_DATABASE_URL || DATABASE_URL;
+  if (!connectionString) {
+    throw new Error(
+      "Database connection string is required (set BAKBAK_DB_POOLER_URL, BAKBAK_DATABASE_URL, or DATABASE_URL)"
+    );
+  }
+
+  const isSupabase =
+    connectionString.includes("supabase.co") || connectionString.includes("supabase.com");
+  const requiresStrictSsl =
+    connectionString.includes("sslmode=verify-full") ||
+    connectionString.includes("sslmode=verify-ca");
+
   const adapter = new PrismaPg(
-    { connectionString: process.env.BAKBAK_DB_POOLER_URL || process.env.BAKBAK_DATABASE_URL || DATABASE_URL },
+    {
+      connectionString,
+      max: NODE_ENV === "production" ? 5 : 10,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 15_000,
+      ...(isSupabase && !requiresStrictSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+    },
     // BakBak shares a Postgres database with other apps, so its tables live in their own schema.
-    process.env.DATABASE_SCHEMA ? { schema: process.env.DATABASE_SCHEMA } : undefined
+    DATABASE_SCHEMA ? { schema: DATABASE_SCHEMA } : undefined
   );
   const client = new PrismaClient({
     adapter,

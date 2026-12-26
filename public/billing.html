@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BakBak.ai — Billing</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .dash-side { position: sticky; top: 0; height: 100vh; gap: 24px; }
+  .dash-side-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+  .dash-side-bottom .bb-side-wallet { margin-top: 0; }
+  .dash-side-bottom .bb-side-wallet-row strong { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .dash-user {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dash-user-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .dash-user-name { font-weight: 600; font-size: 13.5px; line-height: 1.35; color: var(--ink); word-break: break-word; }
+  .dash-user-email { color: var(--muted); font-size: 12px; line-height: 1.35; word-break: break-word; }
+  .dash-user #btn-logout {
+    margin-top: 0;
+    width: 100%;
+    height: 38px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .bill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .bill-val { font-family: var(--serif); font-size: 32px; line-height: 36px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .bill-card { padding: 0; overflow: hidden; margin-bottom: 20px; }
+  .bill-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .bill-card-head .sub { margin: 0; }
+  .bill-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bill-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; min-width: 700px; }
+  .bill-table th, .bill-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .bill-table th:first-child, .bill-table td:first-child { padding-left: 24px; }
+  .bill-table th:last-child, .bill-table td:last-child { padding-right: 24px; }
+  .bill-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #fafafa; font-weight: 600; }
+  .bill-table tbody tr:last-child td { border-bottom: 0; }
+  .bill-error { display: none; margin-bottom: 16px; padding: 12px 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 14px; align-items: center; justify-content: space-between; gap: 12px; }
+  .bill-error.is-open { display: flex; }
+  @media (max-width: 1100px) { .bill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 767px) {
+    .dash-side { position: static; height: auto; flex-wrap: wrap; }
+    .dash-side .logo { width: 140px; height: auto; }
+    .dash-side .nav { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
+    .dash-side-bottom { margin-top: 0; gap: 10px; }
+    .dash-user { padding-top: 12px; width: 100%; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+    .dash-user #btn-logout { width: auto; height: 36px; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
+    .bill-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media print { .side, .actions, .bill-error { display: none !important; } .shell { display: block; } .main { padding: 0; } }
+</style>
+</head>
+<body data-page="billing">
+<div class="shell">
+  <aside class="side dash-side">
+    <a href="/dashboard" aria-label="BakBak.ai dashboard">
+      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/events">Events</a>
+      <a href="/billing" aria-current="page">Billing</a>
+      <a href="/results">Results</a>
+    </nav>
+    <div class="dash-side-bottom">
+      <div class="bb-side-wallet" id="side-wallet-box" style="display:none">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#721C2A;margin-bottom:4px" id="side-account-status">Trial Active</div>
+        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Trial Credits</span><strong id="side-trial-credits">—</strong></div>
+        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong id="side-paid-balance">—</strong></div>
+      </div>
+      <div class="dash-user" id="account-box" style="display:none">
+        <div class="dash-user-meta">
+          <div class="dash-user-name" id="user-name"></div>
+          <div class="dash-user-email" id="user-email"></div>
+        </div>
+        <button id="btn-logout" class="bb-btn" type="button">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content">
+      <div class="head">
+        <div>
+          <div class="crumb">Prepaid Wallet · Pay-as-you-go · INR</div>
+          <h1 class="title">Billing</h1>
+          <p class="meta" id="bill-period">Live wallet balance, call usage, and transaction ledger</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-refresh">Refresh</button>
+          <button type="button" class="btn btn-primary" id="btn-print">Print Summary</button>
+        </div>
+      </div>
+
+      <div class="bill-error" id="bill-error" role="alert">
+        <span id="bill-error-text">Unable to load billing data.</span>
+        <button type="button" class="btn btn-small" id="btn-retry">Retry</button>
+      </div>
+
+      <div class="bill-grid" aria-live="polite">
+        <div class="stat"><span class="stat-k">Trial Wallet (Free Test Credits)</span><span class="bill-val" id="b-trial">—</span><span class="hint" id="b-trial-sub" style="display:block;font-size:12px;margin-top:4px">—</span></div>
+        <div class="stat"><span class="stat-k">Paid Wallet Balance (INR)</span><span class="bill-val" id="b-balance">—</span><span class="hint" id="b-low-warn" style="display:block;font-size:12px;margin-top:4px"></span></div>
+        <div class="stat"><span class="stat-k">Minutes remaining</span><span class="bill-val" id="b-mins-left">—</span></div>
+        <div class="stat"><span class="stat-k">Rate (GST included)</span><span class="bill-val" id="b-rate">—</span></div>
+        <div class="stat"><span class="stat-k">Total calls</span><span class="bill-val" id="b-total-calls">—</span></div>
+        <div class="stat"><span class="stat-k">Completed calls</span><span class="bill-val" id="b-completed-calls">—</span></div>
+        <div class="stat"><span class="stat-k">Total call duration</span><span class="bill-val" id="b-duration">—</span></div>
+      </div>
+
+      <section class="card bill-card" aria-labelledby="pkg-heading">
+        <div class="bill-card-head">
+          <h2 id="pkg-heading" class="sub">Guest-Based Prepaid Top-Up Packages</h2>
+          <span class="voice-tag">1 billed min/guest baseline · Actual usage deducted per started minute</span>
+        </div>
+        <div style="padding:20px 24px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="pkg-buttons">
+            <button type="button" class="btn btn-small" data-guests="50">50 Guests</button>
+            <button type="button" class="btn btn-small" data-guests="100">100 Guests</button>
+            <button type="button" class="btn btn-small" data-guests="150">150 Guests</button>
+            <button type="button" class="btn btn-small" data-guests="200">200 Guests</button>
+            <button type="button" class="btn btn-small" data-guests="400">Custom (400)</button>
+            <button type="button" class="btn btn-small" data-guests="800">Custom (800)</button>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+            <div class="field" style="max-width:220px">
+              <label class="label" for="custom-guests">Custom guest count</label>
+              <input id="custom-guests" class="input" type="number" min="1" max="100000" value="50">
+            </div>
+            <button type="button" class="btn btn-small" id="btn-calc-quote">Calculate Top-Up</button>
+          </div>
+          <div id="pkg-quote-box" style="margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fafafa;font-size:14px">
+            Select a guest package above to view the recommended prepaid top-up.
+          </div>
+          <p class="hint" style="margin-top:10px">Online payment gateway is not enabled yet. Minimum initial top-up is ₹300. <button type="button" class="btn btn-small btn-primary" id="btn-open-topup-modal" style="margin-left:8px">Request Top-Up</button></p>
+        </div>
+      </section>
+
+      <section class="card bill-card" aria-labelledby="event-heading">
+        <div class="bill-card-head">
+          <h2 id="event-heading" class="sub">Billing Breakdown</h2>
+          <span class="voice-tag" id="b-rate-note">Billed per started minute · GST included</span>
+        </div>
+        <div class="bill-table-wrap">
+          <table class="bill-table" aria-label="Billing breakdown">
+            <thead>
+              <tr><th>Call ID</th><th>Event</th><th>Guest</th><th>Date &amp; Time</th><th>Billable Duration</th><th>Applied Rate</th><th>Amount Deducted</th><th>Call Status</th></tr>
+            </thead>
+            <tbody id="event-body"><tr><td colspan="8" style="color:var(--muted)">Loading billing breakdown…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card bill-card" aria-labelledby="tx-heading">
+        <div class="bill-card-head">
+          <h2 id="tx-heading" class="sub">Transactions</h2>
+          <span class="voice-tag" id="b-tx-count">0 transactions</span>
+        </div>
+        <div class="bill-table-wrap">
+          <table class="bill-table" aria-label="Wallet transactions">
+            <thead>
+              <tr><th>Transaction ID</th><th>Date &amp; Time</th><th>Credit / Debit</th><th>Amount</th><th>Payment Status</th><th>Reference ID</th><th>Balance After</th></tr>
+            </thead>
+            <tbody id="tx-body"><tr><td colspan="7" style="color:var(--muted)">Loading wallet transactions…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card bill-card" aria-labelledby="usage-heading">
+        <div class="bill-card-head">
+          <h2 id="usage-heading" class="sub">Call History</h2>
+          <span class="voice-tag" id="b-calls-count">0 calls</span>
+        </div>
+        <div class="bill-table-wrap">
+          <table class="bill-table" aria-label="Call history">
+            <thead>
+              <tr><th>Guest</th><th>Event</th><th>Status</th><th>Duration</th><th>Est. Cost</th><th>Updated</th></tr>
+            </thead>
+            <tbody id="usage-body"><tr><td colspan="6" style="color:var(--muted)">Loading call history…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="js/ui-helpers.js"></script>
+<script src="js/topup-modal.js"></script>
+<script src="js/trial-onboarding.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var VIEW_AS_KEY = 'bakbak.viewAs.v1';
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmtInr(paise) {
+    var val = Number(paise);
+    if (!isFinite(val)) val = 0;
+    var abs = Math.abs(Math.round(val));
+    var rs = Math.floor(abs / 100);
+    var rem = String(abs % 100).padStart(2, '0');
+    return (val < 0 ? '-' : '') + '₹' + rs.toLocaleString('en-IN') + '.' + rem;
+  }
+
+  function fmtDuration(sec) {
+    var s = Math.max(0, Math.round(Number(sec || 0)));
+    var m = Math.floor(s / 60);
+    var rem = s % 60;
+    return m > 0 ? m + 'm ' + rem + 's' : rem + 's';
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '—' : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function readViewAs() {
+    try { return JSON.parse(window.sessionStorage.getItem(VIEW_AS_KEY) || 'null'); } catch (e) { return null; }
+  }
+
+  function api(path, opts) {
+    var options = Object.assign({ credentials: 'same-origin', headers: {} }, opts || {});
+    var viewAs = readViewAs();
+    if (viewAs && path !== '/auth/me' && path.indexOf('/admin') !== 0) {
+      options.headers['X-View-As-User'] = viewAs.id;
+    }
+    return fetch('/api/v1' + path, options).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (res.status === 401) {
+          window.location.href = '/signin?callbackUrl=' + encodeURIComponent('/billing');
+          throw new Error('Authentication required');
+        }
+        if (!res.ok || !json || json.ok === false) {
+          throw new Error((json && json.error && json.error.message) || ('Request failed (HTTP ' + res.status + ')'));
+        }
+        return json;
+      });
+    });
+  }
+
+  function setError(msg) {
+    var box = document.getElementById('bill-error');
+    var txt = document.getElementById('bill-error-text');
+    if (msg) {
+      txt.textContent = msg;
+      box.classList.add('is-open');
+    } else {
+      box.classList.remove('is-open');
+    }
+  }
+
+  function pillClass(status) {
+    var s = String(status || '').toUpperCase();
+    if (s === 'COMPLETED' || s === 'CREDIT') return 'bb-pill-success';
+    if (s === 'QUEUED' || s === 'INITIATED' || s === 'RINGING' || s === 'ANSWERED') return 'bb-pill-warning';
+    if (s === 'FAILED' || s === 'BUSY' || s === 'NO_ANSWER' || s === 'DEBIT') return 'bb-pill-danger';
+    return 'bb-pill-neutral';
+  }
+
+  function estimateCallPaise(call, ratePaise) {
+    if (String(call.status || '').toUpperCase() !== 'COMPLETED') return 0;
+    var sec = Number(call.durationSeconds || 0);
+    if (sec <= 0) return 0;
+    return Math.ceil(sec / 60) * ratePaise;
+  }
+
+  function loadBilling() {
+    setError('');
+    var refreshBtn = document.getElementById('btn-refresh');
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = 'Refreshing…';
+
+    Promise.all([api('/auth/me'), api('/wallet')]).then(function (arr) {
+      var user = (arr[0] && arr[0].data) || {};
+      var wallet = (arr[1] && arr[1].data) || {};
+      if ((user.isSuperAdmin || String(user.role || '').toUpperCase() === 'ADMIN') && !readViewAs()) {
+        window.location.replace('/super-admin/dashboard');
+        return;
+      }
+      document.getElementById('account-box').style.display = '';
+      document.getElementById('user-name').textContent = user.name || 'Signed in';
+      document.getElementById('user-email').textContent = user.email || '';
+
+      return Promise.all([
+        api('/calls?limit=100'),
+        api('/events?limit=100')
+      ]).then(function (results) {
+        var calls = results[0].data || [];
+        var events = results[1].data || [];
+        var rate = Number(wallet.callPricePaise || 600);
+        if (wallet.packages && wallet.packages.length) {
+          renderQuote(wallet.packages[0]);
+        }
+
+        var trial = wallet.trial || { totalCredits: 5, usedCredits: 0, remainingCredits: 5, trialStatus: 'ACTIVE' };
+        var sideBox = document.getElementById('side-wallet-box');
+        if (sideBox) {
+          sideBox.style.display = '';
+          var acctStatus = wallet.topupVerified
+            ? (Number(wallet.balancePaise || 0) < rate ? 'Insufficient Balance' : 'Paid Wallet Active')
+            : (trial.remainingCredits > 0 ? 'Trial Active' : 'Trial Exhausted');
+          document.getElementById('side-account-status').textContent = acctStatus;
+          document.getElementById('side-trial-credits').textContent = Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits);
+          document.getElementById('side-paid-balance').textContent = fmtInr(wallet.balancePaise || 0);
+        }
+        var trialPct = trial.totalCredits > 0 ? Math.min(100, Math.round((Number(trial.remainingCredits) / Number(trial.totalCredits)) * 100)) : 0;
+        var campAllow = Number(trial.totalTrialCalls != null ? trial.totalTrialCalls : (trial.campaignAllowance != null ? trial.campaignAllowance : 50));
+        var campUsed = Number(trial.usedTrialCalls != null ? trial.usedTrialCalls : (trial.campaignUsedGuests != null ? trial.campaignUsedGuests : 0));
+        var campRem = Number(trial.remainingTrialCalls != null ? trial.remainingTrialCalls : Math.max(0, campAllow - campUsed));
+        document.getElementById('b-trial').textContent = String(trial.remainingCredits) + ' / ' + String(trial.totalCredits) + ' Credits';
+        document.getElementById('b-trial-sub').innerHTML =
+          'Status: <strong>' + esc(trial.trialStatus) + '</strong> · Credits Consumed: ' + Number(trial.usedCredits) +
+          '<div style="margin-top:4px;font-size:12px;color:var(--muted)">Calls Allowed: <strong>' + campAllow + '</strong> · Calls Used: <strong>' + campUsed + '</strong> · Calls Remaining: <strong>' + campRem + '</strong></div>' +
+          '<div class="progress mt-2" style="height:6px"><div class="progress-bar" style="width:' + trialPct + '%;background:#721C2A"></div></div>';
+        if (window.BakbakTrialOnboarding) {
+          window.BakbakTrialOnboarding.maybeShowFromWallet(wallet);
+        }
+
+        document.getElementById('b-balance').textContent = fmtInr(wallet.balancePaise || 0);
+        document.getElementById('b-low-warn').textContent = !wallet.topupVerified
+          ? 'Minimum ₹300 top-up required to activate paid calling'
+          : Number(wallet.balancePaise || 0) < rate
+            ? 'Low balance — top up to continue calling'
+            : 'Paid wallet active';
+        document.getElementById('b-mins-left').textContent =
+          wallet.minutesRemaining == null ? 'Unlimited' : String(wallet.minutesRemaining) + ' min';
+        document.getElementById('b-rate').textContent = fmtInr(rate) + ' / min';
+        document.getElementById('b-rate-note').textContent =
+          'Rate: ' + fmtInr(rate) + '/min · GST included';
+
+        var totalSec = 0;
+        var completedCount = 0;
+        var trialAttemptIds = {};
+        (wallet.trialLedger || []).forEach(function (t) {
+          if (t.callAttemptId) trialAttemptIds[t.callAttemptId] = true;
+        });
+        calls.forEach(function (c) {
+          var latestAttempt = c.attempts && c.attempts.length ? c.attempts[c.attempts.length - 1] : null;
+          var dur = Number(c.durationSeconds != null ? c.durationSeconds : (latestAttempt && latestAttempt.durationSeconds) || 0);
+          totalSec += dur;
+          if (c.status === 'COMPLETED') completedCount += 1;
+        });
+        document.getElementById('b-total-calls').textContent = String(calls.length);
+        document.getElementById('b-completed-calls').textContent = String(completedCount);
+        document.getElementById('b-duration').textContent = fmtDuration(totalSec);
+
+        // Billing Breakdown (from actual persisted CallAttempt + WalletTransaction / TrialCreditTransaction records)
+        var breakdown = wallet.billingBreakdown || [];
+        document.getElementById('event-body').innerHTML = breakdown.length
+          ? breakdown.map(function (r) {
+              var rateCell = r.isTrialCovered ? 'Trial Credit' : esc(fmtInr(r.appliedRatePaise)) + '/min';
+              var amtCell = r.isTrialCovered
+                ? '<span class="bb-pill bb-pill-neutral">Covered by Trial Credit</span>'
+                : '<strong>' + esc(fmtInr(r.amountDeductedPaise)) + '</strong>';
+              return '<tr><td style="font-family:monospace;font-size:12px">' + esc(String(r.callId).slice(0, 12)) + '</td>' +
+                '<td><strong>' + esc(r.eventName) + '</strong></td>' +
+                '<td>' + esc(r.guestName) + '</td>' +
+                '<td>' + esc(fmtDateTime(r.calledAt)) + '</td>' +
+                '<td>' + Number(r.billableMinutes || 0) + ' min (' + Number(r.durationSeconds || 0) + 's)</td>' +
+                '<td>' + rateCell + '</td>' +
+                '<td>' + amtCell + '</td>' +
+                '<td><span class="bb-pill ' + pillClass(r.status) + '">' + esc(r.status) + '</span></td></tr>';
+            }).join('')
+          : '<tr><td colspan="8" style="color:var(--muted)">No billable calls recorded yet.</td></tr>';
+
+        // Wallet & Trial Credit Ledger transactions
+        var txs = wallet.transactions || [];
+        var trialLedger = wallet.trialLedger || [];
+        var combinedRows = [];
+        trialLedger.forEach(function (lt) {
+          var deltaLabel = lt.creditDelta > 0 ? '+' + lt.creditDelta + ' Credits' : String(lt.creditDelta) + ' Credit';
+          var desc = lt.transactionType === 'TRIAL_INITIAL_ALLOCATION'
+            ? 'Trial credits allocated'
+            : 'Completed invitation call' + (lt.guestName ? ' (' + lt.guestName + ')' : '');
+          combinedRows.push(
+            '<tr><td style="font-family:monospace;font-size:12px">' + esc(String(lt.id).slice(0, 12)) + '</td>' +
+            '<td>' + esc(fmtDateTime(lt.createdAt)) + '</td>' +
+            '<td><span class="bb-pill ' + (lt.creditDelta >= 0 ? 'bb-pill-success' : 'bb-pill-neutral') + '">TRIAL (' + esc(lt.transactionType) + ')</span></td>' +
+            '<td><strong>' + esc(deltaLabel) + '</strong></td>' +
+            '<td>' + esc(lt.status || 'VERIFIED') + '</td>' +
+            '<td style="font-family:monospace;font-size:12px">' + esc(lt.callAttemptId || desc) + '</td>' +
+            '<td>' + Number(lt.creditBalanceAfter) + ' credits left</td></tr>'
+          );
+        });
+        txs.forEach(function (tx) {
+          var kind = Number(tx.amountPaise || 0) >= 0 ? 'CREDIT' : 'DEBIT';
+          combinedRows.push(
+            '<tr><td style="font-family:monospace;font-size:12px">' + esc(String(tx.id).slice(0, 12)) + '</td>' +
+            '<td>' + esc(fmtDateTime(tx.createdAt)) + '</td>' +
+            '<td><span class="bb-pill ' + pillClass(kind) + '">' + esc(kind) + ' (' + esc(tx.type) + ')</span></td>' +
+            '<td><strong>' + esc(fmtInr(tx.amountPaise)) + '</strong></td>' +
+            '<td>VERIFIED</td>' +
+            '<td style="font-family:monospace;font-size:12px">' + esc(tx.callAttemptId || tx.note || '—') + '</td>' +
+            '<td>' + esc(fmtInr(tx.balanceAfterPaise)) + '</td></tr>'
+          );
+        });
+        document.getElementById('b-tx-count').textContent = combinedRows.length + (combinedRows.length === 1 ? ' transaction' : ' transactions');
+        document.getElementById('tx-body').innerHTML = combinedRows.length
+          ? combinedRows.join('')
+          : '<tr><td colspan="7" style="color:var(--muted)">No wallet or trial credit transactions yet.</td></tr>';
+
+        // Call history
+        document.getElementById('b-calls-count').textContent = calls.length + (calls.length === 1 ? ' call' : ' calls');
+        document.getElementById('usage-body').innerHTML = calls.length
+          ? calls.map(function (c) {
+              var guestName = (c.guest && c.guest.name) || (c.guest && c.guest.phoneE164) || 'Guest';
+              var evTitle = (c.event && c.event.title) || '—';
+              var latestAttempt = c.attempts && c.attempts.length ? c.attempts[c.attempts.length - 1] : null;
+              var dur = Number(c.durationSeconds != null ? c.durationSeconds : (latestAttempt && latestAttempt.durationSeconds) || 0);
+              var isTrialCovered = Boolean(latestAttempt && trialAttemptIds[latestAttempt.id]) || !wallet.topupVerified;
+              var est = isTrialCovered ? 'Covered by Trial Credit' : fmtInr(estimateCallPaise({ durationSeconds: dur }, rate));
+              return '<tr><td><strong>' + esc(guestName) + '</strong></td>' +
+                '<td>' + esc(evTitle) + '</td>' +
+                '<td><span class="bb-pill ' + pillClass(c.status) + '">' + esc(c.status) + '</span></td>' +
+                '<td>' + esc(fmtDuration(dur)) + '</td>' +
+                '<td>' + esc(est) + '</td>' +
+                '<td>' + esc(fmtDateTime(c.updatedAt || c.createdAt)) + '</td></tr>';
+            }).join('')
+          : '<tr><td colspan="6" style="color:var(--muted)">No calls placed yet.</td></tr>';
+      });
+    }).catch(function (err) {
+      if (err && err.message !== 'Authentication required') {
+        setError(err.message || 'Unable to load billing data.');
+      }
+    }).finally(function () {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = 'Refresh';
+    });
+  }
+
+  function renderQuote(q) {
+    var box = document.getElementById('pkg-quote-box');
+    if (!q || !box) return;
+    box.innerHTML =
+      '<strong>' + esc(q.label) + ' (' + q.guestCount + ' guests)</strong> · ' +
+      'Recommended Top-Up: <strong>' + esc(fmtInr(q.recommendedTopupPaise)) + '</strong> (GST incl.) · ' +
+      'Effective rate: <strong>' + esc(fmtInr(q.pricePerGuestPaise)) + '/guest</strong> · ' +
+      'Baseline: ' + q.assumedMinutesPerGuest + ' min/guest';
+  }
+
+  function fetchQuote(guests) {
+    var count = Math.max(1, Math.min(100000, Math.round(Number(guests || 50))));
+    document.getElementById('custom-guests').value = String(count);
+    api('/wallet/quote?guests=' + count).then(function (res) {
+      if (res.data && res.data.quote) renderQuote(res.data.quote);
+    }).catch(function (err) { setError(err.message); });
+  }
+
+  document.querySelectorAll('#pkg-buttons [data-guests]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      fetchQuote(btn.getAttribute('data-guests'));
+    });
+  });
+  document.getElementById('btn-calc-quote').addEventListener('click', function () {
+    fetchQuote(document.getElementById('custom-guests').value);
+  });
+
+  var topupModalBtn = document.getElementById('btn-open-topup-modal');
+  if (topupModalBtn && window.BakbakTopupModal) {
+    topupModalBtn.addEventListener('click', function () { window.BakbakTopupModal.openModal(); });
+  }
+  document.getElementById('btn-refresh').addEventListener('click', loadBilling);
+  document.getElementById('btn-retry').addEventListener('click', loadBilling);
+  document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
+  document.getElementById('btn-logout').addEventListener('click', function () {
+    api('/auth/logout', { method: 'POST' }).finally(function () {
+      window.location.href = '/signin';
+    });
+  });
+
+  loadBilling();
+})();
+</script>
+</body>
+</html>

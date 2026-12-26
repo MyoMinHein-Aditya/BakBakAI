@@ -4,6 +4,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "@/lib/errors";
+import { sharedCallContextCache } from "@/modules/voice/context-cache";
 import type { AuthActor } from "@/modules/auth";
 import type {
   CreateEventInput,
@@ -99,7 +100,9 @@ export function createEventService(repository: EventRepository): EventService {
         }
       }
 
-      return repository.updateById(eventId, input);
+      const updated = await repository.updateById(eventId, input);
+      await sharedCallContextCache.invalidateEvent(eventId).catch(() => false);
+      return updated;
     },
 
     async deleteEvent(actor: AuthActor, eventId: string): Promise<EventRecord> {
@@ -109,7 +112,9 @@ export function createEventService(repository: EventRepository): EventService {
         throw new NotFoundError("Event not found");
       }
       assertEventOwnership(actor, existing);
-      return repository.softDeleteById(eventId);
+      const deleted = await repository.softDeleteById(eventId);
+      await sharedCallContextCache.invalidateEvent(eventId).catch(() => false);
+      return deleted;
     },
   };
 }

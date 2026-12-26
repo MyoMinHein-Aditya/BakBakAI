@@ -23,6 +23,23 @@
   }, 9000);
 </script>
 <link rel="stylesheet" href="css/landing.css">
+<style>
+  .kd-section { padding: 88px 0; border-top: 1px solid rgba(17,17,19,.1); }
+  .kd-lead { margin: 16px 0 0; font-size: 18px; line-height: 28px; color: #3f3f44; max-width: 620px; }
+  .kd-blocks { list-style: none; margin: 44px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .kd-block { border: 1px solid rgba(17,17,19,.12); border-radius: 12px; padding: 22px 18px; background: #fff; display: flex; flex-direction: column; gap: 16px; }
+  .kd-block-n { font-family: 'Crimson Pro', Georgia, serif; font-size: 36px; line-height: 36px; font-weight: 700; color: #721C2A; }
+  .kd-block-t { font-size: 16px; line-height: 22px; font-weight: 600; color: #111113; }
+  .kd-block-d { margin-top: 6px; font-size: 14px; line-height: 20px; color: #52525b; }
+  .kd-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 48px 0 0; padding: 0; list-style: none; border-top: 1px solid rgba(17,17,19,.12); border-bottom: 1px solid rgba(17,17,19,.12); }
+  .kd-num { padding: 28px 20px; border-left: 1px solid rgba(17,17,19,.12); display: flex; flex-direction: column; gap: 6px; }
+  .kd-num:first-child { border-left: none; padding-left: 0; }
+  .kd-num-v { font-family: 'Crimson Pro', Georgia, serif; font-size: 48px; line-height: 52px; font-weight: 700; color: #111113; }
+  .kd-num-k { font-size: 14px; line-height: 20px; color: #52525b; }
+  @media (max-width: 1100px) { .kd-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kd-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kd-num:nth-child(3) { border-left: none; padding-left: 0; } }
+  @media (max-width: 767px) { .kd-blocks { grid-template-columns: minmax(0, 1fr); } .kd-numbers { grid-template-columns: minmax(0, 1fr); } .kd-num, .kd-num:nth-child(3) { border-left: none; padding: 20px 0; border-top: 1px solid rgba(17,17,19,.12); } .kd-num:first-child { border-top: none; } }
+  @media (max-width: 480px) { .top .logo { width: 136px; height: auto; } .top-inner { gap: 10px; } .top-links { gap: 12px; font-size: 14px; } .top-links a { white-space: nowrap; } .top-links .btn-small { padding: 0 12px; height: 36px; font-size: 13px; } }
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -37,7 +54,7 @@
 
 <header class="top" id="top">
   <div class="wrap top-inner">
-    <a href="index.html" aria-label="BakBak.ai home">
+    <a href="/" aria-label="BakBak.ai home">
       <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
     </a>
     <nav class="top-links" aria-label="Main">
@@ -45,8 +62,8 @@
       <a class="hide-s" href="#features">Features</a>
       <a class="hide-s" href="#demo">Live demo</a>
       <a class="hide-s" href="#pricing">Pricing</a>
-      <a href="signin.html">Sign in</a>
-      <a class="btn btn-small" href="signup.html" data-magnetic="0.3">Get Started</a>
+      <a href="/signin">Sign in</a>
+      <a class="btn btn-small" href="/signup" data-magnetic="0.3">Get Started</a>
     </nav>
   </div>
 </header>
@@ -67,7 +84,7 @@
         <div class="hero-copy">
           <p class="hero-sub" data-reveal>BakBak.ai calls every guest in a voice you choose and in their language, then records who is coming, who is out and who is still to reply.</p>
           <div class="hero-actions" data-reveal style="--d:.12s">
-            <a class="btn" href="signup.html" data-magnetic="0.35">Get Started</a>
+            <a class="btn" href="/signup" data-magnetic="0.35">Get Started</a>
             <a class="btn btn-ghost" href="#how" data-magnetic="0.35">See How It Works</a>
           </div>
           <ul class="facts" data-reveal style="--d:.2s" aria-label="Highlights">
@@ -273,6 +290,28 @@
     </div>
   </section>
 
+  <!-- Five blocks & In numbers (merged from original BakBak.ai) -->
+  <section class="kd-section" id="blocks">
+    <div class="wrap">
+      <p class="eyebrow">Five-step setup</p>
+      <h2 class="big-title" data-reveal>Build the invitation like Lego: five blocks, one call list.</h2>
+      <p class="kd-lead" data-reveal>Each block snaps onto the last. You can change any block before you launch.</p>
+      <ol class="kd-blocks" data-reveal>
+        <li class="kd-block"><span class="kd-block-n">1</span><div><div class="kd-block-t">Guests</div><div class="kd-block-d">Import a list. Phone numbers are checked before any call.</div></div></li>
+        <li class="kd-block"><span class="kd-block-n">2</span><div><div class="kd-block-t">Voice</div><div class="kd-block-d">Pick from 37 voices in Hindi, English or Marathi.</div></div></li>
+        <li class="kd-block"><span class="kd-block-n">3</span><div><div class="kd-block-t">Invitation</div><div class="kd-block-d">Choose from 10 event templates or write your own script.</div></div></li>
+        <li class="kd-block"><span class="kd-block-n">4</span><div><div class="kd-block-t">Test call</div><div class="kd-block-d">Verify your script, voice, and guest list before launching.</div></div></li>
+        <li class="kd-block"><span class="kd-block-n">5</span><div><div class="kd-block-t">Launch</div><div class="kd-block-d">Start calling in the window you set. Pause at any time.</div></div></li>
+      </ol>
+      <ul class="kd-numbers" data-reveal>
+        <li class="kd-num"><span class="kd-num-v">37</span><span class="kd-num-k">voices to choose from</span></li>
+        <li class="kd-num"><span class="kd-num-v">10</span><span class="kd-num-k">ready-made event templates</span></li>
+        <li class="kd-num"><span class="kd-num-v">3</span><span class="kd-num-k">languages at launch</span></li>
+        <li class="kd-num"><span class="kd-num-v">60s</span><span class="kd-num-k">smart, polite invitation calls</span></li>
+      </ul>
+    </div>
+  </section>
+
   <!-- Pricing -->
   <section class="pricing" id="pricing">
     <div class="wrap">
@@ -287,9 +326,9 @@
             <li>Billed per started minute, when each call ends</li>
             <li>Calls that do not connect cost nothing</li>
             <li>Top up your balance whenever you like</li>
-            <li>Ready-made agents for kitty parties, housewarmings, family get-togethers and reunions</li>
+            <li>Ready-made agents for birthdays, weddings, engagements, anniversaries, baby showers, kitty parties, housewarmings, family get-togethers and reunions</li>
           </ul>
-          <a class="btn" href="signup.html" data-magnetic="0.3">Get Started</a>
+          <a class="btn" href="/signup" data-magnetic="0.3">Get Started</a>
         </div>
         <div class="price-examples" data-reveal style="--d:.1s">
           <p class="price-label">What an event costs</p>
@@ -314,14 +353,14 @@
     <div class="wrap final-inner">
       <p class="eyebrow">Your first event</p>
       <h2 class="final-title" data-scrub>Your guests are waiting. Let BakBak.ai make the calls.</h2>
-      <a class="orb" href="signup.html" data-magnetic="0.4" data-cursor="go">
+      <a class="orb" href="/signup" data-magnetic="0.4" data-cursor="go">
         <svg class="orb-ring" viewBox="0 0 200 200" aria-hidden="true">
           <defs><path id="orb-path" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs>
           <text><textPath href="#orb-path" textLength="498" lengthAdjust="spacing">GET STARTED • GET STARTED • GET STARTED • </textPath></text>
         </svg>
         <span class="orb-label">Get Started</span>
       </a>
-      <a class="final-link" href="signin.html">Already have an account? Sign in</a>
+      <a class="final-link" href="/signin">Already have an account? Sign in</a>
     </div>
   </section>
 </main>

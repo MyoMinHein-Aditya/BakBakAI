@@ -12,7 +12,7 @@
 
   const DEFAULT_API_BASE_URL = '/api/v1';
   const DEFAULT_AUTH_BASE_URL = '/api/auth';
-  const DEFAULT_NEXT_PAGE = 'dashboard.html';
+  const DEFAULT_NEXT_PAGE = '/dashboard';
   /* Saved workflow progress belongs to whoever was signed in before. */
   const SAVED_PROGRESS_KEY = 'bakbak.state.v1';
 
@@ -30,8 +30,10 @@
 
   /* Only these pages may be used as the destination after login. */
   const ALLOWED_NEXT_PAGES = [
-    'event.html', 'guests.html', 'voice.html', 'invitation.html', 'test-call.html', 'launch.html',
-    'events.html', 'results.html', 'dashboard.html', 'extractions.html', 'admin.html'
+    '/event', '/guests', '/voice', '/invitation', '/test-call', '/launch',
+    '/events', '/results', '/dashboard', '/billing', '/admin',
+    'event', 'guests', 'voice', 'invitation', 'test-call', 'launch',
+    'events', 'results', 'dashboard', 'billing', 'admin'
   ];
 
   const GOOGLE_ICON_MARKUP =
@@ -51,7 +53,7 @@
       button: 'Sign in with Google',
       switchText: 'New to BakBak?',
       switchLabel: 'Create an account',
-      switchHref: 'signup.html'
+      switchHref: '/signup'
     },
     signup: {
       title: 'Create your account',
@@ -62,7 +64,7 @@
       button: 'Sign up with Google',
       switchText: 'Already have an account?',
       switchLabel: 'Sign in',
-      switchHref: 'signin.html'
+      switchHref: '/signin'
     }
   };
 
@@ -77,7 +79,13 @@
 
     async isSignedIn() {
       const response = await fetch(this.apiBaseUrl + '/auth/me', { credentials: 'same-origin' });
-      return response.ok;
+      if (!response.ok) return false;
+      const envelope = await response.json().catch(() => null);
+      const user = envelope && envelope.data;
+      if (user && (user.isSuperAdmin || String(user.role || '').toUpperCase() === 'ADMIN')) {
+        return false;
+      }
+      return true;
     }
 
     /** Registers or signs in. The backend replies with the session cookie. */
@@ -135,6 +143,11 @@
 
     async init() {
       this.render();
+      const authError = new URLSearchParams(window.location.search).get('error');
+      this.pendingGoogleLink = authError === 'OAuthAccountNotLinked';
+      if (authError) {
+        this.showAuthQueryError(authError);
+      }
       try {
         if (await this.authClient.isSignedIn()) {
           window.location.replace(this.nextPage);
@@ -144,12 +157,26 @@
       }
     }
 
+    showAuthQueryError(code) {
+      if (code === 'OAuthAccountNotLinked') {
+        this.showError(
+          'An account with this email already exists using email & password. Sign in with your password below to verify your identity and link Google sign-in.'
+        );
+        return;
+      }
+      if (code === 'InvalidCredentials' || code === 'AccessDenied') {
+        this.showError('Invalid username or password.');
+        return;
+      }
+      this.showError('Google sign-in could not be completed (' + code + '). Please try again.');
+    }
+
     render() {
       this.rootElement.innerHTML =
         '<div class="auth">' +
         '<header class="auth-top">' +
-        '<a href="index.html" aria-label="BakBak.ai home"><img class="auth-logo" src="assets/logo.svg" alt="BakBak.ai"></a>' +
-        '<a class="auth-home" href="index.html">Back to home</a></header>' +
+        '<a href="/" aria-label="BakBak.ai home"><img class="auth-logo" src="assets/logo.svg" alt="BakBak.ai"></a>' +
+        '<a class="auth-home" href="/">Back to home</a></header>' +
         '<main class="auth-main">' + this.formMarkup() + this.previewMarkup() + '</main></div>';
 
       this.rootElement.querySelector('#account-form')
@@ -209,6 +236,11 @@
       try {
         await this.authClient.submitAccount(this.copy.endpoint, Object.fromEntries(new FormData(form)));
         window.localStorage.removeItem(SAVED_PROGRESS_KEY);
+        if (this.pendingGoogleLink) {
+          const callbackUrl = new URL(this.nextPage, window.location.href).href;
+          await this.authClient.startGoogleLogin(callbackUrl);
+          return;
+        }
         window.location.replace(this.nextPage);
       } catch (error) {
         button.disabled = false;
@@ -216,16 +248,36 @@
       }
     }
 
-    /** An illustration of an invitation call. It is sample text, not live data. */
+    /** Static virtual smartphone preview matching the Web Call phone design (no mic, WS, or API calls). */
     previewMarkup() {
       return '<aside class="auth-preview" aria-label="Sample invitation call">' +
-        '<div class="auth-phone">' +
-        '<div class="auth-caller">Sample call</div>' +
-        '<div class="auth-guest">Sunita</div>' +
-        '<p class="auth-bubble" lang="hi">नमस्ते सुनीता जी! मैं आपके host की ओर से बोल रहा हूँ। आपको हमारे family dinner में आमंत्रित करना है। क्या आप आ पाएँगी?</p>' +
-        '<p class="auth-bubble auth-reply" lang="hi">हाँ, ज़रूर आऊँगी।</p>' +
-        '<div class="auth-result">Reply saved for you to review</div>' +
-        '</div></aside>';
+        '<div class="vp-bezel vp-bezel-preview">' +
+        '<div class="vp-screen">' +
+        '<div class="vp-island" aria-hidden="true"></div>' +
+        '<div class="vp-header">' +
+        '<div class="vp-brand">BakBak.ai — Voice Call</div>' +
+        '<h3 class="vp-guest">Sunita Ji</h3>' +
+        '<div class="vp-status"><span class="vp-dot" style="background:#22c55e"></span><span>Sample Preview</span></div>' +
+        '<div class="vp-timer">00:18</div>' +
+        '</div>' +
+        '<div class="vp-center">' +
+        '<div style="display:flex;flex-direction:column;align-items:center;gap:8px">' +
+        '<div class="vp-avatar-wrap">' +
+        '<div class="vp-avatar-ring"></div>' +
+        '<div class="vp-avatar-circle">AI</div>' +
+        '</div>' +
+        '<div><div class="vp-agent-name">BakBak Assistant</div><div class="vp-agent-meta">Hindi · Natural Voice</div></div>' +
+        '</div>' +
+        '<div class="vp-transcript-card">' +
+        '<div class="vp-transcript-list" style="display:flex;max-height:none;border-top:none">' +
+        '<div class="vp-msg-ai" lang="hi">नमस्ते सुनीता जी! मैं BakBak की AI assistant बोल रही हूँ। क्या आप हमारे family dinner में आ पाएँगी?</div>' +
+        '<div class="vp-msg-user" lang="hi">हाँ, ज़रूर आऊँगी।</div>' +
+        '</div></div></div>' +
+        '<div class="vp-controls" aria-hidden="true">' +
+        '<div class="vp-ctrl-col"><span class="vp-ctrl-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg></span><span class="vp-ctrl-label">Mute</span></div>' +
+        '<div class="vp-ctrl-col"><span class="vp-end-btn" style="width:54px;height:54px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg></span><span class="vp-ctrl-label" style="color:#b91c1c;font-weight:600">End</span></div>' +
+        '</div>' +
+        '</div></div></aside>';
     }
 
     async login(button) {

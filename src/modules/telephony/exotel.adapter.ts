@@ -33,7 +33,7 @@ function baseUrl(config: Pick<ExotelAdapterConfig, "subdomain" | "accountSid">):
 }
 
 function authHeader(config: Pick<ExotelAdapterConfig, "apiKey" | "apiToken">): string {
-  return `Basic ${Buffer.from(`${config.apiKey}:${config.apiToken}`).toString("base64")}`;
+  return `Basic ${Buffer.from(`${config.apiKey.trim()}:${config.apiToken.trim()}`).toString("base64")}`;
 }
 
 /** Builds the status callback URL, with the shared secret as a query token. */
@@ -99,7 +99,7 @@ export function createExotelTelephonyAdapter(config: ExotelAdapterConfig): Telep
       });
 
       try {
-        const response = await fetchFn(`${baseUrl(config)}/Calls/connect`, {
+        const response = await fetchFn(`${baseUrl(config)}/Calls/connect.json`, {
           method: "POST",
           headers: {
             Authorization: authHeader(config),
@@ -120,12 +120,15 @@ export function createExotelTelephonyAdapter(config: ExotelAdapterConfig): Telep
         if (!response.ok) {
           const message =
             (json as { RestException?: { Message?: string } } | null)?.RestException?.Message ??
+            text.match(/<Message>([^<]+)<\/Message>/i)?.[1]?.trim() ??
             `Exotel returned HTTP ${response.status}`;
           logger.warn("Exotel call request rejected", { status: response.status });
           return failed(`EXOTEL_HTTP_${response.status}`, message);
         }
 
-        const sid = (json as { Call?: { Sid?: string } } | null)?.Call?.Sid;
+        const sid =
+          (json as { Call?: { Sid?: string } } | null)?.Call?.Sid ??
+          text.match(/<Sid>([^<]+)<\/Sid>/i)?.[1]?.trim();
         if (!sid) {
           return failed("EXOTEL_NO_CALL_SID", "Exotel accepted the request but returned no call id");
         }
@@ -161,7 +164,15 @@ export async function hangupExotelCall(
     "accountSid" | "apiKey" | "apiToken" | "subdomain" | "fetchFn" | "timeoutMs"
   >,
   callSid: string
-): Promise<{ ok: boolean; legsHungUp: number; error?: string }> {
+): Promise<{
+  ok: boolean;
+  legsHungUp: number;
+  retryable?: boolean;
+  errorCode?: string;
+  diagnosticCategory?: string;
+  httpStatus?: number;
+  error?: string;
+}> {
   const fetchFn = config.fetchFn ?? fetch;
   const timeout = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const base = `${baseUrl(config)}/Calls/${encodeURIComponent(callSid)}`;
@@ -173,7 +184,29 @@ export async function hangupExotelCall(
       signal: AbortSignal.timeout(timeout),
     });
     if (!legsResponse.ok) {
-      return { ok: false, legsHungUp: 0, error: `ActiveLegs HTTP ${legsResponse.status}` };
+      if (legsResponse.status === 401 || legsResponse.status === 403) {
+        return {
+          ok: false,
+          legsHungUp: 0,
+          retryable: false,
+          errorCode: "EXOTEL_AUTH_FORBIDDEN",
+          diagnosticCategory:
+            legsResponse.status === 401
+              ? "EXOTEL_ACTIVE_LEGS_UNAUTHORIZED"
+              : "EXOTEL_ACTIVE_LEGS_FORBIDDEN",
+          httpStatus: legsResponse.status,
+          error: `ActiveLegs HTTP ${legsResponse.status}: Exotel API key/token lacks ActiveLegs (LWB) permission or subdomain (${config.subdomain}) mismatches account cluster; relying on Voicebot WebSocket close.`,
+        };
+      }
+      return {
+        ok: false,
+        legsHungUp: 0,
+        retryable: legsResponse.status === 429 || legsResponse.status >= 500,
+        errorCode: `EXOTEL_HTTP_${legsResponse.status}`,
+        diagnosticCategory: "EXOTEL_ACTIVE_LEGS_HTTP_ERROR",
+        httpStatus: legsResponse.status,
+        error: `ActiveLegs HTTP ${legsResponse.status}`,
+      };
     }
     const legs = extractLegSids(await legsResponse.json().catch(() => null));
     let hungUp = 0;

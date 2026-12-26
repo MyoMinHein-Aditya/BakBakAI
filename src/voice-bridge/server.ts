@@ -6,12 +6,14 @@
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import { logger } from "@/lib/logger";
+import { verifyWebCallToken } from "@/modules/voice/web-call-session";
 import {
+  authorizeUpgrade,
+  attachBrowserWebCall,
   attachCall,
   countOpenCalls,
   getRuntime,
   health,
-  isAuthorisedHeader,
   percentile,
   sweepOverdueCalls,
 } from "@/voice-bridge/runtime";
@@ -33,6 +35,11 @@ const http = createServer((request, response) => {
     });
     return;
   }
+  const safePath = (request.url ?? "/").split("?")[0]?.replace(/\/t\/[^/]+/, "/t/[REDACTED]") ?? "/";
+  logger.warn("Voice bridge received non-upgrade HTTP request", {
+    method: request.method ?? "GET",
+    path: safePath,
+  });
   response.writeHead(404).end();
 });
 
@@ -59,7 +66,50 @@ export function healthReport(openCalls: number) {
 const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
 
 http.on("upgrade", (request, socket, head) => {
-  if (!isAuthorisedHeader(request.headers.authorization)) {
+  const tokenHeader = request.headers["x-voice-bridge-token"];
+  const parsedUrl = (() => {
+    try {
+      return new URL(request.url ?? "/", "http://localhost");
+    } catch {
+      return null;
+    }
+  })();
+  const safePath = (parsedUrl?.pathname ?? "/").replace(/\/t\/[^/]+/, "/t/[REDACTED]");
+  const queryKeys = parsedUrl ? [...parsedUrl.searchParams.keys()] : [];
+  if (parsedUrl?.pathname === "/web-call" || parsedUrl?.pathname === "/media/web-call") {
+    const webToken = parsedUrl.searchParams.get("token");
+    const verified = verifyWebCallToken(webToken);
+    if (!verified) {
+      logger.warn("Voice bridge rejected Web Call upgrade", { status: 401, path: safePath });
+      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    if (health.activeCalls >= env.VOICE_MAX_CONCURRENT_CALLS) {
+      health.rejectedCalls += 1;
+      socket.write("HTTP/1.1 503 Service Unavailable\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    logger.info("Voice bridge accepted Web Call upgrade", { sessionId: verified.sessionId });
+    wss.handleUpgrade(request, socket, head, (ws) => attachBrowserWebCall(ws, verified));
+    return;
+  }
+
+  const authResult = authorizeUpgrade({
+    authorization: request.headers.authorization,
+    requestUrl: request.url,
+    tokenHeader: Array.isArray(tokenHeader) ? tokenHeader[0] : tokenHeader,
+  });
+  if (!authResult.authorized) {
+    logger.warn("Voice bridge rejected WebSocket upgrade", {
+      status: 401,
+      reason: authResult.reason ?? "UNAUTHORIZED",
+      path: safePath,
+      queryKeys,
+      hasAuthHeader: Boolean(request.headers.authorization),
+      hasTokenHeader: Boolean(tokenHeader),
+    });
     socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
     socket.destroy();
     return;
@@ -71,6 +121,10 @@ http.on("upgrade", (request, socket, head) => {
     socket.destroy();
     return;
   }
+  logger.info("Voice bridge accepted WebSocket upgrade", {
+    path: safePath,
+    queryKeys,
+  });
   wss.handleUpgrade(request, socket, head, (ws) => attachCall(ws));
 });
 

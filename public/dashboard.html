@@ -8,9 +8,622 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<style>
+  /* Dashboard layout built on BakBak.ai tokens from css/app.css */
+  .dash-side { position: sticky; top: 0; height: 100vh; gap: 24px; }
+  .dash-side-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+  .dash-side-bottom .bb-side-wallet { margin-top: 0; }
+  .dash-side-bottom .bb-side-wallet-row strong { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .dash-user {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dash-user-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .dash-user-name { font-weight: 600; font-size: 13.5px; line-height: 1.35; color: var(--ink); word-break: break-word; }
+  .dash-user-email { color: var(--muted); font-size: 12px; line-height: 1.35; word-break: break-word; }
+  .dash-user #btn-logout {
+    margin-top: 0;
+    width: 100%;
+    height: 38px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .dash-content { max-width: 1080px; }
+  .dash-head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* 6 Summary Cards */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .summary-card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    transition: border-color 0.15s ease;
+  }
+  .summary-card:hover { border-color: #d0d0d0; }
+  .summary-label {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .summary-value {
+    font-family: var(--serif);
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .summary-sub { font-size: 12px; color: var(--muted); }
+  .summary-card.is-attending .summary-value { color: #166534; }
+  .summary-card.is-declined .summary-value { color: var(--accent); }
+  .summary-card.is-pending .summary-value { color: #9a6700; }
+
+  /* Balance + Replies row */
+  .dash-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* Events Overview section */
+  .events-card { padding: 0; overflow: hidden; }
+  .events-card-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .events-card-head .sub { margin: 0; }
+  .events-count { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+  .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .events-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: left;
+    min-width: 720px;
+  }
+  .events-table thead th {
+    padding: 12px 16px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    background: #fafafa;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .events-table thead th:first-child { padding-left: 24px; }
+  .events-table thead th:last-child { padding-right: 24px; text-align: right; }
+  .events-table tbody td {
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: middle;
+  }
+  .events-table tbody tr:first-child td { border-top: none; }
+  .events-table tbody tr:hover { background: #fcfcfc; }
+  .events-table tbody td:first-child { padding-left: 24px; }
+  .events-table tbody td:last-child { padding-right: 24px; text-align: right; white-space: nowrap; }
+
+  .ev-name { font-weight: 600; color: var(--ink); display: inline-block; cursor: pointer; background: none; border: 0; padding: 0; font-size: inherit; text-align: left; }
+  .ev-name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .ev-muted { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .ev-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .btn-danger-outline { color: var(--accent); border-color: #e6cdd1; background: #ffffff; }
+  .btn-danger-outline:hover { background: #fcf2f4; border-color: var(--accent); }
+
+  /* Status Badges */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    border: 1px solid var(--line);
+    background: #f5f5f5;
+    color: var(--body);
+  }
+  .status-badge.is-active { background: #eefaf1; border-color: #b7e4c7; color: #166534; }
+  .status-badge.is-completed { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+  .status-badge.is-scheduled { background: #fffbeb; border-color: #fde68a; color: #9a6700; }
+  .status-badge.is-cancelled { background: #fdf2f4; border-color: #efc4cb; color: var(--accent); }
+
+  /* Empty & Error States */
+  .empty-state { padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .empty-title { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 32px; font-weight: 600; color: var(--ink); }
+  .empty-desc { margin: 0; max-width: 420px; font-size: 14px; line-height: 22px; color: var(--muted); }
+  .dash-error {
+    display: none;
+    padding: 16px 20px;
+    border: 1px solid #efc4cb;
+    background: #fdf2f4;
+    color: #8b1e30;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .dash-error.show { display: flex; }
+
+  .skel-line {
+    display: inline-block;
+    height: 36px;
+    width: 64px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #f2f2f2 25%, #e8e8e8 50%, #f2f2f2 75%);
+    background-size: 200% 100%;
+    animation: skel-shimmer 1.2s ease-in-out infinite;
+  }
+  @keyframes skel-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  @media (max-width: 1199px) {
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dash-split { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .dash-side { position: static; height: auto; flex-wrap: wrap; }
+    .dash-side .logo { width: 140px; height: auto; }
+    .dash-side .nav { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
+    .dash-side-bottom { margin-top: 0; gap: 10px; }
+    .dash-user { padding-top: 12px; width: 100%; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+    .dash-user #btn-logout { width: auto; height: 36px; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-card { padding: 16px; }
+    .summary-value { font-size: 32px; line-height: 36px; }
+    .events-card-head { padding: 16px 20px; }
+    .dash-head-actions { width: 100%; }
+    .dash-head-actions .btn { width: 100%; }
+  }
+  @media (max-width: 479px) {
+    .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
 </head>
 <body data-page="dashboard">
-<div id="shell"></div>
-<script src="js/app.js"></script>
+<div class="shell" id="shell">
+  <aside class="side dash-side">
+    <a href="/dashboard" aria-label="BakBak.ai dashboard">
+      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/dashboard" aria-current="page">Dashboard</a>
+      <a href="/events">Events</a>
+      <a href="/billing">Billing</a>
+      <a href="/results">Results</a>
+    </nav>
+    <div class="dash-side-bottom">
+      <div class="bb-side-wallet" id="side-wallet-box" style="display:none">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#721C2A;margin-bottom:4px" id="side-account-status">Trial Active</div>
+        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Trial Credits</span><strong id="side-trial-credits">—</strong></div>
+        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong id="side-paid-balance">—</strong></div>
+      </div>
+      <div class="dash-user" id="dash-user">
+        <div class="dash-user-meta">
+          <div class="dash-user-name" id="user-name">Loading...</div>
+          <div class="dash-user-email" id="user-email"></div>
+        </div>
+        <button id="btn-logout" class="bb-btn" type="button">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content dash-content">
+      <div class="crumb">Workspace / Dashboard</div>
+
+      <header class="head">
+        <div>
+          <h1 class="title" id="dash-greeting">Dashboard</h1>
+          <div class="meta">Track guest RSVPs, call outcomes, wallet balance, and all your invitation events.</div>
+        </div>
+        <div class="dash-head-actions">
+          <a href="/billing" class="btn">View Billing</a>
+          <button type="button" class="btn btn-primary" id="btn-new-event">+ New event</button>
+        </div>
+      </header>
+
+      <div class="dash-error" id="dash-error" role="alert">
+        <span id="dash-error-text">Unable to load dashboard data.</span>
+        <button type="button" class="btn btn-small" id="btn-retry">Retry</button>
+      </div>
+
+      <section aria-label="RSVP summary">
+        <ul class="summary-grid" id="summary-grid">
+          <li class="summary-card">
+            <span class="summary-label">Total Events</span>
+            <span class="summary-value" id="stat-events"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card">
+            <span class="summary-label">Total Guests</span>
+            <span class="summary-value" id="stat-total"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card">
+            <span class="summary-label">Calls Made</span>
+            <span class="summary-value" id="stat-calls"><span class="skel-line" aria-hidden="true"></span></span>
+            <span class="summary-sub" id="stat-calls-sub"></span>
+          </li>
+          <li class="summary-card is-attending">
+            <span class="summary-label">Confirmed (Coming)</span>
+            <span class="summary-value" id="stat-attending"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-declined">
+            <span class="summary-label">Declined (Not Coming)</span>
+            <span class="summary-value" id="stat-declined"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+          <li class="summary-card is-pending">
+            <span class="summary-label">Pending Responses</span>
+            <span class="summary-value" id="stat-pending"><span class="skel-line" aria-hidden="true"></span></span>
+          </li>
+        </ul>
+      </section>
+
+      <div class="dash-split">
+        <section class="card" aria-labelledby="replies-heading">
+          <h2 class="sub" id="replies-heading">Replies so far</h2>
+          <div id="replies-body">
+            <p class="hint">Loading reply breakdown...</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="wallet-heading">
+          <h2 class="sub" id="wallet-heading">Wallet balance</h2>
+          <div id="wallet-body">
+            <p class="hint">Loading wallet...</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card events-card" aria-labelledby="events-heading">
+        <div class="events-card-head">
+          <h2 class="sub" id="events-heading">Events Overview</h2>
+          <span class="events-count" id="events-count">Loading events...</span>
+        </div>
+        <div id="events-container">
+          <div class="empty-state">
+            <p class="empty-desc">Loading your events from the server...</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="js/ui-helpers.js"></script>
+<script src="js/topup-modal.js"></script>
+<script src="js/trial-onboarding.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'bakbak.state.v1';
+  var VIEW_AS_KEY = 'bakbak.viewAs.v1';
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function formatRupees(paise) {
+    var val = Number(paise || 0);
+    if (!isFinite(val)) val = 0;
+    var abs = Math.abs(Math.round(val));
+    var rs = Math.floor(abs / 100);
+    var rem = String(abs % 100).padStart(2, '0');
+    return (val < 0 ? '-' : '') + '₹' + rs.toLocaleString('en-IN') + (rem === '00' ? '' : '.' + rem);
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '—' : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function readViewAs() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(VIEW_AS_KEY) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function api(path, opts) {
+    var options = Object.assign({ credentials: 'same-origin', headers: {} }, opts || {});
+    var viewAs = readViewAs();
+    if (viewAs && path !== '/auth/me' && path.indexOf('/admin') !== 0) {
+      options.headers['X-View-As-User'] = viewAs.id;
+    }
+    return fetch('/api/v1' + path, options).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (res.status === 401) {
+          window.location.href = '/signin?callbackUrl=' + encodeURIComponent('/dashboard');
+          throw new Error('Authentication required');
+        }
+        if (!res.ok || !json || json.ok === false) {
+          var msg = (json && json.error && json.error.message) || ('Request failed (HTTP ' + res.status + ')');
+          throw new Error(msg);
+        }
+        return json;
+      });
+    });
+  }
+
+  function showError(msg) {
+    var box = document.getElementById('dash-error');
+    var txt = document.getElementById('dash-error-text');
+    if (msg) {
+      txt.textContent = msg;
+      box.classList.add('show');
+    } else {
+      box.classList.remove('show');
+    }
+  }
+
+  function statusBadgeClass(status) {
+    var s = String(status || '').toUpperCase();
+    if (s === 'ACTIVE') return 'is-active';
+    if (s === 'COMPLETED') return 'is-completed';
+    if (s === 'SCHEDULED' || s === 'PAUSED') return 'is-scheduled';
+    if (s === 'CANCELLED' || s === 'FAILED') return 'is-cancelled';
+    return '';
+  }
+
+  function openEvent(eventObj) {
+    try {
+      var perEvent = {};
+      try {
+        var allEvents = JSON.parse(window.localStorage.getItem('bakbak.events.v1') || '{}');
+        if (allEvents && allEvents[eventObj.id]) perEvent = allEvents[eventObj.id];
+      } catch (e2) { /* ignore */ }
+      var nextState = Object.assign({}, perEvent, {
+        eventId: eventObj.id,
+        eventTitle: eventObj.title,
+        eventStartsAt: eventObj.startsAt
+      });
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch (e) { /* ignore */ }
+    window.location.href = '/event';
+  }
+
+  function startNewEvent() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (e) { /* ignore */ }
+    window.location.href = '/event?new=1';
+  }
+
+  function renderSummary(s) {
+    document.getElementById('stat-events').textContent = Number(s.totalEvents || 0);
+    document.getElementById('stat-total').textContent = Number(s.totalGuests || 0);
+    document.getElementById('stat-calls').textContent = Number(s.totalCalls || 0);
+    document.getElementById('stat-calls-sub').textContent =
+      Number(s.completedCalls || 0) + ' answered · ' + Number(s.failedCalls || 0) + ' failed';
+    document.getElementById('stat-attending').textContent = Number(s.confirmedRsvps || 0);
+    document.getElementById('stat-declined').textContent = Number(s.declinedRsvps || 0);
+    document.getElementById('stat-pending').textContent = Number(s.pendingRsvps || 0);
+
+    var yes = Number(s.confirmedRsvps || 0);
+    var no = Number(s.declinedRsvps || 0);
+    var wait = Number(s.pendingRsvps || 0);
+    var total = yes + no + wait;
+    var share = function (c) { return (total ? (c / total) * 100 : 0).toFixed(1) + '%'; };
+    var repliesEl = document.getElementById('replies-body');
+    repliesEl.innerHTML = total
+      ? '<div class="dash-bar" role="img" aria-label="' + yes + ' coming, ' + no + ' not coming, ' + wait + ' waiting">' +
+        '<i class="dash-yes" style="width:' + share(yes) + '"></i>' +
+        '<i class="dash-no" style="width:' + share(no) + '"></i>' +
+        '<i class="dash-wait" style="width:' + share(wait) + '"></i></div>' +
+        '<ul class="dash-legend"><li><i class="dash-yes"></i>Coming ' + yes + '</li>' +
+        '<li><i class="dash-no"></i>Not coming ' + no + '</li>' +
+        '<li><i class="dash-wait"></i>Waiting ' + wait + '</li></ul>'
+      : '<p class="hint">No replies yet. They show up here as your guests answer the call.</p>';
+  }
+
+  function renderWallet(w) {
+    var body = document.getElementById('wallet-body');
+    if (!w) {
+      body.innerHTML = '<p class="hint">Wallet data unavailable.</p>';
+      return;
+    }
+    var trial = w.trial || { totalCredits: 5, usedCredits: 0, remainingCredits: 5, trialStatus: 'ACTIVE', hasPaidAccess: w.topupVerified };
+    var sideBox = document.getElementById('side-wallet-box');
+    if (sideBox) {
+      sideBox.style.display = '';
+      var acctStatus = w.topupVerified
+        ? (Number(w.balancePaise || 0) < Number(w.callPricePaise || 600) ? 'Insufficient Balance' : 'Paid Wallet Active')
+        : (trial.remainingCredits > 0 ? 'Trial Active' : 'Trial Exhausted');
+      document.getElementById('side-account-status').textContent = acctStatus;
+      document.getElementById('side-trial-credits').textContent = Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits);
+      document.getElementById('side-paid-balance').textContent = formatRupees(w.balancePaise);
+    }
+    var mins = w.minutesRemaining == null ? '' : 'About ' + w.minutesRemaining + ' min of paid calls left. ';
+    var trialBadge = trial.trialStatus === 'EXHAUSTED'
+      ? '<span class="bb-pill bb-pill-danger">EXHAUSTED</span>'
+      : trial.trialStatus === 'CONVERTED'
+        ? '<span class="bb-pill bb-pill-success">PAID ACTIVE</span>'
+        : '<span class="bb-pill bb-pill-warning">TRIAL ACTIVE</span>';
+    var trialPct = trial.totalCredits > 0 ? Math.min(100, Math.round((Number(trial.remainingCredits) / Number(trial.totalCredits)) * 100)) : 0;
+    body.innerHTML =
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">' +
+      '<div style="padding:16px;border:1px solid #e6e6e6;border-radius:12px;background:#fafafa">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#4a4a4a"><span>Free Trial Credits</span>' + trialBadge + '</div>' +
+      '<div style="font-size:24px;font-weight:700;margin-top:8px;color:#111113;line-height:1.2">' + Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits) + ' <span style="font-size:13px;font-weight:500;color:#4a4a4a">Free Test Credits</span></div>' +
+      '<div class="progress mt-2" style="height:6px"><div class="progress-bar" role="progressbar" style="width:' + trialPct + '%;background:#721C2A" aria-valuenow="' + trialPct + '" aria-valuemin="0" aria-valuemax="100"></div></div>' +
+      '<div class="hint" style="margin-top:8px;font-size:12px">' + Number(trial.usedCredits) + ' used · For individual test calls only (not INR).</div>' +
+      '</div>' +
+      '<div style="padding:16px;border:1px solid #e6e6e6;border-radius:12px;background:#ffffff">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#4a4a4a"><span>Paid Wallet (INR)</span>' +
+      (w.topupVerified ? '<span class="bb-pill bb-pill-success">ACTIVATED</span>' : '<span class="bb-pill bb-pill-neutral">NOT ACTIVATED</span>') + '</div>' +
+      '<div style="font-size:26px;font-weight:700;margin-top:8px;color:#111113;line-height:1.2">' + esc(formatRupees(w.balancePaise)) + '</div>' +
+      '<div class="hint" style="margin-top:8px;font-size:12px">' +
+      (!w.topupVerified
+        ? 'Minimum ₹300 wallet top-up activates bulk campaigns &amp; production calling.'
+        : esc(mins) + esc(formatRupees(w.callPricePaise)) + '/min, GST incl.') +
+      '</div>' +
+      '</div></div>' +
+      '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      (!w.topupVerified ? '<button type="button" class="bb-btn bb-btn-primary" id="btn-open-topup">Activate Paid Wallet (Min ₹300)</button>' : '') +
+      '<a class="bb-btn" href="/billing">Billing &amp; Transactions</a>' +
+      '</div>';
+    var topupBtn = document.getElementById('btn-open-topup');
+    if (topupBtn && window.BakbakTopupModal) {
+      topupBtn.addEventListener('click', function () { window.BakbakTopupModal.openModal(); });
+    }
+  }
+
+  function renderEvents(events) {
+    var countEl = document.getElementById('events-count');
+    var container = document.getElementById('events-container');
+    countEl.textContent = events.length + (events.length === 1 ? ' event' : ' events');
+
+    if (!events.length) {
+      container.innerHTML =
+        '<div class="empty-state">' +
+        '<h3 class="empty-title">No events yet</h3>' +
+        '<p class="empty-desc">Create your first event to import guests, pick an AI voice, and launch invitation calls.</p>' +
+        '<button type="button" class="btn btn-primary" id="btn-empty-new">+ Create an event</button>' +
+        '</div>';
+      var emptyBtn = document.getElementById('btn-empty-new');
+      if (emptyBtn) emptyBtn.addEventListener('click', startNewEvent);
+      return;
+    }
+
+    var rows = events.map(function (ev) {
+      return '<tr data-id="' + esc(ev.id) + '">' +
+        '<td><button type="button" class="ev-name" data-open="' + esc(ev.id) + '">' + esc(ev.title) + '</button></td>' +
+        '<td class="ev-muted">' + esc(formatDateTime(ev.startsAt)) + '</td>' +
+        '<td class="ev-muted">' + esc(ev.venue || '—') + '</td>' +
+        '<td class="ev-muted">' + esc(ev.languageCode || 'hi-IN') + '</td>' +
+        '<td><span class="status-badge ' + statusBadgeClass(ev.status) + '">' + esc(ev.status || 'DRAFT') + '</span></td>' +
+        '<td><div class="ev-actions">' +
+        '<button type="button" class="btn btn-small" data-open="' + esc(ev.id) + '">Open</button>' +
+        '<button type="button" class="btn btn-small btn-danger-outline" data-del="' + esc(ev.id) + '">Delete</button>' +
+        '</div></td></tr>';
+    }).join('');
+
+    container.innerHTML =
+      '<div class="table-wrap"><table class="events-table">' +
+      '<thead><tr><th>Event</th><th>Starts</th><th>Venue</th><th>Language</th><th>Status</th><th>Actions</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>';
+
+    var byId = {};
+    events.forEach(function (ev) { byId[ev.id] = ev; });
+
+    container.querySelectorAll('[data-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var ev = byId[btn.getAttribute('data-open')];
+        if (ev) openEvent(ev);
+      });
+    });
+
+    container.querySelectorAll('[data-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-del');
+        var ev = byId[id];
+        if (!ev) return;
+        window.BakbakUI.confirm('Delete "' + ev.title + '"? This removes the event from your list.', {
+          title: 'Delete Event',
+          confirmLabel: 'Delete',
+          destructive: true,
+        }).then(function (ok) {
+          if (!ok) return;
+          api('/events/' + encodeURIComponent(id), { method: 'DELETE' })
+            .then(function () {
+              window.BakbakUI.toast('Event deleted.', 'success');
+              return loadDashboard();
+            })
+            .catch(function (err) { showError(err.message); });
+        });
+      });
+    });
+  }
+
+  function loadDashboard() {
+    showError('');
+    Promise.all([api('/auth/me'), api('/wallet')]).then(function (arr) {
+      var user = (arr[0] && arr[0].data) || {};
+      var walletData = (arr[1] && arr[1].data) || {};
+      var viewAs = readViewAs();
+      if ((user.isSuperAdmin || String(user.role || '').toUpperCase() === 'ADMIN') && !viewAs) {
+        window.location.replace('/super-admin/dashboard');
+        return;
+      }
+      var displayName = (viewAs && viewAs.name) || user.name || 'Host';
+      document.getElementById('user-name').textContent = user.name || 'Signed in';
+      document.getElementById('user-email').textContent = user.email || '';
+      document.getElementById('dash-greeting').textContent = 'Welcome back, ' + String(displayName).split(' ')[0];
+
+      return Promise.all([
+        api('/dashboard/summary'),
+        api('/events?limit=25')
+      ]).then(function (results) {
+        renderSummary(results[0].data || {});
+        renderEvents(results[1].data || []);
+        renderWallet(walletData);
+        if (!user.isSuperAdmin && !viewAs) {
+          if (window.BakbakTrialOnboarding && walletData && walletData.trial && walletData.trial.pendingPopup) {
+            window.BakbakTrialOnboarding.maybeShowFromWallet(walletData);
+          } else if (window.BakbakTopupModal && walletData && walletData.trial && walletData.trial.remainingCredits === 0) {
+            window.BakbakTopupModal.maybeShowWelcome(walletData);
+          }
+        }
+      });
+    }).catch(function (err) {
+      if (err && err.message !== 'Authentication required') {
+        showError(err.message || 'Unable to load dashboard.');
+      }
+    });
+  }
+
+  document.getElementById('btn-new-event').addEventListener('click', startNewEvent);
+  document.getElementById('btn-retry').addEventListener('click', loadDashboard);
+  document.getElementById('btn-logout').addEventListener('click', function () {
+    api('/auth/logout', { method: 'POST' }).finally(function () {
+      window.location.href = '/signin';
+    });
+  });
+
+  loadDashboard();
+})();
+</script>
 </body>
 </html>

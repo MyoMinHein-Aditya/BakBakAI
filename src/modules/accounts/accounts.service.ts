@@ -24,7 +24,20 @@ async function createSession(userId: string) {
   return { sessionToken, expires };
 }
 
+function isSuperAdminEmail(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  const allowlist = (process.env.SUPER_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  return allowlist.includes(normalized);
+}
+
 export async function registerAccount(input: RegisterInput) {
+  if (isSuperAdminEmail(input.email)) {
+    throw new UnauthorizedError("Invalid username or password.");
+  }
   const existing = await prisma.user.findFirst({
     where: {
       OR: [{ email: { equals: input.email, mode: "insensitive" } }, { phoneE164: input.phone }],
@@ -41,6 +54,8 @@ export async function registerAccount(input: RegisterInput) {
       data: { name: input.name, email: input.email, phoneE164: input.phone, passwordHash },
       select: { id: true, name: true },
     });
+    const { ensureUserOrganization } = await import("@/modules/organizations");
+    await ensureUserOrganization(user.id, input.name, input.email).catch(() => undefined);
     return { user, session: await createSession(user.id) };
   } catch (error) {
     // Two sign-ups racing for the same email or phone hit the unique index.
@@ -68,13 +83,20 @@ async function bootstrapSuperAdmin(identifier: string, password: string) {
     where: { email },
     update: {},
     create: { email, name: "Super Admin", passwordHash, role: "ADMIN" },
-    select: { id: true, name: true, passwordHash: true },
+    select: { id: true, name: true, role: true, passwordHash: true },
   });
 }
 
-export async function loginAccount(input: LoginInput) {
+export async function loginAccount(
+  input: LoginInput,
+  options: { portal?: "client" | "super_admin" } = {}
+) {
+  const portal = options.portal ?? "client";
   const phone = normalizePhone(input.identifier);
   const key = phone ?? input.identifier.toLowerCase();
+  if (portal === "client" && !phone && isSuperAdminEmail(key)) {
+    throw new UnauthorizedError("Invalid username or password.");
+  }
   const attempts = failedLogins.get(key);
   if (attempts && attempts.resetAt > Date.now() && attempts.count >= MAX_FAILED_LOGINS) {
     throw new RateLimitError("Too many attempts. Try again in 15 minutes.");
@@ -85,9 +107,9 @@ export async function loginAccount(input: LoginInput) {
       deletedAt: null,
       ...(phone ? { phoneE164: phone } : { email: { equals: key, mode: "insensitive" } }),
     },
-    select: { id: true, name: true, passwordHash: true },
+    select: { id: true, name: true, role: true, passwordHash: true },
   });
-  if (!user && !phone) {
+  if (portal === "super_admin" && !user && !phone) {
     user = await bootstrapSuperAdmin(input.identifier, input.password);
   }
 
@@ -96,15 +118,19 @@ export async function loginAccount(input: LoginInput) {
     ? await verifyPassword(input.password, user.passwordHash)
     : (await hashPassword(input.password), false);
 
-  if (!user || !isValid) {
+  const roleAllowed =
+    user &&
+    (portal === "super_admin" ? user.role === "ADMIN" : user.role !== "ADMIN");
+
+  if (!user || !isValid || !roleAllowed) {
     const isExpired = !attempts || attempts.resetAt <= Date.now();
     failedLogins.set(key, {
       count: isExpired ? 1 : attempts.count + 1,
       resetAt: isExpired ? Date.now() + LOCK_WINDOW_MS : attempts.resetAt,
     });
-    throw new UnauthorizedError("Email, phone or password is incorrect");
+    throw new UnauthorizedError("Invalid username or password.");
   }
 
   failedLogins.delete(key);
-  return { user: { id: user.id, name: user.name }, session: await createSession(user.id) };
+  return { user: { id: user.id, name: user.name, role: user.role }, session: await createSession(user.id) };
 }

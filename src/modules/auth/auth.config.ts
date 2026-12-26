@@ -29,13 +29,38 @@ declare module "next-auth" {
 export function buildAuthConfig(): NextAuthConfig {
   const env = getServerEnv();
   const isProduction = env.NODE_ENV === "production";
+  // Only enable __Secure- / Secure cookies when Auth.js is actually served over HTTPS.
+  // `next start` runs with NODE_ENV=production even on http://localhost:3000, which otherwise
+  // causes browsers on plain HTTP to drop the PKCE/state cookies (InvalidCheck: pkceCodeVerifier).
+  const useSecureCookies = env.AUTH_URL
+    ? env.AUTH_URL.startsWith("https://")
+    : isProduction;
   const sessionMaxAgeSeconds = 30 * 24 * 60 * 60;
   const sessionUpdateAgeSeconds = 24 * 60 * 60;
 
+  const baseAdapter = PrismaAdapter(prisma);
+  const adapter: NextAuthConfig["adapter"] = {
+    ...baseAdapter,
+    async getUserByEmail(email) {
+      return baseAdapter.getUserByEmail!(email.trim().toLowerCase());
+    },
+    async createUser(data) {
+      return baseAdapter.createUser!({
+        ...data,
+        email: data.email ? data.email.trim().toLowerCase() : data.email,
+      });
+    },
+  };
+
   return {
-    adapter: PrismaAdapter(prisma),
+    adapter,
     secret: env.AUTH_SECRET,
-    useSecureCookies: isProduction,
+    trustHost: true,
+    useSecureCookies,
+    pages: {
+      signIn: "/signin",
+      error: "/signin",
+    },
     session: {
       strategy: "database",
       maxAge: sessionMaxAgeSeconds,
@@ -43,14 +68,14 @@ export function buildAuthConfig(): NextAuthConfig {
     },
     cookies: {
       sessionToken: {
-        name: isProduction
+        name: useSecureCookies
           ? "__Secure-authjs.session-token"
           : "authjs.session-token",
         options: {
           httpOnly: true,
           sameSite: "lax",
           path: "/",
-          secure: isProduction,
+          secure: useSecureCookies,
           maxAge: sessionMaxAgeSeconds,
         },
       },
@@ -59,9 +84,46 @@ export function buildAuthConfig(): NextAuthConfig {
       Google({
         clientId: env.AUTH_GOOGLE_ID ?? "",
         clientSecret: env.AUTH_GOOGLE_SECRET ?? "",
+        // Safe because Google verifies email ownership and signIn() checks email_verified + exact match.
+        allowDangerousEmailAccountLinking: true,
       }),
     ],
+    events: {
+      async createUser({ user }) {
+        if (user.id) {
+          const { ensureUserOrganization } = await import("@/modules/organizations");
+          await ensureUserOrganization(user.id, user.name, user.email).catch(() => undefined);
+        }
+      },
+    },
     callbacks: {
+      signIn({ user, account, profile }) {
+        if (account?.provider === "google") {
+          const emailVerified = (profile as { email_verified?: boolean } | undefined)?.email_verified;
+          if (emailVerified === false) {
+            return false;
+          }
+          if (user?.email && profile?.email) {
+            const userEmail = user.email.trim().toLowerCase();
+            const profileEmail = profile.email.trim().toLowerCase();
+            if (userEmail !== profileEmail) {
+              return false;
+            }
+          }
+          const candidateEmail = (profile?.email ?? user?.email ?? "").trim().toLowerCase();
+          const superAdminEmails = (process.env.SUPER_ADMIN_EMAILS ?? "")
+            .split(",")
+            .map((e) => e.trim().toLowerCase())
+            .filter(Boolean);
+          if (
+            (candidateEmail && superAdminEmails.includes(candidateEmail)) ||
+            (user as { role?: string } | undefined)?.role === "ADMIN"
+          ) {
+            return "/signin?error=InvalidCredentials";
+          }
+        }
+        return true;
+      },
       session({ session, user }) {
         if (!user || user.deletedAt != null) {
           return {

@@ -1,5 +1,6 @@
-import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/lib/errors";
+import { ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@/lib/errors";
 import type { AuthActor } from "@/modules/auth";
+import { validateTtsCompatibility } from "@/modules/voice/tts-compatibility";
 import type {
   CreateVoiceProfileInput,
   ListVoiceProfilesQuery,
@@ -74,15 +75,30 @@ export function createVoiceService(repository: VoiceProfileRepository): VoicePro
       input: CreateVoiceProfileInput
     ): Promise<VoiceProfileRecord> {
       const userId = assertActorUserId(actor);
-      const speakerId =
-        input.speakerId ?? input.providerVoiceId ?? `custom_${crypto.randomUUID().slice(0, 8)}`;
+      const provider = (input.provider ?? "sarvam").trim().toLowerCase();
+      const speakerId = (input.speakerId ?? input.providerVoiceId ?? "").trim();
+      const languageCode = input.languageCode ?? "hi-IN";
+      if (!speakerId) {
+        throw new ValidationError("Exact provider speakerId is required.");
+      }
+      if (provider === "sarvam") {
+        const compat = validateTtsCompatibility({
+          provider,
+          modelId: "bulbul:v4-flash",
+          voiceId: speakerId,
+          languageCode,
+        });
+        if (!compat.compatible) {
+          throw new ValidationError(compat.reason);
+        }
+      }
       const sampleAudioKey = input.sampleAudioKey ?? input.sampleAudioUrl ?? null;
 
       return repository.create(userId, {
         name: input.name,
-        provider: input.provider ?? "sarvam",
+        provider,
         speakerId,
-        languageCode: input.languageCode ?? "hi-IN",
+        languageCode,
         gender: input.gender ?? null,
         sampleAudioKey,
       });
@@ -100,15 +116,30 @@ export function createVoiceService(repository: VoiceProfileRepository): VoicePro
       }
       assertCustomVoiceMutable(actor, existing);
 
-      const resolvedSpeakerId = input.speakerId ?? input.providerVoiceId;
+      const resolvedProvider = (input.provider ?? existing.provider).trim().toLowerCase();
+      const resolvedSpeakerId = (input.speakerId ?? input.providerVoiceId ?? existing.speakerId).trim();
+      const resolvedLanguageCode = input.languageCode ?? existing.languageCode;
+      if (resolvedProvider === "sarvam") {
+        const compat = validateTtsCompatibility({
+          provider: resolvedProvider,
+          modelId: "bulbul:v4-flash",
+          voiceId: resolvedSpeakerId,
+          languageCode: resolvedLanguageCode,
+        });
+        if (!compat.compatible) {
+          throw new ValidationError(compat.reason);
+        }
+      }
       const resolvedSampleAudioKey =
         input.sampleAudioKey !== undefined ? input.sampleAudioKey : input.sampleAudioUrl;
 
       return repository.updateById(voiceId, {
         ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.provider !== undefined ? { provider: input.provider } : {}),
-        ...(resolvedSpeakerId !== undefined ? { speakerId: resolvedSpeakerId } : {}),
-        ...(input.languageCode !== undefined ? { languageCode: input.languageCode } : {}),
+        ...(input.provider !== undefined ? { provider: resolvedProvider } : {}),
+        ...(input.speakerId !== undefined || input.providerVoiceId !== undefined
+          ? { speakerId: resolvedSpeakerId }
+          : {}),
+        ...(input.languageCode !== undefined ? { languageCode: resolvedLanguageCode } : {}),
         ...(input.gender !== undefined ? { gender: input.gender } : {}),
         ...(resolvedSampleAudioKey !== undefined
           ? { sampleAudioKey: resolvedSampleAudioKey }

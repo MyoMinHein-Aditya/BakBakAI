@@ -82,6 +82,9 @@ export function createTelephonyAdapter(env: VoiceEnv): TelephonyAdapter {
           ["EXOTEL_CALLER_ID", env.EXOTEL_CALLER_ID],
           ["EXOTEL_APP_ID", env.EXOTEL_APP_ID],
           ["SARVAM_API_KEY", env.SARVAM_API_KEY],
+          ...(process.env.NODE_ENV === "production"
+            ? ([["EXOTEL_WEBHOOK_SECRET", env.EXOTEL_WEBHOOK_SECRET]] as const)
+            : []),
         ] as const
       )
         .filter(([, value]) => !value)

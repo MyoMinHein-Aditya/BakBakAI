@@ -11,6 +11,7 @@ export interface CreateRedisConnectionOptions {
   url?: string;
   lazyConnect?: boolean;
   connectionName?: string;
+  enableOfflineQueue?: boolean;
 }
 
 const trackedConnections = new Set<Redis>();
@@ -40,6 +41,9 @@ export function buildRedisOptions(options?: CreateRedisConnectionOptions): Redis
     enableReadyCheck: false,
     lazyConnect: options?.lazyConnect ?? true,
     connectionName: options?.connectionName,
+    ...(options?.enableOfflineQueue !== undefined
+      ? { enableOfflineQueue: options.enableOfflineQueue }
+      : {}),
     retryStrategy(times: number): number {
       return Math.min(times * 200, 5000);
     },
@@ -128,6 +132,10 @@ export async function pingRedis(client?: Redis, timeoutMs = 2000): Promise<Redis
 
     return { ok: true, latencyMs };
   } catch (err) {
+    if (!client && sharedConnection === target && target.status !== "ready") {
+      target.disconnect(false);
+      sharedConnection = null;
+    }
     return {
       ok: false,
       latencyMs: Date.now() - start,

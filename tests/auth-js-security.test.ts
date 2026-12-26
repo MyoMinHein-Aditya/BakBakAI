@@ -708,5 +708,62 @@ describe("Auth.js v5 Security & QA Suite", () => {
         maxAge: 30 * 24 * 60 * 60,
       });
     });
+
+    it("disables secure cookie prefixes when AUTH_URL is plain http://localhost even in production NODE_ENV", async () => {
+      const { buildAuthConfig } = await import("@/modules/auth/auth.config");
+      const envModule = await import("@/config/env");
+
+      vi.spyOn(envModule, "getServerEnv").mockReturnValue(
+        parseEnv({
+          ...BASE_ENV,
+          NODE_ENV: "production",
+          AUTH_URL: "http://localhost:3000",
+        })
+      );
+      const localProdConfig = buildAuthConfig();
+      expect(localProdConfig.useSecureCookies).toBe(false);
+      expect(localProdConfig.cookies?.sessionToken?.name).toBe("authjs.session-token");
+      expect(localProdConfig.cookies?.sessionToken?.options).toMatchObject({
+        secure: false,
+      });
+      expect(localProdConfig.pages).toEqual({
+        signIn: "/signin",
+        error: "/signin",
+      });
+    });
+
+    it("enforces same-email check when linking Google OAuth to an authenticated session", async () => {
+      const { buildAuthConfig } = await import("@/modules/auth/auth.config");
+      const envModule = await import("@/config/env");
+
+      vi.spyOn(envModule, "getServerEnv").mockReturnValue(parseEnv({ ...BASE_ENV }));
+      const config = buildAuthConfig();
+      const signIn = config.callbacks?.signIn;
+      expect(signIn).toBeDefined();
+
+      expect(
+        signIn!({
+          user: { id: "u1", email: "bakbakai2026@gmail.com" },
+          account: { provider: "google", type: "oidc", providerAccountId: "g1" },
+          profile: { email: "BakBakAI2026@gmail.com" },
+        })
+      ).toBe(true);
+
+      expect(
+        signIn!({
+          user: { id: "u1", email: "bakbakai2026@gmail.com" },
+          account: { provider: "google", type: "oidc", providerAccountId: "g2" },
+          profile: { email: "other@gmail.com" },
+        })
+      ).toBe(false);
+
+      expect(
+        signIn!({
+          user: { id: "admin-1", email: "bakbakai2026@gmail.com", role: "ADMIN" },
+          account: { provider: "google", type: "oidc", providerAccountId: "g3" },
+          profile: { email: "bakbakai2026@gmail.com" },
+        })
+      ).toBe("/signin?error=InvalidCredentials");
+    });
   });
 });

@@ -6,6 +6,7 @@ import {
   ValidationError,
 } from "@/lib/errors";
 import type { AuthActor } from "@/modules/auth";
+import { assertCanCreateOrLaunchCampaign } from "@/modules/wallet/trial";
 import type {
   CampaignRecord,
   CampaignRepository,
@@ -104,6 +105,7 @@ export function createCampaignService(repository: CampaignRepository): CampaignS
       if (eligibleGuests <= 0) {
         throw new ValidationError("Event must have at least one eligible guest");
       }
+      await assertCanCreateOrLaunchCampaign(actor, { eligibleGuestCount: eligibleGuests });
 
       const scheduledAt = input.scheduledAt ?? input.scheduledStartAt ?? null;
       const maxAttempts = input.maxAttempts ?? input.maxRetries ?? 3;

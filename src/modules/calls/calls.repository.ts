@@ -79,6 +79,7 @@ export interface CallsRepository extends DemoCallPersistence {
     status: string;
     startedAt: Date | null;
   }>;
+  completeCampaignIfDone?(campaignId: string): Promise<boolean>;
   listCallJobs(
     userId: string,
     query: ListCallsQuery
@@ -273,6 +274,23 @@ export function createPrismaCallsRepository(): CallsRepository {
           startedAt: true,
         },
       });
+    },
+
+    async completeCampaignIfDone(campaignId) {
+      const openCount = await prisma.callJob.count({
+        where: {
+          campaignId,
+          status: { in: ["QUEUED", "INITIATED", "RINGING", "ANSWERED"] },
+        },
+      });
+      if (openCount > 0) {
+        return false;
+      }
+      await prisma.campaign.updateMany({
+        where: { id: campaignId, status: "ACTIVE" },
+        data: { status: "COMPLETED", completedAt: new Date() },
+      });
+      return true;
     },
 
     async createAttempt(data) {

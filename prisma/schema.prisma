@@ -84,6 +84,17 @@ enum UserRole {
   ADMIN
 }
 
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum OrganizationMemberRole {
+  ORGANIZATION_ADMIN
+  ORGANIZATION_USER
+}
+
 // ============================================================================
 // Identity & Voice
 // ============================================================================
@@ -121,9 +132,74 @@ model User {
   exportJobs    ExportJob[]
   auditLogs     AuditLog[]
   walletTransactions WalletTransaction[]
+  ownedOrganizations Organization[]      @relation("OrganizationOwner")
+  organizationMemberships OrganizationMember[]
 
   @@index([deletedAt])
   @@map("users")
+}
+
+model Organization {
+  id              String             @id @default(uuid())
+  name            String
+  slug            String?            @unique
+  status          OrganizationStatus @default(ACTIVE)
+  billingStatus   String             @default("TRIAL") @map("billing_status")
+  serviceEnabled  Boolean            @default(true) @map("service_enabled")
+  testModeEnabled Boolean            @default(true) @map("test_mode_enabled")
+  testCallLimit   Int                @default(2) @map("test_call_limit")
+  isDemo            Boolean            @default(false) @map("is_demo")
+  trialStatus       String             @default("ACTIVE") @map("trial_status")
+  trialTotalCredits Int                @default(5) @map("trial_total_credits")
+  trialUsedCredits  Int                @default(0) @map("trial_used_credits")
+  trialAllocatedAt  DateTime?          @map("trial_allocated_at")
+  ownerId           String             @map("owner_id")
+  lastActiveAt      DateTime?          @map("last_active_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  deletedAt         DateTime?          @map("deleted_at")
+
+  owner        User                     @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members      OrganizationMember[]
+  events       Event[]
+  trialLedger  TrialCreditTransaction[]
+
+  @@index([status, deletedAt])
+  @@index([ownerId])
+  @@index([lastActiveAt])
+  @@map("organizations")
+}
+
+model TrialCreditTransaction {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  callAttemptId  String?      @unique @map("call_attempt_id")
+  creditDelta    Int          @map("credit_delta")
+  balanceAfter   Int          @map("balance_after")
+  reason         String
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("trial_credit_transactions")
+}
+
+model OrganizationMember {
+  id             String                 @id @default(uuid())
+  organizationId String                 @map("organization_id")
+  userId         String                 @map("user_id")
+  role           OrganizationMemberRole @default(ORGANIZATION_ADMIN)
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, role])
+  @@map("organization_members")
 }
 
 enum WalletTransactionType {
@@ -248,12 +324,18 @@ model VoiceConsent {
 model Event {
   id                    String      @id @default(cuid())
   userId                String      @map("user_id")
+  organizationId        String?     @map("organization_id")
   title                 String
   eventType             String?     @map("event_type")
   description           String?
+  organizerName         String?     @map("organizer_name")
   /// [UNVERIFIED - Awaiting PRD v1.0]
   venue                 String?
   venueAddress          String?     @map("venue_address")
+  dressCode             String?     @map("dress_code")
+  eventTheme            String?     @map("event_theme")
+  additionalEventDetails String?    @map("additional_event_details")
+  agentGender           String?     @map("agent_gender")
   startsAt              DateTime    @map("starts_at")
   endsAt                DateTime?   @map("ends_at")
   timezone              String      @default("Asia/Kolkata")
@@ -266,6 +348,7 @@ model Event {
   deletedAt             DateTime?   @map("deleted_at")
 
   user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  organization        Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   defaultVoiceProfile VoiceProfile? @relation(fields: [defaultVoiceProfileId], references: [id], onDelete: SetNull)
   guests              Guest[]
   campaigns           Campaign[]
@@ -275,6 +358,7 @@ model Event {
 
   @@index([userId, status, startsAt])
   @@index([userId, deletedAt])
+  @@index([organizationId, deletedAt])
   @@map("events")
 }
 
@@ -366,6 +450,7 @@ model CallJob {
   @@unique([campaignId, guestId])
   @@index([status, nextAttemptAt])
   @@index([userId, campaignId, status])
+  @@index([eventId, status])
   @@map("call_jobs")
 }
 
@@ -405,6 +490,7 @@ model CallAttempt {
   @@index([userId, status])
   @@index([status, startedAt])
   @@index([deadlineAt])
+  @@index([provider, endedAt, deadlineAt])
   @@map("call_attempts")
 }
 
@@ -458,6 +544,7 @@ model Rsvp {
   @@unique([eventId, guestId])
   @@index([userId, needsManualReview, status])
   @@index([eventId, status])
+  @@index([latestCallAttemptId])
   @@map("rsvps")
 }
 
@@ -550,4 +637,97 @@ model DeadLetterJob {
   @@index([queueName, failedAt])
   @@index([resolvedAt, failedAt])
   @@map("dead_letter_jobs")
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}
+
+model ProviderRateCard {
+  id            String   @id @default(cuid())
+  provider      String
+  service       String
+  unit          String
+  ratePaise     Float    @map("rate_paise")
+  gstPercent    Float    @default(18) @map("gst_percent")
+  source        String
+  effectiveFrom DateTime @map("effective_from")
+  version       Int      @default(1)
+  isVerified    Boolean  @default(false) @map("is_verified")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([provider, service, isActive])
+  @@map("provider_rate_cards")
+}
+
+model CallCostRecord {
+  id                          String   @id @default(cuid())
+  callAttemptId               String   @unique @map("call_attempt_id")
+  organizationId              String?  @map("organization_id")
+  eventId                     String?  @map("event_id")
+  isDemo                      Boolean  @default(false) @map("is_demo")
+  durationSeconds             Int      @default(0) @map("duration_seconds")
+  exotelUnits                 Float    @default(0) @map("exotel_units")
+  exotelCostPaise             Int?     @map("exotel_cost_paise")
+  sttUnits                    Float    @default(0) @map("stt_units")
+  sttCostPaise                Int?     @map("stt_cost_paise")
+  llmTokens                   Int      @default(0) @map("llm_tokens")
+  llmCostPaise                Int?     @map("llm_cost_paise")
+  ttsChars                    Int      @default(0) @map("tts_chars")
+  ttsCostPaise                Int?     @map("tts_cost_paise")
+  taxPaise                    Int      @default(0) @map("tax_paise")
+  estimatedProviderCostPaise  Int?     @map("estimated_provider_cost_paise")
+  reconciledProviderCostPaise Int?     @map("reconciled_provider_cost_paise")
+  customerChargePaise         Int      @default(0) @map("customer_charge_paise")
+  grossMarginPaise            Int?     @map("gross_margin_paise")
+  reconciliationStatus        String   @default("ESTIMATED") @map("reconciliation_status")
+  rateNote                    String?  @map("rate_note")
+  createdAt                   DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId, isDemo, createdAt])
+  @@index([reconciliationStatus])
+  @@map("call_cost_records")
+}
+
+model OrganizationInvoice {
+  id                 String    @id @default(cuid())
+  organizationId     String    @map("organization_id")
+  invoiceNumber      String    @unique @map("invoice_number")
+  isDemo             Boolean   @default(false) @map("is_demo")
+  periodStart        DateTime  @map("period_start")
+  periodEnd          DateTime  @map("period_end")
+  usagePaise         Int       @default(0) @map("usage_paise")
+  gstPaise           Int       @default(0) @map("gst_paise")
+  totalPayablePaise  Int       @default(0) @map("total_payable_paise")
+  amountPaidPaise    Int       @default(0) @map("amount_paid_paise")
+  status             String    @default("ISSUED")
+  verifiedPaymentRef String?   @map("verified_payment_ref")
+  issuedAt           DateTime  @default(now()) @map("issued_at")
+  paidAt             DateTime? @map("paid_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@index([organizationId, isDemo, status])
+  @@map("organization_invoices")
+}
+
+model AdminNotification {
+  id         String   @id @default(cuid())
+  category   String
+  severity   String   @default("INFO")
+  title      String
+  message    String
+  isRead     Boolean  @default(false) @map("is_read")
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([isRead, createdAt])
+  @@map("admin_notifications")
 }

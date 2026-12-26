@@ -262,7 +262,7 @@ describe("VoiceProfile & Campaign Domain Services", () => {
     const created = await voiceService.createVoice(ACTOR_A, {
       name: "Kailash Custom",
       languageCode: "hi-IN",
-      speakerId: "kailash_1",
+      speakerId: "shubh_enhi_ads",
       sampleAudioKey: "voices/kailash.wav",
     });
     expect(created.userId).toBe(ACTOR_A.userId);
@@ -554,7 +554,7 @@ describe("API Routes: /api/v1/voices & /api/v1/campaigns", () => {
         body: JSON.stringify({
           name: "Host Voice",
           languageCode: "hi-IN",
-          speakerId: "spk_123",
+          speakerId: "shubh_enhi_ads",
           apiKey: "should-never-be-stored",
         }),
       }),

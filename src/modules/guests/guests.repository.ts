@@ -152,8 +152,44 @@ export class PrismaGuestRepository implements GuestRepository {
       return 0;
     }
     const db = await this.getDb();
+    const phones = rows.map((r) => r.phoneE164);
+    const softDeleted = await db.guest.findMany({
+      where: {
+        eventId,
+        deletedAt: { not: null },
+        phoneE164: { in: phones },
+      },
+      select: { id: true, phoneE164: true },
+    });
+    const softDeletedByPhone = new Map(softDeleted.map((g) => [g.phoneE164, g.id]));
+
+    let restoredCount = 0;
+    const toCreate: CreateGuestInput[] = [];
+    for (const row of rows) {
+      const deletedId = softDeletedByPhone.get(row.phoneE164);
+      if (deletedId) {
+        await db.guest.update({
+          where: { id: deletedId },
+          data: {
+            deletedAt: null,
+            name: row.name ?? null,
+            preferredLanguage: row.preferredLanguage ?? null,
+            isEligible: row.isEligible ?? true,
+            ...(row.metadata !== undefined ? { metadata: toPrismaJson(row.metadata) } : {}),
+          },
+        });
+        restoredCount += 1;
+      } else {
+        toCreate.push(row);
+      }
+    }
+
+    if (toCreate.length === 0) {
+      return restoredCount;
+    }
+
     const result = await db.guest.createMany({
-      data: rows.map((row) => ({
+      data: toCreate.map((row) => ({
         userId,
         eventId,
         name: row.name ?? null,
@@ -164,7 +200,7 @@ export class PrismaGuestRepository implements GuestRepository {
       })),
       skipDuplicates: true,
     });
-    return result.count;
+    return restoredCount + result.count;
   }
 
   public async listByUser(userId: string, filter: ListGuestsFilter): Promise<PaginatedGuests> {

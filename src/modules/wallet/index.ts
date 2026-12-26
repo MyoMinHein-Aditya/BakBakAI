@@ -2,6 +2,7 @@ import { getServerEnv } from "@/config/env";
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, type AuthActor } from "@/modules/auth";
+import { listStandardPackageQuotes, PRICING_ASSUMPTIONS } from "@/modules/wallet/pricing";
 
 /**
  * Pay-as-you-go billing. Every amount is whole paise (100 paise = 1 rupee), GST included.
@@ -12,6 +13,15 @@ export const MAX_TOPUP_PAISE = 10_000_000; // Rs 1,00,000 per manual entry
 
 export function getCallPricePaise(): number {
   return getServerEnv().CALL_PRICE_PAISE;
+}
+
+/**
+ * Maximum billable minutes a single live call can consume (accounting for Exotel's
+ * MAX_CALL_SECONDS + 30s teardown buffer) so pre-authorization never under-authorizes.
+ */
+export function getMaxBillableMinutesPerCall(): number {
+  const maxCallSeconds = getServerEnv().MAX_CALL_SECONDS ?? 60;
+  return billableMinutes(maxCallSeconds + 30);
 }
 
 export function formatRupees(paise: number): string {
@@ -29,8 +39,8 @@ export function insufficientBalanceError(balancePaise: number, neededPaise: numb
 
 /** What the call and webhook services need from billing. Injectable so tests need no database. */
 export interface CallBilling {
-  /** Throws INSUFFICIENT_BALANCE when the wallet cannot pay for at least one minute per call. */
-  assertCanAfford(userId: string, callCount: number): Promise<void>;
+  /** Throws INSUFFICIENT_BALANCE when the wallet cannot pay for max possible call duration. */
+  assertCanAfford(userId: string, callCount: number, maxMinutesPerCall?: number): Promise<void>;
   /**
    * Bills a finished call: price per started minute, once per call. Takes at most what is in
    * the wallet, so the balance never goes below zero.
@@ -44,8 +54,8 @@ export function billableMinutes(durationSeconds: number): number {
 }
 
 export const walletCallBilling: CallBilling = {
-  async assertCanAfford(userId, callCount) {
-    const needed = getCallPricePaise() * callCount;
+  async assertCanAfford(userId, callCount, maxMinutesPerCall = getMaxBillableMinutesPerCall()) {
+    const needed = getCallPricePaise() * callCount * Math.max(1, maxMinutesPerCall);
     if (needed === 0) return;
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { balancePaise: true } });
     const balance = user?.balancePaise ?? 0;
@@ -231,7 +241,8 @@ export async function adjustWallet(input: {
   userId: string;
   amountPaise: number;
   note?: string | null;
-}): Promise<{ balancePaise: number }> {
+  idempotencyKey?: string | null;
+}): Promise<{ balancePaise: number; duplicate?: boolean }> {
   const { adminId, userId, amountPaise } = input;
   if (!Number.isInteger(amountPaise) || amountPaise === 0) {
     throw new ValidationError("Amount must be a whole number of paise and not zero");
@@ -240,9 +251,21 @@ export async function adjustWallet(input: {
     throw new ValidationError(`Amount cannot be more than ${formatRupees(MAX_TOPUP_PAISE)} at once`);
   }
 
+  const refTag = input.idempotencyKey?.trim() ? `[ref:${input.idempotencyKey.trim()}]` : null;
+
   return prisma.$transaction(async (tx) => {
-    const user = await tx.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true } });
+    const user = await tx.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true, balancePaise: true } });
     if (!user) throw new NotFoundError("User not found");
+
+    if (refTag) {
+      const existing = await tx.walletTransaction.findFirst({
+        where: { userId, note: { contains: refTag } },
+        select: { id: true },
+      });
+      if (existing) {
+        return { balancePaise: user.balancePaise, duplicate: true };
+      }
+    }
 
     const updated = await tx.user.updateMany({
       where: amountPaise < 0 ? { id: userId, balancePaise: { gte: -amountPaise } } : { id: userId },
@@ -255,13 +278,15 @@ export async function adjustWallet(input: {
       );
     }
     const after = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { balancePaise: true } });
+    const baseNote = input.note?.trim() || "";
+    const fullNote = refTag ? (baseNote ? `${baseNote} ${refTag}` : refTag) : baseNote || null;
     await tx.walletTransaction.create({
       data: {
         userId,
         type: amountPaise > 0 ? "TOPUP" : "ADJUSTMENT",
         amountPaise,
         balanceAfterPaise: after.balancePaise,
-        note: input.note?.trim() || null,
+        note: fullNote,
         createdById: adminId,
       },
     });
@@ -269,23 +294,137 @@ export async function adjustWallet(input: {
   });
 }
 
-/** The signed-in user's own balance and recent ledger entries. */
+/** The signed-in user's own balance, package quotes, and recent ledger entries. */
 export async function getMyWallet(userId: string) {
-  const [user, transactions] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { balancePaise: true } }),
+  const { getOrganizationTrialStatus } = await import("@/modules/wallet/trial");
+  const [user, transactions, topupAgg, trial, recentAttempts] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, balancePaise: true } }),
     prisma.walletTransaction.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
       take: 50,
-      select: { id: true, type: true, amountPaise: true, balanceAfterPaise: true, note: true, createdAt: true },
+      select: { id: true, type: true, amountPaise: true, balanceAfterPaise: true, callAttemptId: true, note: true, createdAt: true },
     }),
+    prisma.walletTransaction.aggregate({
+      where: { userId, type: "TOPUP", amountPaise: { gt: 0 } },
+      _sum: { amountPaise: true },
+    }),
+    getOrganizationTrialStatus(userId),
+    typeof prisma.callAttempt?.findMany === "function"
+      ? prisma.callAttempt.findMany({
+          where: { userId },
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          select: {
+            id: true,
+            status: true,
+            durationSeconds: true,
+            createdAt: true,
+            callJob: {
+              select: {
+                event: { select: { title: true } },
+                guest: { select: { name: true, phoneE164: true } },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
   ]);
   const price = getCallPricePaise();
+  const maxMinutesPerCall = getMaxBillableMinutesPerCall();
   const balance = user?.balancePaise ?? 0;
+  const emailNormalized = (user?.email ?? "").trim().toLowerCase();
+  const internalList = (process.env.INTERNAL_TEAM_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const isInternalTeam = Boolean(emailNormalized && internalList.includes(emailNormalized));
+  const totalToppedUp = topupAgg._sum.amountPaise ?? 0;
+  const topupVerified = isInternalTeam || totalToppedUp >= 30_000 || balance >= 30_000;
+  const trialLedgerRaw =
+    trial.organizationId && typeof prisma.trialCreditTransaction?.findMany === "function"
+      ? await prisma.trialCreditTransaction
+          .findMany({
+            where: { organizationId: trial.organizationId },
+            orderBy: { createdAt: "desc" },
+            take: 50,
+            select: {
+              id: true,
+              organizationId: true,
+              callAttemptId: true,
+              creditDelta: true,
+              balanceAfter: true,
+              reason: true,
+              createdAt: true,
+            },
+          })
+          .catch(() => [])
+      : [];
+  const trialAttemptIds = new Set(
+    trialLedgerRaw.map((t) => t.callAttemptId).filter((id): id is string => Boolean(id))
+  );
+  const attemptById = new Map(recentAttempts.map((a) => [a.id, a]));
+  const trialLedger = trialLedgerRaw.map((tx) => {
+    const linkedAttempt = tx.callAttemptId ? attemptById.get(tx.callAttemptId) : undefined;
+    return {
+      id: tx.id,
+      organizationId: tx.organizationId,
+      callAttemptId: tx.callAttemptId,
+      eventName: linkedAttempt?.callJob?.event?.title ?? null,
+      guestName:
+        linkedAttempt?.callJob?.guest?.name ??
+        linkedAttempt?.callJob?.guest?.phoneE164 ??
+        null,
+      transactionType: tx.reason,
+      creditAmount: Math.abs(tx.creditDelta),
+      creditDelta: tx.creditDelta,
+      creditBalanceBefore: tx.balanceAfter - tx.creditDelta,
+      creditBalanceAfter: tx.balanceAfter,
+      status: "VERIFIED",
+      billingCoverage: "Covered by Trial Credit",
+      idempotencyReference: tx.callAttemptId ?? tx.id,
+      createdAt: tx.createdAt,
+    };
+  });
+
+  const chargeByAttemptId = new Map(
+    transactions
+      .filter((t) => t.callAttemptId && t.type === "CALL_CHARGE")
+      .map((t) => [t.callAttemptId as string, Math.abs(t.amountPaise)])
+  );
+  const billingBreakdown = recentAttempts.map((a) => {
+    const durationSec = a.durationSeconds ?? 0;
+    const billedMins = billableMinutes(durationSec);
+    const isTrialCovered = trialAttemptIds.has(a.id);
+    const deducted = isTrialCovered ? 0 : (chargeByAttemptId.get(a.id) ?? 0);
+    return {
+      callId: a.id,
+      eventName: a.callJob?.event?.title ?? "—",
+      guestName: a.callJob?.guest?.name ?? a.callJob?.guest?.phoneE164 ?? "Guest",
+      calledAt: a.createdAt,
+      durationSeconds: durationSec,
+      billableMinutes: billedMins,
+      appliedRatePaise: isTrialCovered ? 0 : price,
+      amountDeductedPaise: deducted,
+      isTrialCovered,
+      billingCoverage: isTrialCovered ? "Covered by Trial Credit" : "Paid Wallet",
+      status: a.status,
+    };
+  });
   return {
     balancePaise: balance,
     callPricePaise: price,
+    maxMinutesPerCall,
+    minBalancePerCallPaise: price * maxMinutesPerCall,
     minutesRemaining: price === 0 ? null : Math.floor(balance / price),
+    isInternalTeam,
+    topupVerified,
+    minTopupPaise: isInternalTeam ? 0 : 30_000,
+    trial,
+    trialLedger,
+    packages: listStandardPackageQuotes(),
+    pricingAssumptions: PRICING_ASSUMPTIONS,
     transactions,
+    billingBreakdown,
   };
 }

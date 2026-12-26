@@ -1,5 +1,6 @@
 import { Queue, type ConnectionOptions, type JobsOptions } from "bullmq";
 import type Redis from "ioredis";
+import { logger } from "@/lib/logger";
 import { createRedisConnection, pingRedis } from "@/lib/redis";
 
 export const PHASE1_QUEUE_NAMES = [
@@ -133,6 +134,7 @@ function getQueueConnection(): Redis {
   queueRedisConnection = createRedisConnection({
     lazyConnect: true,
     connectionName: "bakbak-bullmq-queues",
+    enableOfflineQueue: false,
   });
   return queueRedisConnection;
 }
@@ -150,6 +152,13 @@ export function getQueue(name: QueueName): Queue {
     connection: getQueueConnection() as unknown as ConnectionOptions,
     prefix: getQueuePrefix(),
     defaultJobOptions: QUEUE_DEFAULT_JOB_OPTIONS[name],
+  });
+
+  queue.on("error", (err: Error) => {
+    logger.error("BullMQ queue error", {
+      queue: name,
+      error: err.message,
+    });
   });
 
   queueRegistry.set(name, queue);

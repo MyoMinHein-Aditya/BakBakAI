@@ -83,22 +83,36 @@ export async function tryEnqueueDemoCallJobs(
     }
 
     const queue = getQueue("call-execution");
-    await Promise.all(
-      jobs.map((job) =>
-        queue.add(
-          "demo-call-execution",
-          {
-            mode: "DEMO_SIMULATION",
-            callJobId: job.callJobId,
-            campaignId: job.campaignId,
-            guestId: job.guestId,
-          },
-          {
-            jobId: buildJobId("demo", job.campaignId, job.callJobId),
-          }
-        )
-      )
-    );
+    let enqueueTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.all(
+          jobs.map((job) =>
+            queue.add(
+              "demo-call-execution",
+              {
+                mode: "DEMO_SIMULATION",
+                callJobId: job.callJobId,
+                campaignId: job.campaignId,
+                guestId: job.guestId,
+              },
+              {
+                jobId: buildJobId("demo", job.campaignId, job.callJobId),
+              }
+            )
+          )
+        ),
+        new Promise<never>((_, reject) => {
+          enqueueTimer = setTimeout(() => {
+            reject(new Error("BullMQ enqueue timed out after 1500ms"));
+          }, 1500);
+        }),
+      ]);
+    } finally {
+      if (enqueueTimer !== undefined) {
+        clearTimeout(enqueueTimer);
+      }
+    }
     return "bullmq";
   } catch (error) {
     logger.warn("BullMQ enqueue unavailable; using DB-backed bounded fallback", {

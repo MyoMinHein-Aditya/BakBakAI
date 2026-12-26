@@ -1,4 +1,6 @@
 import { walletCallBilling, type CallBilling } from "@/modules/wallet";
+import { getAccountAccessStatus } from "@/modules/wallet/access";
+import { deductTrialCreditForCompletedCall } from "@/modules/wallet/trial";
 import { timingSafeEqual } from "node:crypto";
 import { UnauthorizedError } from "@/lib/errors";
 import {
@@ -154,15 +156,46 @@ export function createWebhooksService(
         };
       }
 
-      const webhookEvent =
-        existing ??
-        (await repository.createWebhookEvent({
-          provider: normalized.provider,
-          providerEventId: normalized.providerEventId,
-          providerCallSid: normalized.providerCallSid,
-          eventType: normalized.eventType,
-          payload: normalized.rawPayload,
-        }));
+      let webhookEvent = existing;
+      if (!webhookEvent) {
+        try {
+          webhookEvent = await repository.createWebhookEvent({
+            provider: normalized.provider,
+            providerEventId: normalized.providerEventId,
+            providerCallSid: normalized.providerCallSid,
+            eventType: normalized.eventType,
+            payload: normalized.rawPayload,
+          });
+        } catch (error) {
+          const isUniqueViolation =
+            typeof error === "object" &&
+            error !== null &&
+            "code" in error &&
+            (error as { code?: unknown }).code === "P2002";
+          if (!isUniqueViolation) {
+            throw error;
+          }
+          const raced = await repository.findWebhookEvent(
+            normalized.provider,
+            normalized.providerEventId
+          );
+          if (!raced) {
+            throw error;
+          }
+          if (raced.processedAt !== null) {
+            return {
+              accepted: true,
+              duplicate: true,
+              ignoredOutOfOrder: false,
+              webhookEventId: raced.id,
+              callAttemptId: raced.callAttemptId,
+              callJobId: null,
+              resultingStatus: null,
+            };
+          }
+          webhookEvent = raced;
+        }
+      }
 
       const attempt = await repository.findCallAttemptBySid(normalized.providerCallSid);
       if (!attempt) {
@@ -205,18 +238,27 @@ export function createWebhooksService(
         });
       }
 
-      // Pay as you go: a finished live call is billed per started minute, once (safe to repeat).
+      // Trial calls deduct 1 trial credit atomically on connected completion; paid calls bill per minute.
       if (
         (normalized.provider === "bolna" || normalized.provider === "exotel") &&
         normalized.status === "COMPLETED" &&
         normalized.durationSeconds &&
         normalized.durationSeconds > 0
       ) {
-        await billing.chargeCompletedCall({
-          userId: attempt.userId,
-          callAttemptId: attempt.id,
-          durationSeconds: normalized.durationSeconds,
-        });
+        const access = await getAccountAccessStatus(attempt.userId).catch(() => null);
+        if (access && !access.isInternalTeam && !access.topupVerified) {
+          await deductTrialCreditForCompletedCall({
+            userId: attempt.userId,
+            callAttemptId: attempt.id,
+            durationSeconds: normalized.durationSeconds,
+          });
+        } else {
+          await billing.chargeCompletedCall({
+            userId: attempt.userId,
+            callAttemptId: attempt.id,
+            durationSeconds: normalized.durationSeconds,
+          });
+        }
       }
 
       // Bolna sends the extraction after the "completed" update, so a repeat of that status counts too.
@@ -256,11 +298,18 @@ export function createWebhooksService(
       if (!attempt) {
         return { recorded: false };
       }
-      // A guest who only said hello has not answered: ignore a guessed extraction.
+      // A guest who only said hello has not answered: ignore a guessed UNCLEAR extraction,
+      // but preserve an explicit CONFIRMED / DECLINED / MAYBE response even on Turn 1.
       const guestTurns = (input.transcript ?? "")
         .split("\n")
         .filter((line) => line.startsWith("user:")).length;
-      const rsvp = guestTurns >= 2 ? input.rsvp : null;
+      const isExplicitRsvp =
+        input.rsvp &&
+        (input.rsvp.status === "CONFIRMED" ||
+          input.rsvp.status === "DECLINED" ||
+          input.rsvp.status === "MAYBE");
+      const rsvp =
+        guestTurns >= 2 || (guestTurns >= 1 && isExplicitRsvp) ? input.rsvp : null;
       await repository.recordCallOutcome({
         rsvp,
         userId: attempt.userId,
@@ -272,6 +321,39 @@ export function createWebhooksService(
         detectedLanguage: "hi-IN",
         rawPayload: { source: "voice-bridge", endReason: input.endReason },
       });
+      // If the call actually connected on the voice bridge (answeredAt is set), compute duration
+      // and ensure trial credit deduction runs idempotently even if provider StatusCallback is delayed/missing.
+      const isConnectedOnBridge = Boolean(attempt.answeredAt);
+      const computedDurationSeconds =
+        attempt.durationSeconds && attempt.durationSeconds > 0
+          ? attempt.durationSeconds
+          : isConnectedOnBridge && attempt.answeredAt
+            ? Math.max(1, Math.round(((attempt.endedAt?.getTime() ?? Date.now()) - attempt.answeredAt.getTime()) / 1000))
+            : null;
+      if (isConnectedOnBridge && computedDurationSeconds && computedDurationSeconds > 0) {
+        const isAlreadyTerminal = TERMINAL_STATUSES.has(attempt.status);
+        if (!isAlreadyTerminal || !attempt.durationSeconds) {
+          await repository.updateCallAttemptAndJob({
+            callAttemptId: attempt.id,
+            callJobId: attempt.callJobId,
+            updateAttempt: !isAlreadyTerminal || !attempt.durationSeconds,
+            updateJob: !TERMINAL_STATUSES.has(attempt.callJob.status),
+            status: "COMPLETED",
+            durationSeconds: computedDurationSeconds,
+            errorCode: null,
+            errorMessage: null,
+            isTerminal: true,
+          });
+        }
+        const access = await getAccountAccessStatus(attempt.userId).catch(() => null);
+        if (access && !access.isInternalTeam && !access.topupVerified) {
+          await deductTrialCreditForCompletedCall({
+            userId: attempt.userId,
+            callAttemptId: attempt.id,
+            durationSeconds: computedDurationSeconds,
+          }).catch(() => undefined);
+        }
+      }
       return { recorded: true };
     },
 

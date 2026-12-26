@@ -16,6 +16,18 @@ export function frameBytes(rate: SampleRate): number {
   return (rate * 2 * 20) / 1000; // 320 at 8 kHz, 640 at 16 kHz
 }
 
+/** Computes RMS energy (0..32768) for mono 16-bit signed little-endian PCM. */
+export function computePcm16Rms(pcm: Buffer): number {
+  const samples = Math.floor(pcm.length / 2);
+  if (samples <= 0) return 0;
+  let sumSq = 0;
+  for (let i = 0; i < samples; i += 1) {
+    const s = pcm.readInt16LE(i * 2);
+    sumSq += s * s;
+  }
+  return Math.sqrt(sumSq / samples);
+}
+
 /** Removes a WAV header if the TTS returned one, leaving raw PCM. */
 export function stripWavHeader(buf: Buffer): Buffer {
   if (buf.length > 44 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WAVE") {
@@ -24,6 +36,45 @@ export function stripWavHeader(buf: Buffer): Buffer {
     return buf.subarray(44);
   }
   return buf;
+}
+
+export type NormalizedAudioFormat = "pcm_s16le" | "wav";
+
+/**
+ * Linearly resamples mono 16-bit signed little-endian PCM when a provider's
+ * native sample rate differs from Exotel's active rate (8000 or 16000 Hz).
+ * Avoids copying when rates already match.
+ */
+export function resamplePcm16Mono(pcm: Buffer, fromRate: number, toRate: SampleRate): Buffer {
+  if (fromRate === toRate || pcm.length < 2) {
+    return pcm;
+  }
+  const inSamples = Math.floor(pcm.length / 2);
+  const outSamples = Math.max(1, Math.round((inSamples * toRate) / fromRate));
+  const out = Buffer.allocUnsafe(outSamples * 2);
+  for (let i = 0; i < outSamples; i += 1) {
+    const pos = (i * (inSamples - 1)) / Math.max(1, outSamples - 1);
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const s0 = pcm.readInt16LE(idx * 2);
+    const s1 = pcm.readInt16LE(Math.min(idx + 1, inSamples - 1) * 2);
+    const sample = Math.max(-32768, Math.min(32767, Math.round(s0 + (s1 - s0) * frac)));
+    out.writeInt16LE(sample, i * 2);
+  }
+  return out;
+}
+
+/**
+ * Normalizes provider audio into Exotel-compatible mono 16-bit PCM at `targetRate`.
+ */
+export function normalizeAudioToPcm16(
+  audio: Buffer,
+  format: NormalizedAudioFormat,
+  sourceRate: number,
+  targetRate: SampleRate
+): Buffer {
+  const rawPcm = format === "wav" ? stripWavHeader(audio) : audio;
+  return resamplePcm16Mono(rawPcm, sourceRate, targetRate);
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   ValidationError,
 } from "@/lib/errors";
 import type { AuthActor } from "@/modules/auth";
+import { preloadCallContext } from "@/voice-bridge/runtime";
 import {
   createPrismaCallsRepository,
   type CallsRepository,
@@ -25,6 +26,12 @@ import {
   type DemoCallJobTarget,
 } from "@/modules/calls/demo-runner";
 import { getServerEnv } from "@/config/env";
+import { resolveCanonicalSarvamConfig } from "@/modules/voice/sarvam-config";
+import {
+  assertCanCreateOrLaunchCampaign,
+  assertCanStartSingleTestCall,
+  assertNoActiveTrialCallForOrganization,
+} from "@/modules/wallet/trial";
 import {
   BolnaApiError,
   createBolnaAgentClientFromEnv,
@@ -32,10 +39,34 @@ import {
   type BolnaAgentClient,
   type TelephonyAdapter,
 } from "@/modules/telephony";
+import { prisma } from "@/lib/prisma";
+import { createComplianceService } from "@/modules/compliance";
 import { walletCallBilling, type CallBilling } from "@/modules/wallet";
+import { getAccountAccessStatus } from "@/modules/wallet/access";
 import { buildIdempotencyKey } from "@/workers/queues";
 
 const STARTABLE_CAMPAIGN_STATUSES = new Set(["DRAFT", "SCHEDULED", "PAUSED"]);
+
+export interface SingleTestCallInput {
+  eventId: string;
+  guestId: string;
+  confirmPaidCall: boolean;
+}
+
+export interface SingleTestCallResult {
+  callJobId: string;
+  callAttemptId: string;
+  campaignId: string;
+  status: string;
+  mode: "DEMO_SIMULATION" | "LIVE_PROVIDER";
+  executionMode?: "REAL" | "DEMO_SIMULATION";
+  billingCoverage?: "TRIAL" | "PAID";
+  provider: string;
+  providerCallSid: string | null;
+  durationSeconds: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
 
 export interface CallsService {
   startDemoCampaign(
@@ -43,6 +74,10 @@ export interface CallsService {
     campaignId: string,
     input?: StartCampaignInput
   ): Promise<StartCampaignResult>;
+  startSingleTestCall?(
+    actor: AuthActor,
+    input: SingleTestCallInput
+  ): Promise<SingleTestCallResult>;
   listCalls(
     actor: AuthActor,
     query: ListCallsQuery
@@ -149,7 +184,9 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
       const telephonyAdapter = options.telephonyAdapter ?? createTelephonyAdapter(getServerEnv());
       const isLive = telephonyAdapter.mode === "LIVE_PROVIDER";
 
-      const maxDemoGuests = Math.min(Math.max(input.maxDemoGuests ?? 5, 1), 5);
+      const maxGuestsLimit = isLive
+        ? Math.min(Math.max(input.maxDemoGuests ?? 1000, 1), 5000)
+        : Math.min(Math.max(input.maxDemoGuests ?? 5, 1), 5);
       const metadataGuestIds =
         campaign.metadata &&
         typeof campaign.metadata === "object" &&
@@ -162,16 +199,19 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         userId: actor.userId,
         eventId: campaign.eventId,
         guestIds,
-        limit: maxDemoGuests,
+        limit: maxGuestsLimit,
       });
 
       if (guests.length === 0) {
         throw new ValidationError("No eligible guests found for this campaign");
       }
 
-      // Live calls cost money (billed per minute when each call ends), so stop early, before
-      // touching Bolna, unless the wallet covers at least one minute per guest. Demo is free.
-      if (isLive) {
+      const accessStatus = await getAccountAccessStatus(actor.userId);
+      const launchAccess = await assertCanCreateOrLaunchCampaign(actor, {
+        eligibleGuestCount: guests.length,
+      });
+      // Live calls cost money unless the account is an exempt internal team account or eligible free trial campaign.
+      if (isLive && !accessStatus.isInternalTeam && launchAccess.mode !== "TRIAL") {
         await billing.assertCanAfford(actor.userId, guests.length);
       }
 
@@ -239,14 +279,197 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         DEMO_MAX_CONCURRENT_CALLS
       );
 
+      let finalCampaign = updatedCampaign;
+      if (!isLive && (await repository.completeCampaignIfDone?.(campaign.id))) {
+        finalCampaign = { ...updatedCampaign, status: "COMPLETED" };
+      }
+
       return {
-        campaign: updatedCampaign,
+        campaign: finalCampaign,
         jobsCreated,
         jobsExecuted,
         queueBackend,
         mode: isLive ? "LIVE_PROVIDER" : "DEMO_SIMULATION",
         provider: telephonyAdapter.provider,
         agentId,
+      };
+    },
+
+    async startSingleTestCall(actor, input) {
+      if (!input.confirmPaidCall) {
+        throw new ValidationError("Explicit confirmation is required before placing a Single Test Call");
+      }
+
+      const event = await prisma.event.findFirst({
+        where: { id: input.eventId, deletedAt: null },
+        select: {
+          id: true,
+          userId: true,
+          title: true,
+          startsAt: true,
+          venue: true,
+          timezone: true,
+          languageCode: true,
+          scriptTemplate: true,
+          defaultVoiceProfileId: true,
+          defaultVoiceProfile: { select: { speakerId: true, languageCode: true, provider: true } },
+          user: { select: { name: true } },
+        },
+      });
+      if (!event) {
+        throw new NotFoundError("Event not found");
+      }
+      if (event.userId !== actor.userId && actor.role !== "admin") {
+        throw new ForbiddenError("You do not have access to this event");
+      }
+
+      const guest = await prisma.guest.findFirst({
+        where: { id: input.guestId, eventId: event.id, deletedAt: null },
+        select: { id: true, name: true, phoneE164: true, preferredLanguage: true, isEligible: true },
+      });
+      if (!guest) {
+        throw new NotFoundError("Guest not found for this event");
+      }
+      if (!guest.isEligible) {
+        throw new ValidationError("Selected guest is marked ineligible for calling");
+      }
+
+      const compliance = createComplianceService();
+      const allowed = await compliance.filterOutOptedOut(event.userId, [guest]);
+      if (allowed.length === 0) {
+        throw new ValidationError("Selected guest has opted out of receiving calls");
+      }
+
+      const env = getServerEnv();
+      const accessStatus = await getAccountAccessStatus(actor.userId);
+      const telephonyAdapter = options.telephonyAdapter ?? createTelephonyAdapter(env);
+      const isLive = telephonyAdapter.mode === "LIVE_PROVIDER";
+      if (env.VOICE_PROVIDER === "exotel") {
+        try {
+          resolveCanonicalSarvamConfig(env, {
+            agentConfig: {
+              ttsProvider: event.defaultVoiceProfile?.provider ?? undefined,
+              ttsSpeaker: event.defaultVoiceProfile?.speakerId ?? undefined,
+              languageCode: guest.preferredLanguage ?? event.defaultVoiceProfile?.languageCode ?? event.languageCode,
+            },
+          });
+        } catch (err) {
+          throw new ValidationError(
+            err instanceof Error ? err.message : "Invalid Sarvam voice configuration for this event"
+          );
+        }
+      }
+      const callAuth = await assertCanStartSingleTestCall(actor);
+      if (callAuth.mode === "TRIAL") {
+        await assertNoActiveTrialCallForOrganization(actor.userId);
+      }
+      if (callAuth.mode === "PAID" && !accessStatus.isInternalTeam && isLive) {
+        await billing.assertCanAfford(event.userId, 1);
+      }
+
+      // Isolate Single Test Call in its own dedicated campaign record (never triggers bulk dialing, maxAttempts = 1).
+      const testCampaign = await prisma.campaign.create({
+        data: {
+          userId: event.userId,
+          eventId: event.id,
+          voiceProfileId: event.defaultVoiceProfileId,
+          name: `Single Test Call - ${guest.name || "Guest"}`,
+          status: "ACTIVE",
+          startedAt: new Date(),
+          languageCode: guest.preferredLanguage ?? event.languageCode,
+          scriptTemplate: event.scriptTemplate,
+          maxAttempts: 1,
+          metadata: { kind: "SINGLE_TEST_CALL", guestId: guest.id },
+        },
+        select: { id: true },
+      });
+
+      const jobKey = buildIdempotencyKey("testcall", testCampaign.id, guest.id);
+      const job = await prisma.callJob.create({
+        data: {
+          userId: event.userId,
+          eventId: event.id,
+          campaignId: testCampaign.id,
+          guestId: guest.id,
+          idempotencyKey: jobKey,
+          status: "INITIATED",
+          attemptCount: 1,
+          maxAttempts: 1,
+        },
+        select: { id: true },
+      });
+
+      const attemptKey = buildIdempotencyKey("attempt", job.id, 1);
+      const attempt = await repository.createAttempt({
+        userId: event.userId,
+        callJobId: job.id,
+        attemptNo: 1,
+        idempotencyKey: attemptKey,
+        provider: telephonyAdapter.provider,
+        startedAt: new Date(),
+      });
+
+      const result = await telephonyAdapter.initiateCall({
+        callJobId: job.id,
+        attemptNo: 1,
+        idempotencyKey: attemptKey,
+        toPhoneE164: guest.phoneE164,
+        guestName: guest.name,
+        scriptTemplate: event.scriptTemplate,
+        languageCode: guest.preferredLanguage ?? event.languageCode,
+        mode: telephonyAdapter.mode,
+        context: {
+          eventTitle: event.title,
+          eventStartsAt: event.startsAt,
+          eventVenue: event.venue,
+          timezone: event.timezone,
+          hostName: event.user.name,
+        },
+      });
+
+      await repository.completeAttempt(attempt.id, {
+        provider: result.provider,
+        providerCallSid: result.providerCallSid,
+        status: result.status,
+        durationSeconds: result.durationSeconds,
+        endedAt: result.status === "INITIATED" ? null : new Date(),
+        errorCode: result.errorCode,
+        errorMessage: result.errorMessage,
+      });
+
+      if (result.status === "INITIATED" && result.provider === "exotel") {
+        await preloadCallContext(result.providerCallSid).catch(() => undefined);
+      }
+
+      const isTerminal = result.status !== "INITIATED";
+      await repository.updateCallJob(job.id, {
+        status: result.status,
+        attemptCount: 1,
+        lastErrorCode: result.errorCode ?? null,
+        lastErrorMessage: result.errorMessage ?? null,
+        completedAt: isTerminal ? new Date() : null,
+      });
+
+      if (isTerminal) {
+        await prisma.campaign.update({
+          where: { id: testCampaign.id },
+          data: { status: "COMPLETED", completedAt: new Date() },
+        });
+      }
+
+      return {
+        callJobId: job.id,
+        callAttemptId: attempt.id,
+        campaignId: testCampaign.id,
+        status: result.status,
+        mode: isLive ? "LIVE_PROVIDER" : "DEMO_SIMULATION",
+        executionMode: isLive ? "REAL" : "DEMO_SIMULATION",
+        billingCoverage: callAuth.mode === "TRIAL" ? "TRIAL" : "PAID",
+        provider: telephonyAdapter.provider,
+        providerCallSid: result.providerCallSid ?? null,
+        durationSeconds: result.durationSeconds ?? null,
+        errorCode: result.errorCode ?? null,
+        errorMessage: result.errorMessage ?? null,
       };
     },
 

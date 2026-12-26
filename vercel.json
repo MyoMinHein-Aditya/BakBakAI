@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/voice/sweep",
+      "schedule": "* * * * *"
+    }
+  ],
+  "functions": {
+    "src/app/api/v1/campaigns/[campaignId]/start/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/voice/media/route.ts": {
+      "maxDuration": 120
+    }
+  }
+}
