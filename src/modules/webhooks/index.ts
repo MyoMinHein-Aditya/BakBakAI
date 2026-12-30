@@ -6,10 +6,12 @@ export {
 } from "@/modules/webhooks/webhooks.repository";
 export {
   mapProviderStatusToCallStatus,
+  parseBolnaExecution,
   parseExotelWebhookPayload,
 } from "@/modules/webhooks/webhooks.schemas";
 export {
   createWebhooksService,
+  verifyBolnaWebhookSecret,
   verifyExotelWebhookSecret,
   type WebhooksService,
 } from "@/modules/webhooks/webhooks.service";

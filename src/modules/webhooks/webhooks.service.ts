@@ -1,11 +1,20 @@
+import { walletCallBilling, type CallBilling } from "@/modules/wallet";
 import { timingSafeEqual } from "node:crypto";
 import { UnauthorizedError } from "@/lib/errors";
-import { parseExotelWebhookPayload } from "@/modules/webhooks/webhooks.schemas";
+import {
+  parseBolnaExecution,
+  parseExotelWebhookPayload,
+} from "@/modules/webhooks/webhooks.schemas";
+import { parsePlivoHangupWebhook } from "@/modules/webhooks/plivo.webhook";
 import {
   createPrismaWebhooksRepository,
   type WebhooksRepository,
 } from "@/modules/webhooks/webhooks.repository";
-import type { ProcessWebhookResult } from "@/modules/webhooks/webhooks.types";
+import type {
+  ExtractedRsvp,
+  NormalizedExotelWebhook,
+  ProcessWebhookResult,
+} from "@/modules/webhooks/webhooks.types";
 import type { CallStatus } from "@/types/common";
 
 const STATUS_RANK: Record<CallStatus, number> = {
@@ -40,7 +49,8 @@ function constantTimeMatch(expected: string, actual: string): boolean {
 export function verifyExotelWebhookSecret(
   headers: Headers,
   configuredSecret = process.env.EXOTEL_WEBHOOK_SECRET,
-  nodeEnv = process.env.NODE_ENV
+  nodeEnv = process.env.NODE_ENV,
+  urlToken: string | null = null
 ): void {
   const secret = configuredSecret?.trim();
   if (!secret) {
@@ -50,7 +60,9 @@ export function verifyExotelWebhookSecret(
     return;
   }
 
+  // Exotel cannot sign its callbacks, so the secret travels as ?token= in the callback URL.
   const headerSecret =
+    urlToken ??
     headers.get("x-exotel-webhook-secret") ??
     headers.get("x-webhook-secret") ??
     (() => {
@@ -66,22 +78,69 @@ export function verifyExotelWebhookSecret(
   }
 }
 
+/**
+ * Bolna cannot sign its calls, so the secret travels as `?token=` in the webhook URL
+ * (BakBak sets this when it creates the agent) or as a custom header.
+ */
+export function verifyBolnaWebhookSecret(
+  headers: Headers,
+  urlToken: string | null,
+  configuredSecret = process.env.BOLNA_WEBHOOK_SECRET,
+  nodeEnv = process.env.NODE_ENV
+): void {
+  const secret = configuredSecret?.trim();
+  if (!secret) {
+    if (nodeEnv === "production") {
+      throw new UnauthorizedError("Webhook secret is not configured");
+    }
+    return;
+  }
+
+  const auth = headers.get("authorization");
+  const provided =
+    urlToken ??
+    headers.get("x-webhook-secret") ??
+    (auth && auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : null);
+
+  if (!provided || !constantTimeMatch(secret, provided)) {
+    throw new UnauthorizedError("Invalid Bolna webhook secret");
+  }
+}
+
 export interface WebhooksService {
   processExotelStatusWebhook(
     headers: Headers,
+    payload: unknown,
+    urlToken?: string | null
+  ): Promise<ProcessWebhookResult>;
+  /**
+   * What the voice bridge learned on a finished call: the transcript and the guest's answer.
+   * It never changes the call status or billing. Exotel's own callback does that.
+   */
+  recordBridgeOutcome(input: {
+    providerCallSid: string;
+    provider?: "exotel" | "plivo";
+    transcript: string | null;
+    rsvp: ExtractedRsvp | null;
+    endReason: string | null;
+  }): Promise<{ recorded: boolean }>;
+  /** Bolna call update posted to our webhook URL. */
+  processBolnaWebhook(
+    headers: Headers,
+    urlToken: string | null,
     payload: unknown
   ): Promise<ProcessWebhookResult>;
+  /** The same update read from `GET /executions/{id}` instead of a webhook. Already trusted. */
+  processBolnaExecution(execution: unknown): Promise<ProcessWebhookResult>;
+  /** Plivo hangup callback. The caller must verify the Plivo signature first. */
+  processPlivoHangupWebhook(payload: Record<string, unknown>): Promise<ProcessWebhookResult>;
 }
 
 export function createWebhooksService(
-  repository: WebhooksRepository = createPrismaWebhooksRepository()
+  repository: WebhooksRepository = createPrismaWebhooksRepository(),
+  billing: Pick<CallBilling, "chargeCompletedCall"> = walletCallBilling
 ): WebhooksService {
-  return {
-    async processExotelStatusWebhook(headers, rawPayload) {
-      verifyExotelWebhookSecret(headers);
-
-      const normalized = parseExotelWebhookPayload(rawPayload);
-
+  async function applyWebhook(normalized: NormalizedExotelWebhook): Promise<ProcessWebhookResult> {
       const existing = await repository.findWebhookEvent(
         normalized.provider,
         normalized.providerEventId
@@ -150,6 +209,37 @@ export function createWebhooksService(
         });
       }
 
+      // Pay as you go: a finished live call is billed per started minute, once (safe to repeat).
+      if (
+        (normalized.provider === "bolna" ||
+          normalized.provider === "exotel" ||
+          normalized.provider === "plivo") &&
+        normalized.status === "COMPLETED" &&
+        normalized.durationSeconds &&
+        normalized.durationSeconds > 0
+      ) {
+        await billing.chargeCompletedCall({
+          userId: attempt.userId,
+          callAttemptId: attempt.id,
+          durationSeconds: normalized.durationSeconds,
+        });
+      }
+
+      // Bolna sends the extraction after the "completed" update, so a repeat of that status counts too.
+      if (normalized.status === "COMPLETED" && (shouldUpdateAttempt || normalized.rsvp)) {
+        await repository.recordCallOutcome({
+          rsvp: normalized.rsvp ?? null,
+          userId: attempt.userId,
+          eventId: attempt.callJob.eventId,
+          guestId: attempt.callJob.guestId,
+          callAttemptId: attempt.id,
+          provider: normalized.provider,
+          transcript: normalized.transcript ?? null,
+          detectedLanguage: normalized.detectedLanguage ?? null,
+          rawPayload: normalized.rawPayload,
+        });
+      }
+
       await repository.markWebhookEventProcessed(webhookEvent.id, {
         callAttemptId: attempt.id,
         processedAt: new Date(),
@@ -164,6 +254,54 @@ export function createWebhooksService(
         callJobId: attempt.callJobId,
         resultingStatus: shouldUpdateAttempt ? normalized.status : attempt.status,
       };
+  }
+
+  return {
+    async recordBridgeOutcome(input) {
+      const attempt = await repository.findCallAttemptBySid(input.providerCallSid);
+      if (!attempt) {
+        return { recorded: false };
+      }
+      // A guest who only said hello has not answered: ignore a guessed extraction.
+      const guestTurns = (input.transcript ?? "")
+        .split("\n")
+        .filter((line) => line.startsWith("user:")).length;
+      const rsvp = guestTurns >= 2 ? input.rsvp : null;
+      await repository.recordCallOutcome({
+        rsvp,
+        userId: attempt.userId,
+        eventId: attempt.callJob.eventId,
+        guestId: attempt.callJob.guestId,
+        callAttemptId: attempt.id,
+        provider: input.provider ?? "exotel",
+        transcript: input.transcript,
+        detectedLanguage: "hi-IN",
+        rawPayload: { source: "voice-bridge", endReason: input.endReason },
+      });
+      return { recorded: true };
+    },
+
+    async processExotelStatusWebhook(headers, rawPayload, urlToken = null) {
+      verifyExotelWebhookSecret(
+        headers,
+        process.env.EXOTEL_WEBHOOK_SECRET,
+        process.env.NODE_ENV,
+        urlToken
+      );
+      return applyWebhook(parseExotelWebhookPayload(rawPayload));
+    },
+
+    async processBolnaWebhook(headers, urlToken, rawPayload) {
+      verifyBolnaWebhookSecret(headers, urlToken);
+      return applyWebhook(parseBolnaExecution(rawPayload));
+    },
+
+    async processBolnaExecution(execution) {
+      return applyWebhook(parseBolnaExecution(execution));
+    },
+
+    async processPlivoHangupWebhook(payload) {
+      return applyWebhook(parsePlivoHangupWebhook(payload));
     },
   };
 }
