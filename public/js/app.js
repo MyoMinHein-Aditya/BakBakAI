@@ -220,6 +220,61 @@
         '{{host}} ने गोद भराई (बेबी शावर) समारोह रखा है और आपका आशीर्वाद चाहते हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'corporate_event',
+      title: 'Corporate Event',
+      blurb: 'Invite colleagues, clients, and partners to an official company gathering.',
+      voice: 'shubh_enhi_ads',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} आपको हमारे आगामी कॉर्पोरेट इवेंट में शामिल होने के लिए सादर आमंत्रित कर रहे हैं। ' +
+        'यह कार्यक्रम {{date}} को {{time}} बजे, {{venue}} में आयोजित किया जाएगा। ' +
+        'क्या आप इस अवसर पर उपस्थित हो पाएँगे? और आपके साथ कितने लोग आएँगे?'
+    },
+    {
+      id: 'product_launch',
+      title: 'Product Launch',
+      blurb: 'Announce your upcoming product unveil and confirm VIP & media attendance.',
+      voice: 'shubh_enhi_ads',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} अपने नए प्रोडक्ट के लॉन्च इवेंट में आपको विशेष अतिथि के रूप में आमंत्रित कर रहे हैं। ' +
+        'यह लॉन्च {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इस लॉन्च में शामिल हो पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'seminar_conference',
+      title: 'Seminar / Conference',
+      blurb: 'Invite attendees and speakers to a seminar, summit, or conference.',
+      voice: 'shubh_enhi_ads',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} की ओर से आयोजित सेमिनार और कॉन्फ्रेंस में आपको शामिल होने का आमंत्रण है। ' +
+        'यह सत्र {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इसमें भाग ले पाएँगे? और आपके साथ कितने लोग आएँगे?'
+    },
+    {
+      id: 'festival_celebration',
+      title: 'Festival Celebration',
+      blurb: 'Gather friends, neighbors, and community for festive celebrations.',
+      voice: 'shubh_enhi_ads',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने त्योहार के पावन अवसर पर एक विशेष उत्सव रखा है और आपको सपरिवार आमंत्रित कर रहे हैं। ' +
+        'यह उत्सव {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप शामिल हो पाएँगे? और परिवार से कितने सदस्य आएँगे?'
+    },
+    {
+      id: 'election_campaign',
+      title: 'Election Campaign',
+      blurb: 'Reach out to voters and supporters for rallies, sabhas, and townhalls.',
+      voice: 'shubh_enhi_ads',
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} आपको आगामी जनसभा और संवाद कार्यक्रम में शामिल होने के लिए सादर आमंत्रित कर रहे हैं। ' +
+        'यह कार्यक्रम {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इस सभा में पधार पाएँगे? और आपके साथ कितने समर्थक आएँगे?'
     }
   ];
 
@@ -253,6 +308,89 @@
 
   const SIDEBAR_LOGO_MARKUP =
     '<img src="/assets/logo.png" alt="BakBak.ai" class="brand-logo" />';
+
+  const EVENT_ICON_PATHS = {
+    'kitty-party':
+      '<path d="M5 11h11v4a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5v-4z"/>' +
+      '<path d="M16 12h2a2 2 0 0 1 0 4h-2"/>' +
+      '<path class="ico-accent" d="M4 20h14"/>' +
+      '<path class="ico-steam" d="M8.5 7.5c0-1.2 1-1.5 1-2.5M12.5 7.5c0-1.2 1-1.5 1-2.5"/>',
+    'griha-pravesh':
+      '<path d="M3 11l9-7 9 7"/>' +
+      '<path d="M5 10v10h14V10"/>' +
+      '<path class="ico-accent ico-pulse" d="M10 20v-5a2 2 0 0 1 4 0v5"/>',
+    'family-get-together':
+      '<circle cx="7" cy="9" r="2.2"/>' +
+      '<path d="M3.5 19c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8"/>' +
+      '<circle cx="17" cy="9" r="2.2"/>' +
+      '<path d="M13.5 19c0-2.2 1.6-3.8 3.5-3.8s3.5 1.6 3.5 3.8"/>' +
+      '<circle class="ico-accent ico-pulse" cx="12" cy="7.5" r="2.4"/>' +
+      '<path class="ico-accent" d="M8.5 19c0-2.4 1.6-4.2 3.5-4.2s3.5 1.8 3.5 4.2"/>',
+    'college-reunion':
+      '<path d="M2 10l10-5 10 5-10 5-10-5z"/>' +
+      '<path class="ico-accent" d="M6 12v4.5c0 1.8 2.7 3 6 3s6-1.2 6-3V12"/>' +
+      '<path class="ico-swing" d="M20 11v5.5"/>',
+    'school-reunion':
+      '<path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v16H4.5A2.5 2.5 0 0 0 2 21.5v-16z"/>' +
+      '<path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v16h7.5a2.5 2.5 0 0 1 2.5 2.5v-16z"/>' +
+      '<path class="ico-accent ico-pulse" d="M15.5 3v6l1.5-1.2L18.5 9V3"/>',
+    'birthday_party':
+      '<path d="M4 13h16v7H4z"/>' +
+      '<path d="M4 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/>' +
+      '<path d="M12 9v4"/>' +
+      '<path class="ico-flame" d="M12 4.2c1.2 1.3 1.5 2.4.8 3.4a1.2 1.2 0 0 1-1.6 0c-.7-1-.4-2.1.8-3.4z"/>',
+    'wedding_ceremony':
+      '<circle cx="9.5" cy="14" r="5"/>' +
+      '<circle class="ico-accent" cx="14.5" cy="14" r="5"/>' +
+      '<path class="ico-spark" d="M12 5.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>',
+    'engagement_ceremony':
+      '<circle cx="12" cy="14.5" r="5.5"/>' +
+      '<path class="ico-accent" d="M9.5 8.5l1.5-3h2l1.5 3-2.5 1.5z"/>' +
+      '<path class="ico-spark" d="M5 6.5l1.2.8M19 6.5l-1.2.8M12 2.5v1.5"/>',
+    'wedding_anniversary':
+      '<path d="M6 4h5l-.6 4.5a2.4 2.4 0 0 1-4.8 0L5 4zM8 11v8M6 19h4"/>' +
+      '<path class="ico-accent" d="M14 4h5l-.6 4.5a2.4 2.4 0 0 1-4.8 0L13 4zM16 11v8M14 19h4"/>' +
+      '<path class="ico-steam" d="M12 2.5v1.5M9.5 3l.8 1M14.5 3l-.8 1"/>',
+    'baby_shower':
+      '<circle class="ico-accent" cx="12" cy="9" r="4"/>' +
+      '<path d="M12 13v5a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2"/>' +
+      '<path class="ico-spark" d="M5 6l.7 1.3L7 8l-1.3.7L5 10l-.7-1.3L3 8l1.3-.7zM19 14l.6 1.1 1.1.6-1.1.6-.6 1.1-.6-1.1-1.1-.6 1.1-.6z"/>',
+    'corporate_event':
+      '<rect x="3" y="7" width="18" height="13" rx="2"/>' +
+      '<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+      '<path class="ico-accent" d="M3 12h18"/>' +
+      '<path class="ico-accent ico-pulse" d="M10.5 12v1.8h3V12"/>',
+    'product_launch':
+      '<g class="ico-lift">' +
+      '<path d="M12 3c3.5 2.5 5 6.5 4.5 11H7.5C7 9.5 8.5 5.5 12 3z"/>' +
+      '<circle class="ico-accent" cx="12" cy="9.5" r="1.5"/>' +
+      '<path d="M7.5 11.5L4.5 14v2.5l3-1.2M16.5 11.5l3 2.5v2.5l-3-1.2"/>' +
+      '</g>' +
+      '<path class="ico-flame" d="M10 16.5l2 4 2-4"/>',
+    'seminar_conference':
+      '<rect class="ico-accent" x="9.5" y="4" width="5" height="8" rx="2.5"/>' +
+      '<path d="M6.5 10.5a5.5 5.5 0 0 0 11 0M12 16v4M8.5 20h7"/>' +
+      '<path class="ico-wave" d="M4.5 7.5a3.5 3.5 0 0 0 0 5M19.5 7.5a3.5 3.5 0 0 1 0 5"/>',
+    'festival_celebration':
+      '<path d="M4 14c1.5 3.5 4.5 5 8 5s6.5-1.5 8-5H4z"/>' +
+      '<path class="ico-flame" d="M12 5.5c1.6 1.8 2 3.3 1 4.6a1.4 1.4 0 0 1-2 0c-1-1.3-.6-2.8 1-4.6z"/>' +
+      '<path class="ico-spark" d="M5.5 7l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3L3.5 9l1.3-.7zM18.5 7l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z"/>',
+    'election_campaign':
+      '<path d="M4 11v4a1 1 0 0 0 1 1h2l3.5 3.5v-11L7 12H5a1 1 0 0 0-1 1z"/>' +
+      '<path class="ico-accent" d="M10.5 8.5L17 5.5v13l-6.5-3"/>' +
+      '<path class="ico-wave" d="M19.5 9a4 4 0 0 1 0 6M21.5 7a7 7 0 0 1 0 10"/>',
+    'custom':
+      '<path d="M12 20h9"/>' +
+      '<path class="ico-accent" d="M16.5 4.5a2.1 2.1 0 0 1 3 3L7 20l-4 1 1-4L16.5 4.5z"/>' +
+      '<path class="ico-spark" d="M5 4l.7 1.3L7 6l-1.3.7L5 8l-.7-1.3L3 6l1.3-.7z"/>'
+  };
+
+  function templateIconMarkup(id) {
+    const inner = EVENT_ICON_PATHS[id] || EVENT_ICON_PATHS.custom;
+    return '<span class="tpl-icon" aria-hidden="true">' +
+      '<svg class="tpl-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg></span>';
+  }
 
   /* ------------------------------------------------------------------ */
   /* Small helpers                                                       */
@@ -707,6 +845,9 @@
           this.body.innerHTML = this.noEventMarkup();
           return;
         }
+        if (this.body) {
+          this.body.innerHTML = this.loadingMarkup();
+        }
         await this.load();
         if (this.stepIndex !== null) {
           const existingSteps = document.querySelector('.steps-card');
@@ -717,6 +858,9 @@
         }
         this.render();
       } catch (error) {
+        if (this.body && this.body.querySelector('.skeleton')) {
+          this.body.innerHTML = '';
+        }
         this.showError(error.message);
       }
     }
@@ -781,6 +925,16 @@
 
     /** Subclasses fetch the data they need here. */
     async load() {}
+
+    /** Default skeleton placeholder shown while load() resolves. */
+    loadingMarkup() {
+      if (window.BakbakUI && typeof window.BakbakUI.skeletonSection === 'function') {
+        return window.BakbakUI.skeletonSection();
+      }
+      return '<section class="card" aria-busy="true"><span class="skeleton skeleton-text skeleton-text--lg" style="margin-bottom:16px"></span>' +
+        '<div class="skeleton-row"><span class="skeleton skeleton-text"></span><span class="skeleton skeleton-text"></span>' +
+        '<span class="skeleton skeleton-text"></span><span class="skeleton skeleton-text"></span></div></section>';
+    }
 
     /** Subclasses return their markup. */
     template() {
@@ -917,13 +1071,16 @@
     templatePickerMarkup() {
       const cards = EVENT_TEMPLATES.map((item) =>
         '<button class="tpl-card" type="button" data-template="' + item.id + '">' +
+        templateIconMarkup(item.id) +
         '<strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.blurb) + '</span></button>'
       ).join('');
       return '<section class="card" aria-labelledby="new-event-title">' +
         '<h2 id="new-event-title" class="sub">What are you celebrating?</h2>' +
         '<p class="hint">Pick a ready-made agent. It already knows what to say. You only add your guests, the date and time, and the venue.</p>' +
         '<div class="tpl-grid">' + cards +
-        '<button class="tpl-card tpl-custom" type="button" data-template="custom"><strong>Something else</strong>' +
+        '<button class="tpl-card tpl-custom" type="button" data-template="custom">' +
+        templateIconMarkup('custom') +
+        '<strong>Something else</strong>' +
         '<span>Write your own invitation for any other event.</span></button></div></section>';
     }
 

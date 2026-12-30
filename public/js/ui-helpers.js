@@ -611,6 +611,57 @@
     return enhanceSelect(selectEl);
   }
 
+  function skeletonText(width) {
+    var style = width ? ' style="width:' + esc(width) + '"' : '';
+    return '<span class="skeleton skeleton-text"' + style + ' aria-hidden="true"></span>';
+  }
+
+  function skeletonCards(count) {
+    var total = Math.max(1, Number(count) || 3);
+    var html = '<div class="skeleton-cards-grid" aria-busy="true" aria-label="Loading">';
+    for (var i = 0; i < total; i++) {
+      html += '<div class="skeleton-card">' +
+        '<span class="skeleton skeleton-text skeleton-text--sm" aria-hidden="true"></span>' +
+        '<span class="skeleton skeleton-text skeleton-text--lg" aria-hidden="true"></span>' +
+        '<span class="skeleton skeleton-text" style="width:82%" aria-hidden="true"></span>' +
+        '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function skeletonRows(count) {
+    var total = Math.max(1, Number(count) || 4);
+    var html = '<div aria-busy="true" aria-label="Loading">';
+    for (var i = 0; i < total; i++) {
+      html += '<div class="skeleton-row">' +
+        skeletonText('85%') + skeletonText('70%') + skeletonText('60%') + skeletonText('55%') +
+        '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function skeletonTableRows(rows, cols) {
+    var r = Math.max(1, Number(rows) || 3);
+    var c = Math.max(1, Number(cols) || 6);
+    var widths = ['78%', '64%', '82%', '56%', '70%', '50%', '68%', '60%'];
+    var out = '';
+    for (var i = 0; i < r; i++) {
+      out += '<tr>';
+      for (var j = 0; j < c; j++) {
+        out += '<td>' + skeletonText(widths[(i + j) % widths.length]) + '</td>';
+      }
+      out += '</tr>';
+    }
+    return out;
+  }
+
+  function skeletonSection() {
+    return '<section class="card" aria-busy="true" aria-label="Loading">' +
+      '<span class="skeleton skeleton-text skeleton-text--lg" style="margin-bottom:16px" aria-hidden="true"></span>' +
+      skeletonRows(4) +
+      '</section>';
+  }
+
   ensureBootstrapCss();
   window.BakbakUI = {
     confirm: confirmDialog,
@@ -619,5 +670,10 @@
     enhanceAllSelects: enhanceAllSelects,
     upgradeSelect: enhanceSelect,
     createSelect: createSelect,
+    skeletonText: skeletonText,
+    skeletonCards: skeletonCards,
+    skeletonRows: skeletonRows,
+    skeletonTableRows: skeletonTableRows,
+    skeletonSection: skeletonSection,
   };
 })();

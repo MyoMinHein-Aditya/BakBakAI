@@ -299,15 +299,23 @@
       <div class="dash-split">
         <section class="card" aria-labelledby="replies-heading">
           <h2 class="sub" id="replies-heading">Replies so far</h2>
-          <div id="replies-body">
-            <p class="hint">Loading reply breakdown...</p>
+          <div id="replies-body" aria-busy="true">
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+              <span class="skeleton skeleton-text" style="height:12px;width:100%" aria-hidden="true"></span>
+              <span class="skeleton skeleton-text skeleton-text--sm" style="width:72%" aria-hidden="true"></span>
+              <span class="skeleton skeleton-text skeleton-text--sm" style="width:54%" aria-hidden="true"></span>
+            </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="wallet-heading">
           <h2 class="sub" id="wallet-heading">Wallet balance</h2>
-          <div id="wallet-body">
-            <p class="hint">Loading wallet...</p>
+          <div id="wallet-body" aria-busy="true">
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+              <span class="skeleton skeleton-text skeleton-text--lg" style="width:45%" aria-hidden="true"></span>
+              <span class="skeleton skeleton-text" style="width:78%" aria-hidden="true"></span>
+              <span class="skeleton skeleton-text skeleton-text--sm" style="width:50%" aria-hidden="true"></span>
+            </div>
           </div>
         </section>
       </div>
@@ -317,10 +325,10 @@
           <h2 class="sub" id="events-heading">Events Overview</h2>
           <span class="events-count" id="events-count">Loading events...</span>
         </div>
-        <div id="events-container">
-          <div class="empty-state">
-            <p class="empty-desc">Loading your events from the server...</p>
-          </div>
+        <div id="events-container" aria-busy="true">
+          <div class="skeleton-row"><span class="skeleton skeleton-text" style="width:82%"></span><span class="skeleton skeleton-text" style="width:65%"></span><span class="skeleton skeleton-text" style="width:58%"></span><span class="skeleton skeleton-text" style="width:50%"></span></div>
+          <div class="skeleton-row"><span class="skeleton skeleton-text" style="width:74%"></span><span class="skeleton skeleton-text" style="width:70%"></span><span class="skeleton skeleton-text" style="width:52%"></span><span class="skeleton skeleton-text" style="width:46%"></span></div>
+          <div class="skeleton-row"><span class="skeleton skeleton-text" style="width:88%"></span><span class="skeleton skeleton-text" style="width:60%"></span><span class="skeleton skeleton-text" style="width:64%"></span><span class="skeleton skeleton-text" style="width:54%"></span></div>
         </div>
       </section>
     </div>
@@ -608,6 +616,16 @@
         }
       });
     }).catch(function (err) {
+      ['stat-events', 'stat-total', 'stat-calls', 'stat-attending', 'stat-declined', 'stat-pending'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.querySelector('.skel-line')) el.textContent = '—';
+      });
+      var rb = document.getElementById('replies-body');
+      if (rb && rb.querySelector('.skeleton')) { rb.innerHTML = '<p class="hint">Unable to load reply breakdown.</p>'; rb.removeAttribute('aria-busy'); }
+      var wb = document.getElementById('wallet-body');
+      if (wb && wb.querySelector('.skeleton')) { wb.innerHTML = '<p class="hint">Unable to load wallet.</p>'; wb.removeAttribute('aria-busy'); }
+      var ec = document.getElementById('events-container');
+      if (ec && ec.querySelector('.skeleton')) { ec.innerHTML = '<div class="empty-state"><p class="empty-desc">Unable to load events.</p></div>'; ec.removeAttribute('aria-busy'); }
       if (err && err.message !== 'Authentication required') {
         showError(err.message || 'Unable to load dashboard.');
       }
