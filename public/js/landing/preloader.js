@@ -32,9 +32,10 @@ export function runPreloader() {
     function leave() {
       finished = true;
       counter.textContent = '100';
-      preloader.classList.add('is-done');
-      setTimeout(() => root.classList.add('is-ready'), 520);
-      setTimeout(() => { reveal(preloader); resolve(); }, 1050);
+      preloader.classList.add('is-fading');
+      setTimeout(() => preloader.classList.add('is-done'), 200);
+      setTimeout(() => root.classList.add('is-ready'), 700);
+      setTimeout(() => { reveal(preloader); resolve(); }, 1220);
     }
 
     function step(now) {

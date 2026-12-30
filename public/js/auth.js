@@ -175,7 +175,7 @@
       this.rootElement.innerHTML =
         '<div class="auth">' +
         '<header class="auth-top">' +
-        '<a href="/" aria-label="BakBak.ai home"><img class="auth-logo" src="assets/logo.svg" alt="BakBak.ai"></a>' +
+        '<a href="/" aria-label="BakBak.ai home"><img src="/assets/logo.png" alt="BakBak.ai" class="brand-logo" /></a>' +
         '<a class="auth-home" href="/">Back to home</a></header>' +
         '<main class="auth-main">' + this.formMarkup() + this.previewMarkup() + '</main></div>';
 

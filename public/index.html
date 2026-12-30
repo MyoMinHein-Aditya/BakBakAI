@@ -38,15 +38,17 @@
   .kd-num-k { font-size: 14px; line-height: 20px; color: #52525b; }
   @media (max-width: 1100px) { .kd-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kd-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kd-num:nth-child(3) { border-left: none; padding-left: 0; } }
   @media (max-width: 767px) { .kd-blocks { grid-template-columns: minmax(0, 1fr); } .kd-numbers { grid-template-columns: minmax(0, 1fr); } .kd-num, .kd-num:nth-child(3) { border-left: none; padding: 20px 0; border-top: 1px solid rgba(17,17,19,.12); } .kd-num:first-child { border-top: none; } }
-  @media (max-width: 480px) { .top .logo { width: 136px; height: auto; } .top-inner { gap: 10px; } .top-links { gap: 12px; font-size: 14px; } .top-links a { white-space: nowrap; } .top-links .btn-small { padding: 0 12px; height: 36px; font-size: 13px; } }
+  @media (max-width: 480px) { .top .logo { width: 136px; height: auto; } .top .brand-logo, .pre-top .preloader-logo { height: 24px; width: auto; } .top-inner { gap: 10px; } .top-links { gap: 12px; font-size: 14px; } .top-links a { white-space: nowrap; } .top-links .btn-small { padding: 0 12px; height: 36px; font-size: 13px; } }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <div class="preloader" id="preloader" aria-hidden="true">
-  <p class="pre-word">BakBak<i>.ai</i></p>
-  <p class="pre-tag">We do the talking</p>
+  <div class="wrap pre-top">
+    <div class="pre-word"><img src="/assets/logo.png" alt="BakBak.ai" class="brand-logo preloader-logo" /></div>
+    <p class="pre-tag">We do the talking</p>
+  </div>
   <p class="pre-count"><span id="pre-num">0</span><small>%</small></p>
 </div>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -55,7 +57,7 @@
 <header class="top" id="top">
   <div class="wrap top-inner">
     <a href="/" aria-label="BakBak.ai home">
-      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+      <img src="/assets/logo.png" alt="BakBak.ai" class="brand-logo" />
     </a>
     <nav class="top-links" aria-label="Main">
       <a class="hide-s" href="#how">How it works</a>
