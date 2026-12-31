@@ -21,6 +21,7 @@ export const BOLNA_VERIFIED_SPEAKERS: ReadonlySet<string> = new Set([
 export const PROVIDER_SPEAKER_SUPPORT: Record<ActiveVoiceProvider, ReadonlySet<string> | null> = {
   bolna: BOLNA_VERIFIED_SPEAKERS,
   exotel: null,
+  plivo: null,
   demo: null,
   sarvam: null,
 };
@@ -28,6 +29,7 @@ export const PROVIDER_SPEAKER_SUPPORT: Record<ActiveVoiceProvider, ReadonlySet<s
 const PROVIDER_LABELS: Record<ActiveVoiceProvider, string> = {
   bolna: "Bolna",
   exotel: "Exotel",
+  plivo: "Plivo",
   demo: "Demo",
   sarvam: "Sarvam",
 };
@@ -41,6 +43,7 @@ export function resolveActiveVoiceProvider(
   if (
     rawProvider === "bolna" ||
     rawProvider === "exotel" ||
+    rawProvider === "plivo" ||
     rawProvider === "demo" ||
     rawProvider === "sarvam"
   ) {

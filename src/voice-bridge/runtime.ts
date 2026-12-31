@@ -18,6 +18,9 @@ import {
   updateBrowserWebCallSession,
   type WebCallTokenPayload,
 } from "@/modules/voice/web-call-session";
+import { hangupPlivoCall, verifyPlivoStreamToken } from "@/modules/telephony/plivo.adapter";
+import { plivoStreamProtocol } from "@/modules/voice/plivo-protocol";
+import { exotelStreamProtocol } from "@/modules/voice/stream-protocol";
 import { buildCallRecordFromEventContext } from "@/voice-bridge/call-record-builder";
 import { CallSession, type CallRecord } from "@/modules/voice/session";
 import { createDefaultProviderRegistry, type AiProviderBundle } from "@/modules/voice/providers/registry";
@@ -32,12 +35,16 @@ function requireEnv(name: string, value: string | undefined): string {
 export function getRuntime() {
   const env = getServerEnv();
   const providers: AiProviderBundle = createDefaultProviderRegistry().resolve(env);
-  const exotel = {
-    accountSid: requireEnv("EXOTEL_ACCOUNT_SID", env.EXOTEL_ACCOUNT_SID),
-    apiKey: requireEnv("EXOTEL_API_KEY", env.EXOTEL_API_KEY),
-    apiToken: requireEnv("EXOTEL_API_TOKEN", env.EXOTEL_API_TOKEN),
-    subdomain: env.EXOTEL_SUBDOMAIN,
-  };
+  // Exotel is optional: a Plivo-only bridge runs without its credentials.
+  const exotel =
+    env.VOICE_PROVIDER === "plivo" && !env.EXOTEL_ACCOUNT_SID
+      ? null
+      : {
+          accountSid: requireEnv("EXOTEL_ACCOUNT_SID", env.EXOTEL_ACCOUNT_SID),
+          apiKey: requireEnv("EXOTEL_API_KEY", env.EXOTEL_API_KEY),
+          apiToken: requireEnv("EXOTEL_API_TOKEN", env.EXOTEL_API_TOKEN),
+          subdomain: env.EXOTEL_SUBDOMAIN,
+        };
   return { env, providers, exotel };
 }
 
@@ -91,7 +98,7 @@ export async function loadCallFromDb(callSid: string): Promise<{
   let attempt;
   try {
     attempt = await prisma.callAttempt.findFirst({
-      where: { providerCallSid: callSid, provider: "exotel" },
+      where: { providerCallSid: callSid, provider: { in: ["exotel", "plivo"] } },
       select: {
         id: true,
         callJob: {
@@ -363,7 +370,7 @@ export interface SocketLike {
 export async function countOpenCalls(): Promise<number> {
   return prisma.callAttempt.count({
     where: {
-      provider: "exotel",
+      provider: { in: ["exotel", "plivo"] },
       answeredAt: { not: null },
       endReason: null,
       deadlineAt: { gt: new Date() },
@@ -371,7 +378,32 @@ export async function countOpenCalls(): Promise<number> {
   });
 }
 
-export function attachCall(ws: SocketLike): void {
+export type StreamProvider = "exotel" | "plivo";
+
+/** Plivo credentials, read only when a Plivo call needs them so Exotel-only setups still start. */
+function getPlivoCredentials(): { authId: string; authToken: string } {
+  const env = getServerEnv();
+  return {
+    authId: requireEnv("PLIVO_AUTH_ID", env.PLIVO_AUTH_ID),
+    authToken: requireEnv("PLIVO_AUTH_TOKEN", env.PLIVO_AUTH_TOKEN),
+  };
+}
+
+/** Checks the signed stream URL that our Plivo answer XML produced. */
+export function isAuthorisedPlivoStream(requestUuid: string | null, token: string | null): boolean {
+  const env = getServerEnv();
+  if (!env.PLIVO_AUTH_TOKEN || !requestUuid || !token) return false;
+  return verifyPlivoStreamToken(env.PLIVO_AUTH_TOKEN, requestUuid, token);
+}
+
+export interface AttachOptions {
+  provider?: StreamProvider;
+  /** The stored providerCallSid for this call (Plivo: the RequestUUID from the signed stream URL). */
+  providerCallKey?: string;
+}
+
+export function attachCall(ws: SocketLike, options: AttachOptions = {}): void {
+  const provider = options.provider ?? "exotel";
   const { env, providers, exotel } = getRuntime();
   const usageGuard = getUsageGuard();
   const sessionId = randomUUID();
@@ -379,6 +411,8 @@ export function attachCall(ws: SocketLike): void {
   health.activeCalls += 1;
   health.totalCalls += 1;
   const session = new CallSession({
+    protocol: provider === "plivo" ? plivoStreamProtocol : exotelStreamProtocol,
+    providerCallKey: options.providerCallKey,
     send: (text) => {
       if (ws.readyState === ws.OPEN) ws.send(text);
     },
@@ -394,9 +428,16 @@ export function attachCall(ws: SocketLike): void {
     },
     finish: async ({ callSid, transcript, endReason, rsvp: capturedRsvp }) => {
       const rsvp = capturedRsvp ? { ...capturedRsvp, confidence: null } : null;
-      await webhooks.recordBridgeOutcome({ providerCallSid: callSid, transcript, rsvp, endReason });
+      await webhooks.recordBridgeOutcome({ providerCallSid: callSid, provider, transcript, rsvp, endReason });
     },
     hangup: async (callSid) => {
+      if (provider === "plivo") {
+        // callSid is the stream's CallUUID here, which is what Plivo's hangup needs.
+        const result = await hangupPlivoCall(getPlivoCredentials(), callSid);
+        if (!result.ok) logger.warn("Plivo hangup did not confirm", { error: result.error });
+        return;
+      }
+      if (!exotel) return;
       const result = await hangupExotelCall(exotel, callSid);
       if (!result.ok) {
         logger.warn("Exotel hangup did not confirm", {
@@ -943,6 +984,7 @@ export async function sweepOverdueCalls(deps?: {
 
   try {
     const { exotel } = getRuntime();
+    if (!exotel) return 0;
     const overdue = await prisma.callAttempt.findMany({
       where: {
         provider: "exotel",

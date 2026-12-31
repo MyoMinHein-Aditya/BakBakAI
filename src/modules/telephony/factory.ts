@@ -9,6 +9,7 @@ import {
   createExotelTelephonyAdapter,
   exotelStatusCallbackUrl,
 } from "@/modules/telephony/exotel.adapter";
+import { createPlivoTelephonyAdapter } from "@/modules/telephony/plivo.adapter";
 import { createDemoTelephonyAdapter } from "@/modules/telephony/demo.adapter";
 import { createSarvamTelephonyAdapter } from "@/modules/telephony/sarvam.adapter";
 import type { TelephonyAdapter } from "@/modules/telephony/telephony.types";
@@ -29,6 +30,10 @@ type VoiceEnv = Pick<
   & Partial<
     Pick<
       ServerEnv,
+      | "PLIVO_AUTH_ID"
+      | "PLIVO_AUTH_TOKEN"
+      | "PLIVO_FROM_NUMBER"
+      | "PLIVO_TELEPHONY_ENABLED"
       | "EXOTEL_ACCOUNT_SID"
       | "EXOTEL_API_KEY"
       | "EXOTEL_API_TOKEN"
@@ -108,9 +113,60 @@ export function createTelephonyAdapter(env: VoiceEnv): TelephonyAdapter {
       });
     }
 
+    case "plivo": {
+      if (!env.PLIVO_TELEPHONY_ENABLED) {
+        throw new ConflictError(
+          "VOICE_PROVIDER is plivo but PLIVO_TELEPHONY_ENABLED is not true, so no real calls will be placed."
+        );
+      }
+      const missing = (
+        [
+          ["PLIVO_AUTH_ID", env.PLIVO_AUTH_ID],
+          ["PLIVO_AUTH_TOKEN", env.PLIVO_AUTH_TOKEN],
+          ["PLIVO_FROM_NUMBER", env.PLIVO_FROM_NUMBER],
+        ] as const
+      )
+        .filter(([, value]) => !value)
+        .map(([name]) => name);
+      if (missing.length > 0) {
+        throw new ConflictError(`Plivo is not configured. Missing: ${missing.join(", ")}`);
+      }
+      const answerUrl = plivoAnswerUrl(env.NEXT_PUBLIC_APP_URL);
+      if (!answerUrl) {
+        throw new ConflictError(
+          "Plivo must fetch call instructions from a public URL. NEXT_PUBLIC_APP_URL is local, so calls cannot connect."
+        );
+      }
+      return createPlivoTelephonyAdapter({
+        authId: env.PLIVO_AUTH_ID!,
+        authToken: env.PLIVO_AUTH_TOKEN!,
+        fromNumber: env.PLIVO_FROM_NUMBER!,
+        answerUrl,
+        hangupUrl: plivoHangupUrl(env.NEXT_PUBLIC_APP_URL),
+        timeLimitSeconds: (env.MAX_CALL_SECONDS ?? 60) + 30,
+      });
+    }
+
     case "sarvam":
       return createSarvamTelephonyAdapter();
   }
+}
+
+function isLocalUrl(appUrl: string): boolean {
+  const url = new URL(appUrl);
+  return url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname.endsWith(".local");
+}
+
+/** Where Plivo fetches the call's XML. Undefined while the app is only reachable locally. */
+export function plivoAnswerUrl(appUrl: string): string | undefined {
+  if (isLocalUrl(appUrl)) return undefined;
+  return new URL("/api/voice/plivo/answer", new URL(appUrl).origin).toString();
+}
+
+/** Where Plivo posts the hangup. Undefined while the app is only reachable locally. */
+export function plivoHangupUrl(appUrl: string): string | undefined {
+  if (isLocalUrl(appUrl)) return undefined;
+  return new URL("/api/v1/webhooks/plivo/hangup", new URL(appUrl).origin).toString();
 }
 
 /** Where Bolna posts call updates. Only set when the app is reachable from the internet. */

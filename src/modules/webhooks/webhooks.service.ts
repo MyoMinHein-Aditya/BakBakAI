@@ -1,3 +1,4 @@
+import { parsePlivoHangupWebhook } from "@/modules/webhooks/plivo.webhook";
 import { walletCallBilling, type CallBilling } from "@/modules/wallet";
 import { getAccountAccessStatus } from "@/modules/wallet/access";
 import { deductTrialCreditForCompletedCall } from "@/modules/wallet/trial";
@@ -120,6 +121,7 @@ export interface WebhooksService {
    */
   recordBridgeOutcome(input: {
     providerCallSid: string;
+    provider?: "exotel" | "plivo";
     transcript: string | null;
     rsvp: ExtractedRsvp | null;
     endReason: string | null;
@@ -132,6 +134,8 @@ export interface WebhooksService {
   ): Promise<ProcessWebhookResult>;
   /** The same update read from `GET /executions/{id}` instead of a webhook. Already trusted. */
   processBolnaExecution(execution: unknown): Promise<ProcessWebhookResult>;
+  /** Plivo hangup callback. The caller must verify the Plivo signature first. */
+  processPlivoHangupWebhook(payload: Record<string, unknown>): Promise<ProcessWebhookResult>;
 }
 
 export function createWebhooksService(
@@ -240,7 +244,9 @@ export function createWebhooksService(
 
       // Trial calls deduct 1 trial credit atomically on connected completion; paid calls bill per minute.
       if (
-        (normalized.provider === "bolna" || normalized.provider === "exotel") &&
+        (normalized.provider === "bolna" ||
+          normalized.provider === "exotel" ||
+          normalized.provider === "plivo") &&
         normalized.status === "COMPLETED" &&
         normalized.durationSeconds &&
         normalized.durationSeconds > 0
@@ -316,7 +322,7 @@ export function createWebhooksService(
         eventId: attempt.callJob.eventId,
         guestId: attempt.callJob.guestId,
         callAttemptId: attempt.id,
-        provider: "exotel",
+        provider: input.provider ?? "exotel",
         transcript: input.transcript,
         detectedLanguage: "hi-IN",
         rawPayload: { source: "voice-bridge", endReason: input.endReason },
@@ -370,6 +376,10 @@ export function createWebhooksService(
     async processBolnaWebhook(headers, urlToken, rawPayload) {
       verifyBolnaWebhookSecret(headers, urlToken);
       return applyWebhook(parseBolnaExecution(rawPayload));
+    },
+
+    async processPlivoHangupWebhook(payload) {
+      return applyWebhook(parsePlivoHangupWebhook(payload));
     },
 
     async processBolnaExecution(execution) {

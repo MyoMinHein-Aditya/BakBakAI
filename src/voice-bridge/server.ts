@@ -14,9 +14,12 @@ import {
   countOpenCalls,
   getRuntime,
   health,
+  isAuthorisedPlivoStream,
   percentile,
   sweepOverdueCalls,
 } from "@/voice-bridge/runtime";
+import { PLIVO_MEDIA_PATH } from "@/modules/telephony/plivo.adapter";
+import { proxyToApp } from "@/voice-bridge/app-proxy";
 
 let runtime: ReturnType<typeof getRuntime>;
 try {
@@ -35,6 +38,9 @@ const http = createServer((request, response) => {
     });
     return;
   }
+  // Plivo's answer and hangup callbacks go to the app, so one tunnel can serve both.
+  const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+  if (proxyToApp(env.VOICE_APP_ORIGIN, request, response, pathname)) return;
   const safePath = (request.url ?? "/").split("?")[0]?.replace(/\/t\/[^/]+/, "/t/[REDACTED]") ?? "/";
   logger.warn("Voice bridge received non-upgrade HTTP request", {
     method: request.method ?? "GET",
@@ -93,6 +99,27 @@ http.on("upgrade", (request, socket, head) => {
     }
     logger.info("Voice bridge accepted Web Call upgrade", { sessionId: verified.sessionId });
     wss.handleUpgrade(request, socket, head, (ws) => attachBrowserWebCall(ws, verified));
+    return;
+  }
+
+  // Plivo streams carry a signed request id in the URL; Exotel sends credentials.
+  if (parsedUrl?.pathname === PLIVO_MEDIA_PATH) {
+    const requestUuid = parsedUrl.searchParams.get("request_uuid");
+    if (!isAuthorisedPlivoStream(requestUuid, parsedUrl.searchParams.get("sig"))) {
+      logger.warn("Voice bridge rejected Plivo upgrade", { status: 401, path: safePath });
+      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    if (health.activeCalls >= env.VOICE_MAX_CONCURRENT_CALLS) {
+      health.rejectedCalls += 1;
+      socket.write("HTTP/1.1 503 Service Unavailable\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(request, socket, head, (ws) =>
+      attachCall(ws, { provider: "plivo", providerCallKey: requestUuid ?? undefined })
+    );
     return;
   }
 

@@ -68,7 +68,7 @@ export const envSchema = z.object({
 
   // Voice provider for outbound calls. `demo` never places a real call.
   // `bolna` is the live provider for now; `sarvam` is reserved for a later integration.
-  VOICE_PROVIDER: z.enum(["demo", "bolna", "exotel", "sarvam"]).default("demo"),
+  VOICE_PROVIDER: z.enum(["demo", "bolna", "exotel", "plivo", "sarvam"]).default("demo"),
 
   // Pay-as-you-go price of one started minute of a live call, in paise, GST included. 600 = Rs 6.
   CALL_PRICE_PAISE: z.coerce.number().int().min(0).default(600),
@@ -119,6 +119,17 @@ export const envSchema = z.object({
   LLM_MODEL: z.string().trim().min(1).optional(),
   TTS_MODEL: z.string().trim().min(1).optional(),
 
+  // Plivo (direct, no Bolna). Real calls need VOICE_PROVIDER=plivo and PLIVO_TELEPHONY_ENABLED=true.
+  // The Auth Token is a secret: keep it in the environment, never in git or chat.
+  PLIVO_AUTH_ID: z.string().min(1).optional(),
+  PLIVO_AUTH_TOKEN: z.string().min(1).optional(),
+  /** E.164 number Plivo calls from, for example +910000000000. */
+  PLIVO_FROM_NUMBER: z.string().regex(/^\+[1-9]\d{6,14}$/).optional(),
+  PLIVO_TELEPHONY_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+
   // Sarvam voice models used by the Exotel voice bridge (STT + TTS only).
   SARVAM_STT_MODEL: z.string().min(1).default("saaras:v4"),
   SARVAM_TTS_MODEL: z.string().min(1).default("bulbul:v4-flash"),
@@ -155,6 +166,8 @@ export const envSchema = z.object({
   VOICE_BRIDGE_PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   /** Public wss:// address of the bridge, shown in the setup check. Set in the Exotel applet, not sent per call. */
   VOICE_BRIDGE_PUBLIC_URL: z.string().min(1).optional(),
+  /** Where the bridge forwards Plivo's HTTP callbacks (answer, hangup). Local Next server by default. */
+  VOICE_APP_ORIGIN: z.string().url().default("http://localhost:3000"),
   /** Dedicated stream authentication token for Exotel Voicebot WebSocket upgrades (?token=...). */
   VOICE_BRIDGE_STREAM_TOKEN: z.string().min(1).optional(),
   /** Hard limit of an Exotel call, counted from the moment the guest answers. */

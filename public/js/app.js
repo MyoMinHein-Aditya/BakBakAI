@@ -2331,13 +2331,16 @@
       return '<section class="card" aria-labelledby="phone-title">' +
         '<div class="crumb">Isolated Testing Workflow</div>' +
         '<h2 id="phone-title" class="sub" style="margin-top:6px">Single Test Call</h2>' +
-        '<p class="hint">Places <strong>one isolated outbound call</strong> to one authorized test guest (no bulk campaign, no automatic retries). Paid wallet: <strong>' + escapeHtml(balanceText) + '</strong> (min ' + escapeHtml(minCost) + ' when on paid plan).</p>' +
+        '<p class="hint">Places <strong>one isolated outbound call</strong> to an authorized test guest or your own number (no bulk campaign, no automatic retries). Paid wallet: <strong>' + escapeHtml(balanceText) + '</strong> (min ' + escapeHtml(minCost) + ' when on paid plan).</p>' +
         trialNotice +
         '<div class="field" style="margin-top:16px;max-width:420px">' +
         '<label class="label" for="test-guest">Authorized test guest</label>' +
         '<select id="test-guest" class="select">' + guestOptions + '</select></div>' +
+        '<div class="field" style="margin-top:12px;max-width:420px">' +
+        '<label class="label" for="test-phone">Or call a number you type, such as your own</label>' +
+        '<input id="test-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210"></div>' +
         '<label class="check" style="margin-top:14px"><input type="checkbox" id="confirm-single-call">' +
-        '<span>I confirm this will place one real paid Single Test Call to the selected guest.</span></label>' +
+        '<span>I confirm this will place one real paid Single Test Call to the number above.</span></label>' +
         '<div class="actions" style="margin-top:14px">' +
         '<button class="btn btn-primary" id="call-me-now" type="button" disabled>Place Single Test Call</button>' +
         '<a class="btn" href="/billing">Check Wallet &amp; Packages</a></div>' +
@@ -2445,9 +2448,13 @@
       const confirmSingle = this.select('#confirm-single-call');
       const guestSelect = this.select('#test-guest');
       const callBtn = this.select('#call-me-now');
+      const phoneInput = this.select('#test-phone');
+      const typedPhone = () => (phoneInput ? phoneInput.value.trim() : '');
       const syncCallBtn = () => {
-        callBtn.disabled = !(confirmSingle && confirmSingle.checked && guestSelect && guestSelect.value);
+        const hasNumber = Boolean(typedPhone() || (guestSelect && guestSelect.value));
+        callBtn.disabled = !(confirmSingle && confirmSingle.checked && hasNumber);
       };
+      if (phoneInput) phoneInput.addEventListener('input', syncCallBtn);
       if (confirmSingle) confirmSingle.addEventListener('change', syncCallBtn);
       if (guestSelect) guestSelect.addEventListener('change', syncCallBtn);
       syncCallBtn();
@@ -2474,7 +2481,7 @@
             try {
               const env = await this.api.post('/calls/test', {
                 eventId: this.state.eventId,
-                guestId: guestSelect.value,
+                ...(typedPhone() ? { phone: typedPhone() } : { guestId: guestSelect.value }),
                 confirmPaidCall: true
               });
               this.lastTestResult = env.data;
