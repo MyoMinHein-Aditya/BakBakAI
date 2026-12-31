@@ -241,6 +241,7 @@ describe("Auth.js v5 Security & QA Suite", () => {
         role: "host",
         email: "host@bakbak.ai",
         name: "Host",
+        isSuperAdmin: false,
       });
     });
   });

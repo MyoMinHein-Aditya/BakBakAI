@@ -1,6 +1,7 @@
 import { ok, withApiHandler } from "@/lib/api-response";
 import { requireAuth } from "@/modules/auth";
 import { createUserService, prismaUserRepository } from "@/modules/users";
+import { isSuperAdminProfile } from "@/modules/wallet";
 
 const userService = createUserService(prismaUserRepository);
 
@@ -13,5 +14,6 @@ export const GET = withApiHandler(async (request) => {
     role: profile.role,
     email: profile.email,
     name: profile.name,
+    isSuperAdmin: isSuperAdminProfile(profile.role, profile.email),
   });
 });

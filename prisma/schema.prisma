@@ -97,7 +97,11 @@ model User {
   phoneE164     String?   @unique @map("phone_e164")
   name          String?
   image         String?
+  /// Set only for accounts created with email and password (scrypt).
+  passwordHash  String?   @map("password_hash")
   role          UserRole  @default(HOST)
+  /// Pay-as-you-go wallet balance in paise (100 paise = 1 rupee), GST included.
+  balancePaise  Int       @default(0) @map("balance_paise")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
   deletedAt     DateTime? @map("deleted_at")
@@ -116,9 +120,36 @@ model User {
   optOuts       OptOut[]
   exportJobs    ExportJob[]
   auditLogs     AuditLog[]
+  walletTransactions WalletTransaction[]
 
   @@index([deletedAt])
   @@map("users")
+}
+
+enum WalletTransactionType {
+  TOPUP
+  CALL_CHARGE
+  ADJUSTMENT
+}
+
+/// Append-only ledger. `amountPaise` is signed: credits are positive, charges negative.
+model WalletTransaction {
+  id                String                @id @default(uuid())
+  userId            String                @map("user_id")
+  type              WalletTransactionType
+  amountPaise       Int                   @map("amount_paise")
+  balanceAfterPaise Int                   @map("balance_after_paise")
+  note              String?
+  /// Set on call charges. Unique, so one call is never billed twice.
+  callAttemptId     String?               @unique @map("call_attempt_id")
+  /// Super admin who made a manual top-up or adjustment.
+  createdById       String?               @map("created_by_id")
+  createdAt         DateTime              @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("wallet_transactions")
 }
 
 model Account {
@@ -351,6 +382,12 @@ model CallAttempt {
   recordingKey    String?    @map("recording_key")
   startedAt       DateTime?  @map("started_at")
   endedAt         DateTime?  @map("ended_at")
+  /** When the guest picked up (set by the voice bridge). */
+  answeredAt      DateTime?  @map("answered_at")
+  /** answeredAt + MAX_CALL_SECONDS. Survives restarts so a sweeper can still hang the call up. */
+  deadlineAt      DateTime?  @map("deadline_at")
+  /** Why the bridge ended the call, for example MAX_DURATION_REACHED. */
+  endReason       String?    @map("end_reason")
   errorCode       String?    @map("error_code")
   errorMessage    String?    @map("error_message")
   createdAt       DateTime   @default(now()) @map("created_at")
@@ -367,6 +404,7 @@ model CallAttempt {
   @@unique([provider, providerCallSid])
   @@index([userId, status])
   @@index([status, startedAt])
+  @@index([deadlineAt])
   @@map("call_attempts")
 }
 
