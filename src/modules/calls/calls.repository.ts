@@ -19,11 +19,17 @@ export interface CampaignWithEventRecord {
   languageCode: string | null;
   metadata: unknown;
   startedAt: Date | null;
+  voiceProfile: { speakerId: string; languageCode: string } | null;
   event: {
     id: string;
+    title: string;
+    startsAt: Date;
+    venue: string | null;
+    timezone: string;
     deletedAt: Date | null;
     scriptTemplate: string | null;
     languageCode: string | null;
+    user: { name: string | null };
   };
 }
 
@@ -64,6 +70,8 @@ export interface CallsRepository extends DemoCallPersistence {
     idempotencyKey: string;
     maxAttempts: number;
   }): Promise<{ job: CallJobCreateRecord; created: boolean }>;
+  /** Merges keys into the campaign's metadata JSON, for example the Bolna agent id. */
+  saveCampaignMetadata(campaignId: string, changes: Record<string, unknown>): Promise<void>;
   markCampaignActive(campaignId: string, startedAt: Date): Promise<{
     id: string;
     eventId: string;
@@ -140,12 +148,18 @@ export function createPrismaCallsRepository(): CallsRepository {
           languageCode: true,
           metadata: true,
           startedAt: true,
+          voiceProfile: { select: { speakerId: true, languageCode: true } },
           event: {
             select: {
               id: true,
+              title: true,
+              startsAt: true,
+              venue: true,
+              timezone: true,
               deletedAt: true,
               scriptTemplate: true,
               languageCode: true,
+              user: { select: { name: true } },
             },
           },
         },
@@ -227,6 +241,21 @@ export function createPrismaCallsRepository(): CallsRepository {
       });
 
       return { job: created, created: true };
+    },
+
+    async saveCampaignMetadata(campaignId, changes) {
+      const current = await prisma.campaign.findUnique({
+        where: { id: campaignId },
+        select: { metadata: true },
+      });
+      const existing =
+        current?.metadata && typeof current.metadata === "object" && !Array.isArray(current.metadata)
+          ? (current.metadata as Record<string, unknown>)
+          : {};
+      await prisma.campaign.update({
+        where: { id: campaignId },
+        data: { metadata: { ...existing, ...changes } as Prisma.InputJsonValue },
+      });
     },
 
     async markCampaignActive(campaignId, startedAt) {

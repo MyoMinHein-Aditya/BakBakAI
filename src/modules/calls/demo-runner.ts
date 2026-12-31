@@ -1,6 +1,6 @@
 import { logger } from "@/lib/logger";
 import { pingRedis } from "@/lib/redis";
-import type { TelephonyAdapter } from "@/modules/telephony";
+import type { CallEventContext, TelephonyAdapter } from "@/modules/telephony";
 import { buildIdempotencyKey, buildJobId, getQueue } from "@/workers/queues";
 
 export const DEMO_MAX_CONCURRENT_CALLS = 2;
@@ -17,6 +17,10 @@ export interface DemoCallJobTarget {
   preferredLanguage: string | null;
   scriptTemplate: string | null;
   attemptCount: number;
+  /** Event details for a live provider's prompt. Not needed by the demo. */
+  context?: CallEventContext;
+  /** Agent a live provider should use for this call. */
+  agentId?: string;
 }
 
 export interface DemoCallPersistence {
@@ -33,9 +37,9 @@ export interface DemoCallPersistence {
     data: {
       provider: string;
       providerCallSid: string;
-      status: "COMPLETED" | "FAILED" | "BUSY" | "NO_ANSWER";
+      status: "INITIATED" | "COMPLETED" | "FAILED" | "BUSY" | "NO_ANSWER";
       durationSeconds: number | null;
-      endedAt: Date;
+      endedAt: Date | null;
       errorCode?: string;
       errorMessage?: string;
     }
@@ -109,7 +113,9 @@ async function runSingleDemoJob(
   adapter: TelephonyAdapter,
   persistence: DemoCallPersistence
 ): Promise<void> {
-  const maxAttempts = DEMO_MAX_RETRIES + 1; // 2 total attempts
+  const isLive = adapter.mode === "LIVE_PROVIDER";
+  // A live call is tried once here. The provider reports the outcome on its webhook.
+  const maxAttempts = isLive ? 1 : DEMO_MAX_RETRIES + 1; // demo: 2 total attempts
   let attemptNo = job.attemptCount;
 
   while (attemptNo < maxAttempts) {
@@ -139,7 +145,9 @@ async function runSingleDemoJob(
       guestName: job.guestName,
       scriptTemplate: job.scriptTemplate,
       languageCode: job.preferredLanguage,
-      mode: "DEMO_SIMULATION",
+      mode: adapter.mode,
+      context: job.context,
+      agentId: job.agentId,
     });
 
     await persistence.completeAttempt(attempt.id, {
@@ -147,7 +155,7 @@ async function runSingleDemoJob(
       providerCallSid: result.providerCallSid,
       status: result.status,
       durationSeconds: result.durationSeconds,
-      endedAt: new Date(),
+      endedAt: result.status === "INITIATED" ? null : new Date(),
       errorCode: result.errorCode,
       errorMessage: result.errorMessage,
     });
@@ -159,6 +167,17 @@ async function runSingleDemoJob(
       guestId: job.guestId,
       callAttemptId: attempt.id,
     });
+
+    if (result.status === "INITIATED") {
+      // Accepted by the live provider. Its webhook finishes the attempt and the job.
+      await persistence.updateCallJob(job.callJobId, {
+        status: "INITIATED",
+        attemptCount: attemptNo,
+        lastErrorCode: null,
+        lastErrorMessage: null,
+      });
+      return;
+    }
 
     if (result.status === "COMPLETED") {
       if (result.simulatedTranscript) {

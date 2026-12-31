@@ -86,14 +86,21 @@ function createInMemoryCallsRepo(guestCount = 6): {
         languageCode: "hi-IN",
         metadata: null,
         startedAt: null,
+        voiceProfile: null,
         event: {
           id: "evt_1",
+          title: "Sangeet",
+          startsAt: new Date("2027-01-10T18:00:00.000Z"),
+          venue: "Hall 2",
+          timezone: "Asia/Kolkata",
           deletedAt: null,
           scriptTemplate: "Namaste",
           languageCode: "hi-IN",
+          user: { name: "Asha" },
         },
       };
     },
+    async saveCampaignMetadata() {},
     async findEligibleGuests({ limit }) {
       return guests.slice(0, limit);
     },
@@ -308,17 +315,21 @@ describe("Calls, Webhooks, RSVPs & Dashboard Summary", () => {
     const webhookEvents = new Map<string, WebhookEventRecord>();
     const attemptState: WebhookCallAttemptRecord = {
       id: "att_1",
+      userId: ACTOR_A.userId,
       callJobId: "job_1",
       status: "INITIATED",
       durationSeconds: null,
       callJob: {
         id: "job_1",
+        eventId: "evt_1",
+        guestId: "gst_1",
         status: "INITIATED",
         completedAt: null,
       },
     };
 
     const repo: WebhooksRepository = {
+      async recordCallOutcome() {},
       async findWebhookEvent(provider, providerEventId) {
         return webhookEvents.get(`${provider}:${providerEventId}`) ?? null;
       },
@@ -360,7 +371,14 @@ describe("Calls, Webhooks, RSVPs & Dashboard Summary", () => {
       },
     };
 
-    const service = createWebhooksService(repo);
+    const charged: number[] = [];
+    // Exotel calls are billed like Bolna calls now, so the test supplies a fake wallet.
+    const service = createWebhooksService(repo, {
+      async chargeCompletedCall(input) {
+        charged.push(input.durationSeconds);
+        return undefined as never;
+      },
+    });
 
     // Invalid secret rejected
     await expect(

@@ -24,7 +24,15 @@ import {
   tryEnqueueDemoCallJobs,
   type DemoCallJobTarget,
 } from "@/modules/calls/demo-runner";
-import { createDemoTelephonyAdapter, type TelephonyAdapter } from "@/modules/telephony";
+import { getServerEnv } from "@/config/env";
+import {
+  BolnaApiError,
+  createBolnaAgentClientFromEnv,
+  createTelephonyAdapter,
+  type BolnaAgentClient,
+  type TelephonyAdapter,
+} from "@/modules/telephony";
+import { walletCallBilling, type CallBilling } from "@/modules/wallet";
 import { buildIdempotencyKey } from "@/workers/queues";
 
 const STARTABLE_CAMPAIGN_STATUSES = new Set(["DRAFT", "SCHEDULED", "PAUSED"]);
@@ -49,7 +57,12 @@ export interface CallsService {
 
 export interface CreateCallsServiceOptions {
   repository?: CallsRepository;
+  /** Overrides the adapter chosen by VOICE_PROVIDER. Used in tests. */
   telephonyAdapter?: TelephonyAdapter;
+  /** Overrides the Bolna agent client. Used in tests. */
+  bolnaAgentClient?: BolnaAgentClient;
+  /** Overrides wallet billing. Used in tests. */
+  billing?: CallBilling;
   enqueueFn?: (jobs: DemoCallJobTarget[]) => Promise<"bullmq" | "db-fallback">;
 }
 
@@ -62,10 +75,60 @@ function buildMeta(page: number, limit: number, total: number): PaginationMeta {
   };
 }
 
+type CampaignForAgent = NonNullable<Awaited<ReturnType<CallsRepository["findCampaignById"]>>>;
+
+/**
+ * Makes the campaign's agent exist in the host's Bolna account with the chosen voice and
+ * script, and returns its id. `BOLNA_AGENT_ID` overrides this with a hand-made agent.
+ */
+async function ensureBolnaAgent(
+  campaign: CampaignForAgent,
+  repository: CallsRepository,
+  client?: BolnaAgentClient
+): Promise<string> {
+  const env = getServerEnv();
+  if (env.BOLNA_AGENT_ID) {
+    return env.BOLNA_AGENT_ID;
+  }
+
+  const metadata =
+    campaign.metadata && typeof campaign.metadata === "object" && !Array.isArray(campaign.metadata)
+      ? (campaign.metadata as Record<string, unknown>)
+      : {};
+  const existingAgentId = typeof metadata.bolnaAgentId === "string" ? metadata.bolnaAgentId : null;
+
+  try {
+    const bolna = client ?? createBolnaAgentClientFromEnv(env);
+    const agentId = await bolna.upsertAgent({
+      existingAgentId,
+      name: `BakBak - ${campaign.event.title}`,
+      scriptTemplate: campaign.scriptTemplate ?? campaign.event.scriptTemplate,
+      languageCode:
+        campaign.voiceProfile?.languageCode ?? campaign.languageCode ?? campaign.event.languageCode,
+      speakerId: campaign.voiceProfile?.speakerId ?? null,
+    });
+    if (agentId !== existingAgentId) {
+      await repository.saveCampaignMetadata(campaign.id, { bolnaAgentId: agentId });
+    }
+    if (metadata.bolnaExtractionsFor !== agentId) {
+      const ready = await bolna.ensureExtractions(agentId);
+      if (ready) {
+        await repository.saveCampaignMetadata(campaign.id, { bolnaExtractionsFor: agentId });
+      }
+    }
+    return agentId;
+  } catch (error) {
+    if (error instanceof BolnaApiError) {
+      throw new ConflictError(`Bolna could not save the agent: ${error.message}`);
+    }
+    throw error;
+  }
+}
+
 export function createCallsService(options: CreateCallsServiceOptions = {}): CallsService {
   const repository = options.repository ?? createPrismaCallsRepository();
-  const telephonyAdapter = options.telephonyAdapter ?? createDemoTelephonyAdapter();
   const enqueueFn = options.enqueueFn ?? tryEnqueueDemoCallJobs;
+  const billing = options.billing ?? walletCallBilling;
 
   return {
     async startDemoCampaign(actor, campaignId, input = {}) {
@@ -82,6 +145,9 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
           { status: campaign.status }
         );
       }
+
+      const telephonyAdapter = options.telephonyAdapter ?? createTelephonyAdapter(getServerEnv());
+      const isLive = telephonyAdapter.mode === "LIVE_PROVIDER";
 
       const maxDemoGuests = Math.min(Math.max(input.maxDemoGuests ?? 5, 1), 5);
       const metadataGuestIds =
@@ -103,7 +169,18 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         throw new ValidationError("No eligible guests found for this campaign");
       }
 
-      const maxAttempts = DEMO_MAX_RETRIES + 1;
+      // Live calls cost money (billed per minute when each call ends), so stop early, before
+      // touching Bolna, unless the wallet covers at least one minute per guest. Demo is free.
+      if (isLive) {
+        await billing.assertCanAfford(actor.userId, guests.length);
+      }
+
+      const agentId =
+        telephonyAdapter.provider === "bolna"
+          ? await ensureBolnaAgent(campaign, repository, options.bolnaAgentClient)
+          : null;
+
+      const maxAttempts = isLive ? 1 : DEMO_MAX_RETRIES + 1;
       let jobsCreated = 0;
       const runnableTargets: DemoCallJobTarget[] = [];
 
@@ -135,6 +212,14 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
               guest.preferredLanguage ?? campaign.languageCode ?? campaign.event.languageCode,
             scriptTemplate: campaign.scriptTemplate ?? campaign.event.scriptTemplate,
             attemptCount: job.attemptCount,
+            agentId: agentId ?? undefined,
+            context: {
+              eventTitle: campaign.event.title,
+              eventStartsAt: campaign.event.startsAt,
+              eventVenue: campaign.event.venue,
+              timezone: campaign.event.timezone,
+              hostName: campaign.event.user.name,
+            },
           });
         }
       }
@@ -159,7 +244,9 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         jobsCreated,
         jobsExecuted,
         queueBackend,
-        mode: "DEMO_SIMULATION",
+        mode: isLive ? "LIVE_PROVIDER" : "DEMO_SIMULATION",
+        provider: telephonyAdapter.provider,
+        agentId,
       };
     },
 

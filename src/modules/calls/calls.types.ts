@@ -99,5 +99,8 @@ export interface StartCampaignResult {
   jobsCreated: number;
   jobsExecuted: number;
   queueBackend: "bullmq" | "db-fallback";
-  mode: "DEMO_SIMULATION";
+  mode: "DEMO_SIMULATION" | "LIVE_PROVIDER";
+  provider: string;
+  /** Agent created or updated in the provider account (Bolna). */
+  agentId: string | null;
 }
