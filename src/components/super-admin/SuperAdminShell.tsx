@@ -153,7 +153,12 @@ export function SuperAdminShell({
         <div>
           <div style={{ padding: "0 8px 18px", borderBottom: "1px solid #E6E6E6" }}>
             <div style={{ fontFamily: "'Crimson Pro', Georgia, serif", fontSize: 28, fontWeight: 700, color: "#111113", letterSpacing: "-0.01em" }}>
-              BakBak<span style={{ color: "#721C2A", fontFamily: "Inter, sans-serif", fontSize: 17 }}>.ai</span>
+              {/* The B mark is the first letter of "BakBak". */}
+              <svg role="img" aria-label="B" viewBox="8 7 30 36" style={{ display: "inline-block", width: ".6em", height: ".72em", verticalAlign: "baseline", overflow: "visible" }}>
+                <path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <circle cx="12" cy="38" r="3.2" fill="#721C2A" />
+              </svg>
+              akBak<span style={{ color: "#721C2A", fontFamily: "Inter, sans-serif", fontSize: 17 }}>.ai</span>
             </div>
             <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#721C2A" }}>
               Super Admin Control

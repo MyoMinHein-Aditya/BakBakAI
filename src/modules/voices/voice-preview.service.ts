@@ -191,6 +191,92 @@ function enforceUserRateLimit(userId: string, now: number): void {
   existing.count += 1;
 }
 
+/** Collects one spoken line from Sarvam's streaming TTS as 16 kHz PCM. */
+export async function synthesizePcm({
+  config,
+  text,
+  speakerId,
+  languageCode,
+  speak: speakFn = speak,
+}: {
+  config: SarvamConfig;
+  text: string;
+  speakerId: string;
+  languageCode: string;
+  speak?: SpeakFn;
+}): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  const IDLE_SETTLE_MS = 1200;
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  let settledByIdle = false;
+
+  try {
+    let handle: TtsHandle | null = null;
+    await new Promise<void>((resolve, reject) => {
+      const clearIdle = () => {
+        if (idleTimer) {
+          clearTimeout(idleTimer);
+          idleTimer = null;
+        }
+      };
+
+      handle = speakFn(
+        config,
+        VOICE_PREVIEW_SAMPLE_RATE,
+        text,
+        (pcm) => {
+          if (pcm.length > 0) {
+            chunks.push(pcm);
+            clearIdle();
+            idleTimer = setTimeout(() => {
+              settledByIdle = true;
+              handle?.cancel("PREVIEW_COMPLETE");
+              resolve();
+            }, IDLE_SETTLE_MS);
+          }
+        },
+        {
+          speaker: speakerId,
+          languageCode,
+          timeoutMs: VOICE_PREVIEW_TIMEOUT_MS,
+        }
+      );
+
+      handle.done.then(
+        () => {
+          clearIdle();
+          resolve();
+        },
+        (err) => {
+          clearIdle();
+          if (settledByIdle || chunks.length > 0) {
+            resolve();
+          } else {
+            reject(err);
+          }
+        }
+      );
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+    logger.error("Voice preview TTS synthesis failed", {
+      speakerId,
+      languageCode,
+      modelId: VOICE_PREVIEW_MODEL_ID,
+      errorMessage: error instanceof Error ? error.message : String(error),
+    });
+    throw new BadGatewayError("Failed to synthesize voice preview from Sarvam TTS.");
+  }
+
+  const pcm = Buffer.concat(chunks);
+  if (pcm.length === 0) {
+    throw new BadGatewayError("Sarvam TTS returned empty audio for voice preview.");
+  }
+  return pcm;
+}
+
 /**
  * Generates (or returns cached) WAV audio preview for an approved Sarvam Bulbul v4 Flash voice.
  * Deduplicates concurrent in-flight requests and enforces per-user rate limits on uncached calls.
@@ -267,75 +353,13 @@ export async function generateVoicePreview(
   const sampleText = VOICE_PREVIEW_SAMPLE_TEXTS[languageCode];
 
   const promise = (async (): Promise<GenerateVoicePreviewResult> => {
-    const chunks: Buffer[] = [];
-    const IDLE_SETTLE_MS = 1200;
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-    let settledByIdle = false;
-
-    try {
-      let handle: TtsHandle | null = null;
-      await new Promise<void>((resolve, reject) => {
-        const clearIdle = () => {
-          if (idleTimer) {
-            clearTimeout(idleTimer);
-            idleTimer = null;
-          }
-        };
-
-        handle = speakFn(
-          sarvamConfig,
-          VOICE_PREVIEW_SAMPLE_RATE,
-          sampleText,
-          (pcm) => {
-            if (pcm.length > 0) {
-              chunks.push(pcm);
-              clearIdle();
-              idleTimer = setTimeout(() => {
-                settledByIdle = true;
-                handle?.cancel("PREVIEW_COMPLETE");
-                resolve();
-              }, IDLE_SETTLE_MS);
-            }
-          },
-          {
-            speaker: speakerId,
-            languageCode,
-            timeoutMs: VOICE_PREVIEW_TIMEOUT_MS,
-          }
-        );
-
-        handle.done.then(
-          () => {
-            clearIdle();
-            resolve();
-          },
-          (err) => {
-            clearIdle();
-            if (settledByIdle || chunks.length > 0) {
-              resolve();
-            } else {
-              reject(err);
-            }
-          }
-        );
-      });
-    } catch (error) {
-      if (error instanceof AppError) {
-        throw error;
-      }
-      logger.error("Voice preview TTS synthesis failed", {
-        speakerId,
-        languageCode,
-        modelId: VOICE_PREVIEW_MODEL_ID,
-        errorMessage: error instanceof Error ? error.message : String(error),
-      });
-      throw new BadGatewayError("Failed to synthesize voice preview from Sarvam TTS.");
-    }
-
-    const pcm = Buffer.concat(chunks);
-    if (pcm.length === 0) {
-      throw new BadGatewayError("Sarvam TTS returned empty audio for voice preview.");
-    }
+    const pcm = await synthesizePcm({
+      config: sarvamConfig,
+      text: sampleText,
+      speakerId,
+      languageCode,
+      speak: speakFn,
+    });
 
     const wav = pcm16ToWav(pcm, VOICE_PREVIEW_SAMPLE_RATE);
     setCachedPreview(cacheKey, wav, nowFn());

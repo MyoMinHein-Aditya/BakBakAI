@@ -4,7 +4,7 @@
 <script src="js/theme.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BakBak.ai — We do the talking. You do the partying.</title>
+<title>BakBak.ai — You run the show. We'll do the BAKBAK.</title>
 <meta name="description" content="BakBak.ai makes AI voice calls to your event guests, collects RSVPs and tracks who is coming.">
 <link rel="icon" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,51 +24,44 @@
   }, 9000);
 </script>
 <link rel="stylesheet" href="css/landing.css">
+<link rel="stylesheet" href="css/parties.css">
 <style>
-  .kd-section { padding: 88px 0; border-top: 1px solid rgba(17,17,19,.1); }
-  .kd-lead { margin: 16px 0 0; font-size: 18px; line-height: 28px; color: #3f3f44; max-width: 620px; }
-  .kd-blocks { list-style: none; margin: 44px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-  .kd-block { border: 1px solid rgba(17,17,19,.12); border-radius: 12px; padding: 22px 18px; background: #fff; display: flex; flex-direction: column; gap: 16px; }
-  .kd-block-n { font-family: 'Crimson Pro', Georgia, serif; font-size: 36px; line-height: 36px; font-weight: 700; color: #721C2A; }
-  .kd-block-t { font-size: 16px; line-height: 22px; font-weight: 600; color: #111113; }
-  .kd-block-d { margin-top: 6px; font-size: 14px; line-height: 20px; color: #52525b; }
-  .kd-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 48px 0 0; padding: 0; list-style: none; border-top: 1px solid rgba(17,17,19,.12); border-bottom: 1px solid rgba(17,17,19,.12); }
-  .kd-num { padding: 28px 20px; border-left: 1px solid rgba(17,17,19,.12); display: flex; flex-direction: column; gap: 6px; }
-  .kd-num:first-child { border-left: none; padding-left: 0; }
-  .kd-num-v { font-family: 'Crimson Pro', Georgia, serif; font-size: 48px; line-height: 52px; font-weight: 700; color: #111113; }
-  .kd-num-k { font-size: 14px; line-height: 20px; color: #52525b; }
-  @media (max-width: 1100px) { .kd-blocks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kd-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kd-num:nth-child(3) { border-left: none; padding-left: 0; } }
-  @media (max-width: 767px) { .kd-blocks { grid-template-columns: minmax(0, 1fr); } .kd-numbers { grid-template-columns: minmax(0, 1fr); } .kd-num, .kd-num:nth-child(3) { border-left: none; padding: 20px 0; border-top: 1px solid rgba(17,17,19,.12); } .kd-num:first-child { border-top: none; } }
-  @media (max-width: 480px) { .top .logo { width: 136px; height: auto; } .top-inner { gap: 10px; } .top-links { gap: 12px; font-size: 14px; } .top-links a { white-space: nowrap; } .top-links .btn-small { padding: 0 12px; height: 36px; font-size: 13px; } }
+  @media (max-width: 480px) { .top .logo { width: auto; height: 36px; } .top-inner { gap: 10px; } .top-links { gap: 12px; font-size: 14px; } .top-links a { white-space: nowrap; } .top-links .btn-small { padding: 0 12px; height: 36px; font-size: 13px; } }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <div class="preloader" id="preloader" aria-hidden="true">
-  <p class="pre-word">BakBak<i>.ai</i></p>
-  <p class="pre-tag">We do the talking</p>
+  <p class="pre-word"><svg class="bmark" viewBox="8 7 30 36" aria-hidden="true"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle class="bmark-dot" cx="12" cy="38" r="3.2"/></svg>akBak<i>.ai</i></p>
+  <p class="pre-tag">You run the show</p>
   <p class="pre-count"><span id="pre-num">0</span><small>%</small></p>
 </div>
 <div class="progress" id="progress" aria-hidden="true"></div>
 <div class="cursor" id="cursor" aria-hidden="true"><i class="cursor-dot"></i><span class="cursor-ring"><b class="cursor-label"></b></span></div>
 
 <header class="top" id="top">
-  <div class="wrap top-inner">
-    <a href="/" aria-label="BakBak.ai home">
-      <svg class="logo" viewBox="0 0 340 64" role="img" aria-label="BakBak.ai"><g transform="scale(1.3333)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3" fill="#721C2A"/></g><text x="76" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" letter-spacing="-0.8" fill="#111113">BakBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
+    <div class="wrap top-inner">
+      <div class="nav-pill">
+        <a href="/" aria-label="BakBak.ai home">
+      <svg class="logo" viewBox="0 0 162 64" role="img" aria-label="BakBak.ai"><g transform="translate(-7.6 7) scale(0.95)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3.6" fill="#721C2A"/></g><text x="30" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" fill="#111113" textLength="128" lengthAdjust="spacingAndGlyphs">akBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>
     </a>
-    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light or dark mode"></button>
-    <nav class="top-links" aria-label="Main">
-      <a class="hide-s" href="#how">How it works</a>
-      <a class="hide-s" href="#features">Features</a>
-      <a class="hide-s" href="#demo">Live demo</a>
-      <a class="hide-s" href="#pricing">Pricing</a>
-      <a href="/signin">Sign in</a>
-      <a class="btn btn-small" href="/signup" data-magnetic="0.3">Get Started</a>
-    </nav>
-  </div>
-</header>
+        <nav class="top-links" aria-label="Main">
+          <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-more" aria-label="Menu"><i></i><i></i></button>
+          <div class="nav-more" id="nav-more"><div class="nav-more-inner">
+            <a href="#occasions">Occasions</a>
+            <a href="#how">How it works</a>
+            <a href="#features">Features</a>
+            <a href="#demo">Live demo</a>
+            <a href="#pricing">Pricing</a>
+            <a href="/signin">Sign in</a>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light or dark mode"></button>
+          </div></div>
+          <a class="btn btn-small" href="/signup">Get Started</a>
+        </nav>
+      </div>
+    </div>
+  </header>
 
 <main id="main">
 
@@ -77,9 +70,9 @@
     <div class="wrap">
       <p class="eyebrow">AI voice invitations</p>
       <h1 class="hero-title">
-        <span class="sr-only">We do the talking. You do the partying.</span>
-        <span class="hero-line" data-split="chars" aria-hidden="true">We do the talking.</span>
-        <span class="hero-line is-accent" data-split="chars" aria-hidden="true">You do the partying.</span>
+        <span class="sr-only">You run the show. We'll do the BAKBAK.</span>
+        <span class="hero-line" data-split="chars" aria-hidden="true">You run the show.</span>
+        <span class="hero-line is-accent" data-split="chars" aria-hidden="true">We'll do the BAKBAK.</span>
       </h1>
 
       <div class="hero-bottom">
@@ -87,7 +80,7 @@
           <p class="hero-sub" data-reveal>BakBak.ai calls every guest in a voice you choose and in their language, then records who is coming, who is out and who is still to reply.</p>
           <div class="hero-actions" data-reveal style="--d:.12s">
             <a class="btn" href="/signup" data-magnetic="0.35">Get Started</a>
-            <a class="btn btn-ghost" href="#how" data-magnetic="0.35">See How It Works</a>
+            <a class="btn btn-ghost" href="#occasions" data-magnetic="0.35">Explore Occasions</a>
           </div>
           <ul class="facts" data-reveal style="--d:.2s" aria-label="Highlights">
             <li>37 voices</li>
@@ -124,79 +117,74 @@
     </div>
   </section>
 
-  <!-- How it works: interactive stage -->
-  <section class="how" id="how">
-    <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>01 Drop guest list</span><i>✦</i><span>02 Voice calls</span><i>✦</i><span>03 Instant RSVPs</span><i>✦</i><span>We do the talking. You do the partying.</span><i>✦</i><span>01 Drop guest list</span><i>✦</i><span>02 Voice calls</span><i>✦</i><span>03 Instant RSVPs</span><i>✦</i><span>We do the talking. You do the partying.</span><i>✦</i></div></div>
-    <div class="wrap how-wrap">
-      <div class="how-head">
-        <div>
-          <p class="eyebrow eyebrow-light"><span class="live-dot"></span>How BakBak.ai works</p>
-          <h2 class="big-title big-title-light">Three steps.<br><em>Zero awkward follow-ups.</em></h2>
-        </div>
-        <button class="auto-btn" id="how-auto" type="button" aria-pressed="true">Auto-play: on</button>
-      </div>
+  <!-- Product explanation -->
+  <section class="occ-section is-soft" id="what">
+    <div class="wrap">
+      <p class="eyebrow">What BakBak.ai does</p>
+      <h2 class="big-title">Whatever the occasion, we talk to your guests.</h2>
+      <p class="occ-lead">BakBak.ai is an AI voice assistant for hosts. It phones each guest, says it is calling on your behalf, shares the plan and notes their answer.</p>
+      <ul class="explain">
+        <li><h3>Voice invitations</h3><p>A spoken invite with your names, date and venue.</p></li>
+        <li><h3>Guest questions</h3><p>Answers from the details you enter, and says so when it does not know.</p></li>
+        <li><h3>RSVPs and headcount</h3><p>Yes, no or maybe, and how many are coming.</p></li>
+      </ul>
+    </div>
+  </section>
 
-      <div class="how-grid">
-        <div class="steps" role="tablist" aria-label="Steps">
-          <button class="step is-active" type="button" role="tab" aria-selected="true" data-step="0">
-            <span class="step-top"><b>Step 01</b><small>2 min setup</small></span>
-            <h3>Drop your guest list</h3>
-            <p>Upload contacts, add your event details and pick the voice that sounds like you.</p>
-            <span class="step-bar"><i></i></span>
-          </button>
-          <button class="step" type="button" role="tab" aria-selected="false" data-step="1">
-            <span class="step-top"><b>Step 02</b><small>Hindi · English · Marathi</small></span>
-            <h3>BakBak calls every guest</h3>
-            <p>Natural phone calls ask if they can come and handle polite follow-ups.</p>
-            <span class="step-bar"><i></i></span>
-          </button>
-          <button class="step" type="button" role="tab" aria-selected="false" data-step="2">
-            <span class="step-top"><b>Step 03</b><small>Live sync</small></span>
-            <h3>Watch RSVPs lock in</h3>
-            <p>Yes, no or maybe, plus how many are coming, land straight in your list.</p>
-            <span class="step-bar"><i></i></span>
-          </button>
-        </div>
+  <!-- Occasions -->
+  <section class="occ-section" id="occasions">
+    <div class="wrap">
+      <p class="eyebrow">Explore occasions</p>
+      <h2 class="big-title">Pick your party.</h2>
+      <div class="occ-grid" id="occ-grid"><p>Loading occasions…</p></div>
+      <noscript><p><a href="/parties/birthday">Birthday</a> · <a href="/parties/wedding">Wedding</a> · <a href="/parties/anniversary">Anniversary</a> · <a href="/parties/family-gathering">Family gathering</a> · <a href="/parties/house-party">House party</a> · <a href="/parties/baby-shower">Baby shower</a> · <a href="/parties/engagement">Engagement</a> · <a href="/parties/festivals">Festivals</a> · <a href="/parties/graduation">Graduation</a> · <a href="/parties/corporate">Corporate</a></p></noscript>
+    </div>
+  </section>
 
-        <div class="stage-wrap">
-          <div class="kstage" id="kstage">
-            <span class="kglow"></span>
-            <div class="kchrome">
-              <span class="kname"><svg width="22" height="22" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="38" r="3" fill="#e05a6d"/></svg>Anaya &amp; Rohan · Lotus Garden</span>
-              <span class="kbadge" id="kbadge">01 / Guest list</span>
-            </div>
+  <!-- Featured demos -->
+  <section class="occ-section is-soft" id="featured">
+    <div class="wrap">
+      <p class="eyebrow">Featured demos</p>
+      <h2 class="big-title">Hear three celebrations.</h2>
+      <p class="occ-lead">Pick one to start its demo.</p>
+      <div class="featured-tabs" id="featured-tabs" role="group" aria-label="Featured occasion"></div>
+      <div id="featured-demo"></div>
+    </div>
+  </section>
 
-            <div class="kpanel is-active" data-panel="0">
-              <div class="klist">
-                <div class="klist-head"><span>Importing file · 148 guests</span><em>Ready to call</em></div>
-                <div class="krow"><div><b>Priya Sharma</b><small>+91 98•••• 4242</small></div><span class="tag">Queued</span></div>
-                <div class="krow"><div><b>Karan Mehta</b><small>+91 99•••• 1818</small></div><span class="tag">Queued</span></div>
-                <div class="krow"><div><b>Meera Iyer</b><small>+91 97•••• 0909</small></div><span class="tag tag-dim">Added</span></div>
-                <span class="scan" aria-hidden="true"></span>
-              </div>
-            </div>
+  <!-- How it works -->
+  <section class="section-ink how" id="how">
+    <div class="wrap">
+      <p class="eyebrow eyebrow-light">How it works</p>
+      <h2 class="big-title big-title-light" data-split="words">Add. Call. Party.</h2>
+      <ol class="how-cards">
+        <li data-reveal data-tilt>
+          <div class="how-visual how-faces" aria-hidden="true"><span>P</span><span>K</span><span>M</span><span>+</span></div>
+          <h3><b>1</b>Add guests</h3>
+          <p>Upload your list.</p>
+        </li>
+        <li data-reveal data-tilt style="--d:.1s">
+          <div class="how-visual" aria-hidden="true"><div class="wave wave-sm wave-card" data-bars="22"></div></div>
+          <h3><b>2</b>We call them</h3>
+          <p>In your chosen voice.</p>
+        </li>
+        <li data-reveal data-tilt style="--d:.2s">
+          <div class="how-visual how-count" aria-hidden="true"><strong>112</strong><span>coming</span></div>
+          <h3><b>3</b>See who's in</h3>
+          <p>RSVPs, counted live.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
 
-            <div class="kpanel" data-panel="1">
-              <div class="kcall">
-                <div class="kcall-head"><span><i class="live-dot"></i>Live call · Priya Sharma</span><em>00:48</em></div>
-                <div class="eq" aria-hidden="true"></div>
-                <p class="kbub kbub-ai"><small>BakBak assistant</small>Namaste Priya ji! I'm an assistant speaking on behalf of Anaya. Can you join us on Saturday?</p>
-                <p class="kbub kbub-guest"><small>Priya</small>Yes, we'll both be there!</p>
-              </div>
-            </div>
-
-            <div class="kpanel" data-panel="2">
-              <div class="kcount">
-                <div class="kcount-top"><div><small>Live RSVP list</small><p><b id="kcount-n">112</b><span> / 148 confirmed</span></p></div><em id="kcount-pct">76% in</em></div>
-                <div class="kbar"><i id="kcount-bar"></i></div>
-                <div class="kfacts"><div><small>Coming</small><b>112</b></div><div><small>Can't make it</small><b>14</b></div><div><small>Yet to reply</small><b>22</b></div></div>
-              </div>
-            </div>
-
-            <div class="kfoot"><span>Click a step or move your cursor</span><span>We do the talking.</span></div>
-          </div>
-        </div>
-      </div>
+  <!-- Languages -->
+  <section class="occ-section" id="languages">
+    <div class="wrap">
+      <p class="eyebrow">Indian languages</p>
+      <h2 class="big-title">Greet guests in their own words.</h2>
+      <p class="occ-lead">Our voices speak 11 languages. Invitation calls can be set up in Hindi, English or Marathi today.</p>
+      <p class="occ-lead" id="lang-status" role="status"></p>
+      <ul class="lang-grid" id="lang-list"></ul>
     </div>
   </section>
 
@@ -271,7 +259,7 @@
 
       <div class="phone" id="phone" data-reveal>
         <div class="phone-head">
-          <span class="phone-avatar" aria-hidden="true">B</span>
+          <span class="phone-avatar" aria-hidden="true"><svg class="bmark" viewBox="8 7 30 36" aria-hidden="true"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle class="bmark-dot" cx="12" cy="38" r="3.2"/></svg></span>
           <div class="phone-id">
             <p class="phone-name">BakBak.ai</p>
             <p class="phone-status" id="call-status">Ready to call Priya</p>
@@ -289,28 +277,6 @@
           <button type="button" class="btn btn-small" id="demo-start">Start the call</button>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Five blocks & In numbers (merged from original BakBak.ai) -->
-  <section class="kd-section" id="blocks">
-    <div class="wrap">
-      <p class="eyebrow">Five-step setup</p>
-      <h2 class="big-title" data-reveal>Build the invitation like Lego: five blocks, one call list.</h2>
-      <p class="kd-lead" data-reveal>Each block snaps onto the last. You can change any block before you launch.</p>
-      <ol class="kd-blocks" data-reveal>
-        <li class="kd-block"><span class="kd-block-n">1</span><div><div class="kd-block-t">Guests</div><div class="kd-block-d">Import a list. Phone numbers are checked before any call.</div></div></li>
-        <li class="kd-block"><span class="kd-block-n">2</span><div><div class="kd-block-t">Voice</div><div class="kd-block-d">Pick from 37 voices in Hindi, English or Marathi.</div></div></li>
-        <li class="kd-block"><span class="kd-block-n">3</span><div><div class="kd-block-t">Invitation</div><div class="kd-block-d">Choose from 10 event templates or write your own script.</div></div></li>
-        <li class="kd-block"><span class="kd-block-n">4</span><div><div class="kd-block-t">Test call</div><div class="kd-block-d">Verify your script, voice, and guest list before launching.</div></div></li>
-        <li class="kd-block"><span class="kd-block-n">5</span><div><div class="kd-block-t">Launch</div><div class="kd-block-d">Start calling in the window you set. Pause at any time.</div></div></li>
-      </ol>
-      <ul class="kd-numbers" data-reveal>
-        <li class="kd-num"><span class="kd-num-v">37</span><span class="kd-num-k">voices to choose from</span></li>
-        <li class="kd-num"><span class="kd-num-v">10</span><span class="kd-num-k">ready-made event templates</span></li>
-        <li class="kd-num"><span class="kd-num-v">3</span><span class="kd-num-k">languages at launch</span></li>
-        <li class="kd-num"><span class="kd-num-v">60s</span><span class="kd-num-k">smart, polite invitation calls</span></li>
-      </ul>
     </div>
   </section>
 
@@ -369,7 +335,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p class="foot-mark" data-split="chars" aria-hidden="true" data-trigger>BakBak.ai</p>
+    <p class="foot-mark" aria-hidden="true" data-trigger><svg class="bmark" viewBox="8 7 30 36" aria-hidden="true"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle class="bmark-dot" cx="12" cy="38" r="3.2"/></svg><span data-split="chars">akBak.ai</span></p>
     <div class="foot-row">
       <span>BakBak.ai · Voice invitations and RSVPs</span>
       <span>Every call starts by saying it is an assistant speaking on behalf of the host.</span>

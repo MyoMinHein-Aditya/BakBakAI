@@ -22,7 +22,7 @@ button, select, input, textarea { font-family: inherit; }
 /* Layout */
 .shell { display: flex; min-height: 100vh; }
 .side { flex: 0 0 240px; width: 240px; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--bg); border-right: 1px solid var(--line); padding: 32px 24px; display: flex; flex-direction: column; gap: 32px; }
-.logo { display: block; width: 196px; height: 38px; padding-left: 8px; }
+.logo { display: block; width: auto; height: 44px; padding-left: 8px; }
 .nav { display: flex; flex-direction: column; gap: 8px; }
 .nav a { display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 8px; font-size: 15px; color: var(--muted); }
 .nav a[aria-current="page"] { color: var(--ink); font-weight: 600; background: light-dark(#f2f2f2, #232328); box-shadow: inset 3px 0 0 var(--accent); }
@@ -132,7 +132,7 @@ button, select, input, textarea { font-family: inherit; }
 @media (max-width: 767px) {
   .shell { flex-direction: column; }
   .side { flex: 0 0 auto; width: 100%; position: static; height: auto; overflow-y: visible; flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 20px; border-right: none; border-bottom: 1px solid var(--line); gap: 16px; }
-  .logo { width: 156px; height: 30px; padding-left: 0; }
+  .logo { width: auto; height: 36px; padding-left: 0; }
   .nav { flex-direction: row; gap: 4px; }
   .nav a { height: 40px; padding: 0 10px; font-size: 14px; }
   .main { padding: 24px 20px 40px; gap: 24px; }
@@ -155,7 +155,7 @@ button, select, input, textarea { font-family: inherit; }
 /* Sign in and sign up */
 .auth { min-height: 100vh; display: flex; flex-direction: column; background: light-dark(#faf6ef, #0f0f12); }
 .auth-top { display: flex; align-items: center; justify-content: space-between; padding: 24px 48px; }
-.auth-logo { display: block; width: 170px; height: 32px; }
+.auth-logo { display: block; width: auto; height: 48px; }
 
 .auth-home { font-size: 15px; color: var(--body); }
 .auth-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 48px 64px; }

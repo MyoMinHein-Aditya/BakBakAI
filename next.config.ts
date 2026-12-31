@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["bullmq", "ioredis", "ws", "bufferutil", "utf-8-validate"],
   async redirects() {
     return [
+      { source: "/parties", destination: "/#occasions", permanent: false },
       {
         source: "/index.html",
         destination: "/",
