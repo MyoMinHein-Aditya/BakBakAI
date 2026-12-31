@@ -2,7 +2,7 @@
  * BakBak.ai frontend.
  *
  * Plain ES2017 classes, no framework and no build step.
- * Talks to the backend in /api/v1 (see frontend/README.md).
+ * Talks to the backend in /api/v1.
  *
  * Structure:
  *   EventStateStore     saved progress in localStorage

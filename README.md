@@ -45,5 +45,4 @@ B2C AI-powered event invitation and RSVP telephony platform.
 - `src/workers/` — External BullMQ worker entrypoints
 - `prisma/` — PostgreSQL schema and migrations (Phase 1)
 - `tests/` — Automated test suites
-- `docs/` — Architecture and requirements documentation
 - `.github/workflows/` — GitHub Actions CI workflows
