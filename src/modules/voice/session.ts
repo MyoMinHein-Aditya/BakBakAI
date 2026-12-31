@@ -43,8 +43,8 @@ export interface SessionDeps {
   log?: (message: string, fields?: Record<string, unknown>) => void;
 }
 
-export const GOODBYE_LINE = "ठीक है, आपका बहुत धन्यवाद। आपसे मिलकर अच्छा लगा। नमस्ते!";
-export const TIME_UP_LINE = "समय कम है, इसलिए मैं आपकी बात नोट कर लेता हूँ। बहुत धन्यवाद, नमस्ते!";
+export const GOODBYE_LINE = "ठीक है, आपका बहुत-बहुत धन्यवाद। आपका दिन शुभ हो। नमस्ते!";
+export const TIME_UP_LINE = "समय सीमित है, इसलिए आपकी बात लिख ली गई है। बहुत-बहुत धन्यवाद, नमस्ते!";
 /** Seconds before the hard limit at which the agent starts closing the call. */
 export const WRAP_UP_LEAD_SECONDS = 8;
 

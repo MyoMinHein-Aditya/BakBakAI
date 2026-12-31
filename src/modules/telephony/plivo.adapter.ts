@@ -184,9 +184,10 @@ export function verifyPlivoStreamToken(authToken: string, requestUuid: string, t
 }
 
 /**
- * Checks an X-Plivo-Signature-V3 header. Plivo signs the callback URL plus its POST parameters
- * (sorted by name, name and value joined with no separator) followed by "." and the nonce,
- * with HMAC-SHA256 keyed by the Auth Token, base64 encoded. Pass the URL exactly as configured
+ * Checks an X-Plivo-Signature-V3 header. For a POST, Plivo signs the callback URL, then "?", then
+ * the POST parameters (sorted by name, name and value joined with no separator), then "." and the
+ * nonce, with HMAC-SHA256 keyed by the Auth Token, base64 encoded. This handles callback URLs
+ * without a query string, which is all BakBak configures. Pass the URL exactly as configured
  * in Plivo (`signedUrl`), not whatever host the request arrived on.
  */
 export function verifyPlivoSignatureV3(input: {
@@ -199,7 +200,7 @@ export function verifyPlivoSignatureV3(input: {
   if (!input.nonce || !input.signatureHeader) return false;
   const sortedKeys = Object.keys(input.params).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const payload =
-    input.signedUrl + sortedKeys.map((key) => `${key}${input.params[key]}`).join("") +
+    input.signedUrl + (sortedKeys.length > 0 ? "?" : "") + sortedKeys.map((key) => `${key}${input.params[key]}`).join("") +
     "." +
     input.nonce;
   const expected = createHmac("sha256", input.authToken).update(payload, "utf8").digest("base64");

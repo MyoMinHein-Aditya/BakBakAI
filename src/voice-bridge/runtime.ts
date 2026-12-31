@@ -36,12 +36,16 @@ export function getRuntime() {
     ttsSpeaker: requireEnv("SARVAM_TTS_SPEAKER", env.SARVAM_TTS_SPEAKER),
     llmModel: env.SARVAM_LLM_MODEL,
   };
-  const exotel = {
-    accountSid: requireEnv("EXOTEL_ACCOUNT_SID", env.EXOTEL_ACCOUNT_SID),
-    apiKey: requireEnv("EXOTEL_API_KEY", env.EXOTEL_API_KEY),
-    apiToken: requireEnv("EXOTEL_API_TOKEN", env.EXOTEL_API_TOKEN),
-    subdomain: env.EXOTEL_SUBDOMAIN,
-  };
+  // Exotel is optional: a Plivo-only bridge runs without its credentials. Exotel paths check for it.
+  const exotel =
+    env.EXOTEL_ACCOUNT_SID && env.EXOTEL_API_KEY && env.EXOTEL_API_TOKEN
+      ? {
+          accountSid: env.EXOTEL_ACCOUNT_SID,
+          apiKey: env.EXOTEL_API_KEY,
+          apiToken: env.EXOTEL_API_TOKEN,
+          subdomain: env.EXOTEL_SUBDOMAIN,
+        }
+      : null;
   return { env, sarvam, exotel };
 }
 
@@ -80,7 +84,10 @@ function formatWhen(date: Date | null, timezone: string): { date: string; time: 
   }
 }
 
-export async function loadCall(callKey: string, provider: StreamProvider = "exotel"): Promise<CallRecord | null> {
+export async function loadCall(
+  callKey: string,
+  provider: StreamProvider = "exotel"
+): Promise<(CallRecord & { speakerId: string | null }) | null> {
   const attempt = await prisma.callAttempt.findFirst({
     where: { providerCallSid: callKey, provider },
     select: {
@@ -88,7 +95,7 @@ export async function loadCall(callKey: string, provider: StreamProvider = "exot
       callJob: {
         select: {
           guest: { select: { name: true } },
-          campaign: { select: { scriptTemplate: true } },
+          campaign: { select: { scriptTemplate: true, voiceProfile: { select: { speakerId: true } } } },
           event: {
             select: {
               title: true,
@@ -121,6 +128,7 @@ export async function loadCall(callKey: string, provider: StreamProvider = "exot
     attemptId: attempt.id,
     systemPrompt: buildSystemPrompt(input),
     openingLine: buildOpeningLine(input),
+    speakerId: campaign.voiceProfile?.speakerId ?? null,
   };
 }
 
@@ -154,7 +162,7 @@ async function extractRsvp(transcript: string, sarvam: SarvamConfig) {
 /** Basic auth check. Exotel sends the API key and token as a Basic header on the handshake. */
 export function isAuthorisedHeader(header: string | null | undefined): boolean {
   const { exotel } = getRuntime();
-  if (!header || !header.toLowerCase().startsWith("basic ")) return false;
+  if (!exotel || !header || !header.toLowerCase().startsWith("basic ")) return false;
   const expected = Buffer.from(`${exotel.apiKey}:${exotel.apiToken}`);
   const actual = Buffer.from(Buffer.from(header.slice(6), "base64").toString("utf8"));
   return expected.length === actual.length && timingSafeEqual(expected, actual);
@@ -210,6 +218,7 @@ export function attachCall(ws: SocketLike, options: AttachOptions = {}): void {
   const provider = options.provider ?? "exotel";
   health.activeCalls += 1;
   health.totalCalls += 1;
+  let speaker = sarvam.ttsSpeaker;
   const session = new CallSession({
     protocol: provider === "plivo" ? plivoStreamProtocol : exotelStreamProtocol,
     providerCallKey: options.providerCallKey,
@@ -217,7 +226,12 @@ export function attachCall(ws: SocketLike, options: AttachOptions = {}): void {
       if (ws.readyState === ws.OPEN) ws.send(text);
     },
     closeSocket: () => ws.close(),
-    loadCall: (key) => loadCall(key, provider),
+    loadCall: async (key) => {
+      const record = await loadCall(key, provider);
+      // Profiles made by hand carry a "custom_" id that Sarvam does not know.
+      if (record?.speakerId && !record.speakerId.startsWith("custom_")) speaker = record.speakerId;
+      return record;
+    },
     markAnswered: async (attemptId, answeredAt, deadlineAt) => {
       await prisma.callAttempt.update({ where: { id: attemptId }, data: { answeredAt, deadlineAt } });
     },
@@ -235,11 +249,13 @@ export function attachCall(ws: SocketLike, options: AttachOptions = {}): void {
       const result =
         provider === "plivo"
           ? await hangupPlivoCall(getPlivoCredentials(), callId)
-          : await hangupExotelCall(exotel, callId);
+          : exotel
+            ? await hangupExotelCall(exotel, callId)
+            : { ok: false as const, error: "Exotel is not configured" };
       if (!result.ok) logger.warn(`${provider} hangup did not confirm`, { error: result.error });
     },
     openStt: (rate, onEvent) => openSttStream(sarvam, rate, onEvent),
-    speak: (rate, text, onPcm) => speak(sarvam, rate, text, onPcm),
+    speak: (rate, text, onPcm) => speak({ ...sarvam, ttsSpeaker: speaker }, rate, text, onPcm),
     chat: (messages) => chat(sarvam, messages),
     maxCallSeconds: env.MAX_CALL_SECONDS,
     // Never log guest speech or phone numbers: only ids and reasons.
@@ -265,6 +281,7 @@ export function attachCall(ws: SocketLike, options: AttachOptions = {}): void {
  */
 export async function sweepOverdueCalls(): Promise<number> {
   const { exotel } = getRuntime();
+  if (!exotel) return 0;
   const overdue = await prisma.callAttempt.findMany({
     where: {
       provider: "exotel",

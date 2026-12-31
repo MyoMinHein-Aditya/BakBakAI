@@ -108,7 +108,7 @@ export function speak(
   onPcm: (pcm: Buffer, firstChunk: boolean) => void
 ): TtsHandle {
   const ws = new WebSocket(
-    `${wsBase(config.baseUrl)}/text-to-speech/ws?model=${encodeURIComponent(config.ttsModel)}`,
+    `${wsBase(config.baseUrl)}/text-to-speech/ws?model=${encodeURIComponent(config.ttsModel)}&send_completion_event=true`,
     { headers: { "Api-Subscription-Key": config.apiKey } }
   );
   let first = true;

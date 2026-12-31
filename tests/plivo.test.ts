@@ -7,6 +7,15 @@ import {
   verifyPlivoSignatureV3,
 } from "@/modules/telephony/plivo.adapter";
 import { parsePlivoHangupWebhook } from "@/modules/webhooks/plivo.webhook";
+import { POST as plivoAnswerPost } from "@/app/api/voice/plivo/answer/route";
+
+vi.mock("@/config/env", () => ({
+  getServerEnv: () => ({
+    PLIVO_AUTH_TOKEN: "test-auth-token",
+    VOICE_BRIDGE_PUBLIC_URL: "https://bridge.example.com",
+    NEXT_PUBLIC_APP_URL: "https://bakbak.example.com",
+  }),
+}));
 
 const config = {
   authId: "MAXXXXXXXXXXXXXXXXXX",
@@ -97,7 +106,7 @@ describe("plivo signature (V3)", () => {
   const params = { RequestUUID: "req-1", CallUUID: "call-1", Event: "Hangup" };
   const nonce = "nonce-123";
   const signature = createHmac("sha256", config.authToken)
-    .update(`${signedUrl}CallUUIDcall-1EventHangupRequestUUIDreq-1.${nonce}`, "utf8")
+    .update(`${signedUrl}?CallUUIDcall-1EventHangupRequestUUIDreq-1.${nonce}`, "utf8")
     .digest("base64");
 
   it("accepts a correct signature", () => {
@@ -180,5 +189,31 @@ describe("plivo hangup webhook", () => {
 
   it("rejects a payload without call ids", () => {
     expect(() => parsePlivoHangupWebhook({ Event: "Hangup" })).toThrow();
+  });
+});
+
+describe("plivo answer route", () => {
+  it("accepts RequestUUID from POST form body", async () => {
+    const req = new Request("https://bakbak.example.com/api/voice/plivo/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "RequestUUID=req-12345678&CallUUID=call-12345678",
+    });
+    const res = await plivoAnswerPost(req);
+    expect(res.status).toBe(200);
+    const xml = await res.text();
+    expect(xml).toContain("request_uuid=req-12345678&amp;sig=");
+  });
+
+  it("accepts ALegRequestUUID when RequestUUID is absent on outbound answer callbacks", async () => {
+    const req = new Request("https://bakbak.example.com/api/voice/plivo/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "ALegRequestUUID=aleg-12345678&CallUUID=call-12345678",
+    });
+    const res = await plivoAnswerPost(req);
+    expect(res.status).toBe(200);
+    const xml = await res.text();
+    expect(xml).toContain("request_uuid=aleg-12345678&amp;sig=");
   });
 });

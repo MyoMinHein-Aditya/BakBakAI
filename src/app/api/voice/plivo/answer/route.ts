@@ -6,14 +6,22 @@ export const dynamic = "force-dynamic";
 
 const REQUEST_UUID_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
 
-/** Plivo posts the RequestUUID of the call it placed (form body on POST, query on GET). */
+/**
+ * Plivo posts the call's request id (form body on POST, query on GET). Outbound answer_url
+ * callbacks send `ALegRequestUUID` (and sometimes `RequestUUID`), so accept either.
+ */
 async function requestUuidFrom(request: Request): Promise<string | null> {
   const url = new URL(request.url);
   if (request.method === "POST") {
     const form = new URLSearchParams(await request.text());
-    return form.get("RequestUUID") ?? url.searchParams.get("RequestUUID");
+    return (
+      form.get("RequestUUID") ??
+      form.get("ALegRequestUUID") ??
+      url.searchParams.get("RequestUUID") ??
+      url.searchParams.get("ALegRequestUUID")
+    );
   }
-  return url.searchParams.get("RequestUUID");
+  return url.searchParams.get("RequestUUID") ?? url.searchParams.get("ALegRequestUUID");
 }
 
 /**
@@ -32,7 +40,9 @@ async function answer(request: Request): Promise<Response> {
     return xml("<Response><Hangup/></Response>", 400);
   }
 
-  const wsUrl = new URL(env.NEXT_PUBLIC_APP_URL);
+  // The audio stream terminates on the standalone voice bridge, which may sit on another host
+  // (a separate tunnel in local development). Fall back to the app's own host otherwise.
+  const wsUrl = new URL(env.VOICE_BRIDGE_PUBLIC_URL ?? env.NEXT_PUBLIC_APP_URL);
   wsUrl.protocol = wsUrl.protocol === "http:" ? "ws:" : "wss:";
   wsUrl.pathname = PLIVO_MEDIA_PATH;
   wsUrl.search = "";

@@ -17,6 +17,7 @@ import {
   sweepOverdueCalls,
 } from "@/voice-bridge/runtime";
 import { PLIVO_MEDIA_PATH } from "@/modules/telephony/plivo.adapter";
+import { proxyToApp } from "@/voice-bridge/app-proxy";
 
 let runtime: ReturnType<typeof getRuntime>;
 try {
@@ -35,6 +36,9 @@ const http = createServer((request, response) => {
     });
     return;
   }
+  // Plivo's answer and hangup callbacks go to the app, so one tunnel can serve both.
+  const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+  if (proxyToApp(env.VOICE_APP_ORIGIN, request, response, pathname)) return;
   response.writeHead(404).end();
 });
 
