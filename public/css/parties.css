@@ -17,6 +17,14 @@ html[data-theme="dark"] { --p-bg: #131316; --p-card: #1d1d21; --p-soft: #1b1b1f;
 .occ-body span { font-size: 14px; line-height: 21px; color: var(--p-body); }
 .occ-body em { font-family: var(--serif); font-size: 18px; line-height: 24px; color: var(--p-accent-ink); }
 .occ-body b { margin-top: auto; padding-top: 10px; font-size: 14px; }
+/* Dark theme cards: pearl artwork panels with maroon line art (the SVG paints its own wine
+   background and gold lines, so both are overridden), and soft rose numbers and quotes. */
+html[data-theme="dark"] .occ-art { background: #f8f6f0; }
+html[data-theme="dark"] .occ-art rect[fill="#2a0e14"] { fill: #f8f6f0; }
+html[data-theme="dark"] .occ-art [stroke="#d9bc85"] { stroke: var(--p-accent); }
+html[data-theme="dark"] .occ-art [fill="#d9bc85"] { fill: var(--p-accent); }
+html[data-theme="dark"] .occ-body i,
+html[data-theme="dark"] .occ-body em { color: #e9a9b4; }
 
 /* ---------- Voice demo ---------- */
 .vd { display: flex; flex-direction: column; gap: 14px; max-width: 720px; margin: 32px auto 0; padding: 24px; border: 1px solid var(--p-line); border-top: 4px solid var(--p-accent); border-radius: 20px; background: var(--p-card); color: var(--p-text); text-align: left; box-shadow: var(--shadow-lift); }
