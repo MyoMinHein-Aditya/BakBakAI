@@ -89,6 +89,8 @@ export const envSchema = z.object({
   VOICE_BRIDGE_PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   /** Public wss:// address of the bridge, shown in the setup check. Set in the Exotel applet, not sent per call. */
   VOICE_BRIDGE_PUBLIC_URL: z.string().min(1).optional(),
+  /** Where the bridge forwards Plivo's HTTP callbacks (answer, hangup). Local Next server by default. */
+  VOICE_APP_ORIGIN: z.string().url().default("http://localhost:3000"),
   /** Hard limit of a call, counted from the moment the guest answers. */
   MAX_CALL_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
   /** Calls the bridge talks on at once. Raise only after load testing. */

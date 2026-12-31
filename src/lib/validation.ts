@@ -8,7 +8,7 @@ import { ValidationError } from "@/lib/errors";
 export function validateInput<TSchema extends z.ZodTypeAny>(
   schema: TSchema,
   input: unknown
-): z.infer<TSchema> {
+): z.output<TSchema> {
   const result = schema.safeParse(input);
   if (!result.success) {
     throw new ValidationError("Request validation failed", result.error.flatten());
@@ -24,7 +24,7 @@ export async function parseJsonBody(request: Request): Promise<unknown>;
 export async function parseJsonBody<TSchema extends z.ZodTypeAny>(
   request: Request,
   schema: TSchema
-): Promise<z.infer<TSchema>>;
+): Promise<z.output<TSchema>>;
 export async function parseJsonBody<TSchema extends z.ZodTypeAny>(
   request: Request,
   schema?: TSchema
