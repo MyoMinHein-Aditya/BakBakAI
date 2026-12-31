@@ -82,7 +82,7 @@
       blurb: 'A friendly invite for your kitty group: games, food and good company.',
       voice: 'shubh_enhi_ads',
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको अपनी किटी पार्टी में आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगी। खूब बातें, खेल और लज़ीज़ खाना होगा। ' +
         'क्या आप आ पाएँगी? और कितने लोग आएँगे?'
@@ -93,7 +93,7 @@
       blurb: 'Invites family and friends to the puja and meal at your new home.',
       voice: 'shubh_enhi_ads',
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} के नए घर का गृह प्रवेश है, और वे चाहते हैं कि आप परिवार सहित पूजा और भोजन में शामिल हों। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} पर होगा। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
@@ -104,7 +104,7 @@
       blurb: 'Brings relatives together for a warm family meet-up.',
       voice: 'shubh_enhi_ads',
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने पूरे परिवार का एक गेट-टुगेदर रखा है, और सब आपसे मिलने के लिए बहुत उत्सुक हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और आपके साथ कितने लोग आएँगे?'
@@ -115,7 +115,7 @@
       blurb: 'Gets old college friends back in one room.',
       voice: 'shubh_enhi_ads',
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         'कॉलेज के पुराने दोस्त फिर से मिल रहे हैं, और {{host}} आपको कॉलेज रीयूनियन में बुला रहे हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। पुरानी यादें ताज़ा करने का मौक़ा है। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
@@ -126,7 +126,7 @@
       blurb: 'Calls back childhood classmates for a school-days reunion.',
       voice: 'shubh_enhi_ads',
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         'स्कूल के दिनों के सारे दोस्त फिर से मिल रहे हैं, और {{host}} आपको स्कूल रीयूनियन में आमंत्रित कर रहे हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। बचपन की यादें साझा करने का अच्छा मौक़ा है। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
@@ -144,7 +144,7 @@
         { key: 'specialInstructions', label: 'Special Instructions', type: 'textarea', required: false, placeholder: 'e.g. Surprise entry at 7:00 PM sharp', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको जन्मदिन की पार्टी में आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगी। ' +
         'क्या आप आ पाएँगे? और आपके साथ कितने लोग आएँगे?'
@@ -163,7 +163,7 @@
         { key: 'additionalFunctions', label: 'Additional Functions', type: 'textarea', required: false, placeholder: 'e.g. Haldi & Mehendi on previous evening', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} के परिवार में शुभ विवाह समारोह है, और वे आपको सपरिवार आमंत्रित कर रहे हैं। ' +
         'समारोह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप पधार पाएँगे? और परिवार से कितने सदस्य आएँगे?'
@@ -181,7 +181,7 @@
         { key: 'additionalInstructions', label: 'Additional Instructions', type: 'textarea', required: false, placeholder: 'e.g. Ring ceremony begins at 7:30 PM', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको सगाई समारोह में शामिल होने के लिए आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
@@ -199,7 +199,7 @@
         { key: 'specialMessage', label: 'Special Message', type: 'textarea', required: false, placeholder: 'e.g. Your blessings mean everything to us.', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} अपनी शादी की सालगिरह मना रहे हैं और आपको इस खुशी में शामिल होने का न्योता दे रहे हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
@@ -216,7 +216,7 @@
         { key: 'specialInstructions', label: 'Special Instructions', type: 'textarea', required: false, placeholder: 'e.g. Blessings only, no boxed gifts', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने गोद भराई (बेबी शावर) समारोह रखा है और आपका आशीर्वाद चाहते हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
@@ -233,7 +233,7 @@
         { key: 'agendaHighlights', label: 'Agenda Highlights', type: 'textarea', required: false, placeholder: 'e.g. Keynote address followed by networking dinner', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको कॉर्पोरेट इवेंट में शामिल होने के लिए आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप शामिल हो पाएँगे? और क्या आपके साथ कोई सहकर्मी भी आएँगे?'
@@ -250,7 +250,7 @@
         { key: 'launchHighlights', label: 'Launch Highlights', type: 'textarea', required: false, placeholder: 'e.g. Live product demo, Q&A, and refreshments', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको अपने नए प्रोडक्ट लॉन्च इवेंट में आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप इस लॉन्च में आ पाएँगे? और आपके साथ कितने लोग आएँगे?'
@@ -267,7 +267,7 @@
         { key: 'sessionDetails', label: 'Session Details', type: 'textarea', required: false, placeholder: 'e.g. Panel discussion and networking lunch included', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको सेमिनार और कॉन्फ़्रेंस में शामिल होने के लिए आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप इसमें भाग ले पाएँगे? और आपके साथ कितने लोग आएँगे?'
@@ -283,7 +283,7 @@
         { key: 'specialAttractions', label: 'Celebration Highlights', type: 'textarea', required: false, placeholder: 'e.g. Cultural program, puja, and festive dinner', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला एआई सहायक हूँ। ' +
         '{{host}} ने आपको त्योहार के विशेष समारोह में सपरिवार आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और परिवार से कितने सदस्य आएँगे?'
@@ -299,7 +299,7 @@
         { key: 'meetingAgenda', label: 'Key Agenda / Message', type: 'textarea', required: false, placeholder: 'e.g. Public address and community interaction', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला स्वचालित एआई असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला स्वचालित एआई सहायक हूँ। ' +
         '{{host}} ने आपको जनसभा और संवाद कार्यक्रम में शामिल होने के लिए आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप इस कार्यक्रम में शामिल हो पाएँगे? और आपके साथ कितने लोग आएँगे?'

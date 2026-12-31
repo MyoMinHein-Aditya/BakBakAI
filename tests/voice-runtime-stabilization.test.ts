@@ -68,7 +68,7 @@ function createHarness(overrides: Partial<SessionDeps> = {}) {
           agentGender: "male",
         },
       }),
-      openingLine: "नमस्ते महेश जी! मैं BakBak.ai का AI असिस्टेंट हूँ। क्या आप आ पाएँगे?",
+      openingLine: "नमस्ते महेश जी! मैं BakBak.ai का एआई सहायक हूँ। क्या आप आ पाएँगे?",
       languageCode: "hi-IN",
       ttsSpeaker: "shubh_enhi_ads",
       ttsModel: "bulbul:v4-flash",
@@ -654,7 +654,7 @@ describe("Voice Runtime & Conversation State Permanent Stabilization", () => {
       },
     });
     expect(neutralPrompt).not.toContain("Organizer Name: Super Admin");
-    expect(neutralPrompt).toContain("Main event organizer ki taraf se call kar raha hoon.");
+    expect(neutralPrompt).toContain("मैं आयोजक की ओर से कॉल कर रहा हूँ।");
 
     const neutralOpening = buildOpeningLine({
       context: {
@@ -668,7 +668,7 @@ describe("Voice Runtime & Conversation State Permanent Stabilization", () => {
       userPrompt: null,
     });
     expect(neutralOpening).not.toContain("Super Admin");
-    expect(neutralOpening).toContain("event organizer की ओर से");
+    expect(neutralOpening).toContain("आयोजक की ओर से");
   });
 
   it("18. includes all available event fields in prompt, marks missing fields safely, and prevents partial-transcript echo barge-in", async () => {

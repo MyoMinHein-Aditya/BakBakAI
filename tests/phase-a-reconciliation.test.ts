@@ -75,7 +75,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
         gender: "female",
       });
       expect(femaleOpening).toBe(
-        "नमस्ते Mahesh जी। मैं BakBak की AI assistant बोल रही हूँ। मैं Prashant जी की ओर से आपको Retro Birthday Bash में आमंत्रित करने के लिए कॉल कर रही हूँ।"
+        "नमस्ते Mahesh जी। मैं BakBak की एआई सहायक बोल रही हूँ। मैं Prashant जी की ओर से आपको Retro Birthday Bash में आमंत्रित करने के लिए कॉल कर रही हूँ।"
       );
       expect(femaleOpening).not.toContain("Mahesh जी की ओर से");
 
@@ -86,7 +86,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
         gender: "male",
       });
       expect(maleOpening).toBe(
-        "नमस्ते Mahesh जी। मैं BakBak का AI assistant बोल रहा हूँ। मैं Prashant जी की ओर से आपको Retro Birthday Bash में आमंत्रित करने के लिए कॉल कर रहा हूँ।"
+        "नमस्ते Mahesh जी। मैं BakBak का एआई सहायक बोल रहा हूँ। मैं Prashant जी की ओर से आपको Retro Birthday Bash में आमंत्रित करने के लिए कॉल कर रहा हूँ।"
       );
 
       const fallback = buildCanonicalOpeningLine({
@@ -95,7 +95,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
         eventName: "Retro Birthday Bash",
         gender: "female",
       });
-      expect(fallback).toContain("मैं event organizer की ओर से आपको Retro Birthday Bash में आमंत्रित करने के लिए कॉल कर रही हूँ।");
+      expect(fallback).toContain("मैं आयोजक की ओर से आपको Retro Birthday Bash में आमंत्रित करने के लिए कॉल कर रही हूँ।");
       expect(fallback).not.toContain("Super Admin");
     });
 
@@ -112,7 +112,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
         eventTheme: "Retro",
       });
       expect(turn2Birthday).toBe(
-        "जी महेश जी, प्रशांत जी का 20th Birthday Celebration है। यह रविवार, 27 दिसंबर को शाम 6:30 बजे The Sharma House में आयोजित किया गया है। इसकी थीम Retro है। क्या आप इस celebration में आ पाएंगे?"
+        "जी महेश जी, प्रशांत जी का 20th Birthday Celebration है। यह रविवार, 27 दिसंबर को शाम 6:30 बजे The Sharma House में आयोजित किया गया है। इसकी थीम Retro है। क्या आप इस समारोह में आ पाएंगे?"
       );
 
       const turn2WithDress = buildTwoStageInvitationLine({
@@ -126,7 +126,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
         eventTheme: "Retro",
         dressCode: "Black & Gold",
       });
-      expect(turn2WithDress).toContain("इसकी थीम Retro है और ड्रेस कोड Black & Gold है।");
+      expect(turn2WithDress).toContain("इसकी थीम Retro है और पहनावा Black & Gold है।");
 
       const turn2Kitty = buildTwoStageInvitationLine({
         recipientName: "Priya",
@@ -139,7 +139,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
       });
       expect(turn2Kitty).toContain("जी Priya जी, Diwali Kitty Party है।");
       expect(turn2Kitty).toContain("Blue Lotus Cafe में आयोजित किया गया है।");
-      expect(turn2Kitty).toContain("क्या आप इस event में आ पाएंगे?");
+      expect(turn2Kitty).toContain("क्या आप इस कार्यक्रम में आ पाएंगे?");
       expect(turn2Kitty).not.toContain("birthday");
     });
 
@@ -214,7 +214,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
 
       const dressRes = resolveDirectEventQuestion("ड्रेस कोड वगैरह कुछ?", facts);
       expect(dressRes.matched).toBe(true);
-      expect(dressRes.answerText).toBe("इस इवेंट की थीम Retro है। आप चाहें तो उसी थीम के अनुसार तैयार होकर आ सकते हैं।");
+      expect(dressRes.answerText).toBe("इस कार्यक्रम की थीम Retro है। आप चाहें तो उसी थीम के अनुसार तैयार होकर आ सकते हैं।");
 
       const behalfFemale = resolveDirectEventQuestion("आप किसके behalf पर कॉल कर रहे हो?", facts, "female");
       expect(behalfFemale.matched).toBe(true);
@@ -226,7 +226,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
 
       const aiRes = resolveDirectEventQuestion("क्या आप AI हैं?", facts, "female");
       expect(aiRes.matched).toBe(true);
-      expect(aiRes.answerText).toBe("जी हाँ, मैं BakBak की AI assistant हूँ।");
+      expect(aiRes.answerText).toBe("जी हाँ, मैं BakBak की एआई सहायक हूँ।");
     });
 
     it("14-15. retains >6 conversation messages in buildConversationMessages for multi-turn context", () => {
@@ -598,7 +598,7 @@ describe("Phase A: Identity, Conversation, Trial Credits, Lifecycle & Billing Re
 
       // Guest asks "आप कौन हैं?" -> reactive Q&A returns BakBak AI identity without repeating greeting
       sttCb({ type: "final", text: "आप कौन हैं?" });
-      await vi.waitFor(() => expect(spoken.join(" ")).toContain("BakBak की AI assistant हूँ"));
+      await vi.waitFor(() => expect(spoken.join(" ")).toContain("BakBak की एआई सहायक हूँ"));
 
       await session.end("CALLER_ENDED");
     });

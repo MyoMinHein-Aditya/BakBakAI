@@ -591,7 +591,7 @@ export class CallSession {
     if (state === "CLOSING" || state === "COMPLETED") {
       return GOODBYE_LINE;
     }
-    return "मैं BakBak.ai की AI असिस्टेंट हूँ, आपको कार्यक्रम के लिए आमंत्रित करने के लिए कॉल किया है। क्या आप आ पाएँगे?";
+    return "मैं BakBak.ai की एआई सहायक हूँ, आपको कार्यक्रम के लिए आमंत्रित करने के लिए कॉल किया है। क्या आप आ पाएँगे?";
   }
 
   private isRepeatedGreetingReply(replyText: string, signal: TranscriptSignal): boolean {
@@ -995,7 +995,7 @@ export class CallSession {
         } else if (
           (this.invitationDelivered || this.identityDelivered) &&
           recognizedSignal.kind === "ACKNOWLEDGEMENT" &&
-          /(?:BakBak\s*(?:की|का)\s*AI\s*assistant|AI\s*assistant\s*(?:बोल\s*(?:रही|रहा)\s*हूँ|speaking\s+on\s+behalf)|I'?m\s+an?\s+AI\s+assistant|ओर\s*से\s*.*आमंत्रित)/i.test(
+          /(?:BakBak\s*(?:की|का)\s*(?:AI\s*assistant|एआई\s*सहायक)|(?:AI\s*assistant|एआई\s*सहायक)\s*(?:बोल\s*(?:रही|रहा)\s*हूँ|speaking\s+on\s+behalf)|I'?m\s+an?\s+AI\s+assistant|ओर\s*से\s*.*आमंत्रित)/i.test(
             finalReplyText
           )
         ) {

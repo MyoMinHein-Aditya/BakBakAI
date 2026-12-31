@@ -331,8 +331,8 @@ export function resolveDirectEventQuestion(
   if (/kya\s*aap\s*ai|are\s*you\s*(an\s*)?ai|aap\s*kaun|kaun\s*bol|who\s*are\s*you|क्या\s*आप\s*ai|आप\s*कौन/i.test(q)) {
     answers.push(
       isFemale
-        ? "जी हाँ, मैं BakBak की AI assistant हूँ।"
-        : "जी हाँ, मैं BakBak का AI assistant हूँ।"
+        ? "जी हाँ, मैं BakBak की एआई सहायक हूँ।"
+        : "जी हाँ, मैं BakBak का एआई सहायक हूँ।"
     );
     anyAvailable = true;
   }
@@ -341,7 +341,7 @@ export function resolveDirectEventQuestion(
   if (/kis\s*ki\s*taraf|kis\s*ke\s*behalf|behalf|who\s*are\s*you\s*calling\s*for|kisne\s*(bulaya|invite|bheja)|who\s*invited|organizer|किसकी\s*तरफ|किसके\s*behalf|किसने\s*(बुलाया|आमंत्रित)/i.test(q)) {
     const orgPhrase = facts.organizerName
       ? `${facts.organizerName} जी की ओर से`
-      : "event organizer की ओर से";
+      : "आयोजक की ओर से";
     answers.push(`मैं ${orgPhrase} ${callingVerb}`);
     if (facts.organizerName) anyAvailable = true;
   }
@@ -352,7 +352,7 @@ export function resolveDirectEventQuestion(
       answers.push(facts.additionalDetails);
       anyAvailable = true;
     } else {
-      answers.push("माफ कीजिए जी, फिलहाल मेरे पास menu की जानकारी उपलब्ध नहीं है।");
+      answers.push("माफ कीजिए जी, फिलहाल मेरे पास भोजन-सूची की जानकारी उपलब्ध नहीं है।");
     }
   }
 
@@ -363,7 +363,7 @@ export function resolveDirectEventQuestion(
       answers.push(`यह आयोजन ${loc} में है।`);
       anyAvailable = true;
     } else {
-      answers.push("माफ कीजिए जी, फिलहाल मेरे पास venue की जानकारी उपलब्ध नहीं है।");
+      answers.push("माफ कीजिए जी, फिलहाल मेरे पास स्थान की जानकारी उपलब्ध नहीं है।");
     }
   }
 
@@ -389,7 +389,7 @@ export function resolveDirectEventQuestion(
     const person = facts.birthdayPersonName ?? facts.mainEntity;
     if (person) {
       const age = facts.ageTurning ? ` (${facts.ageTurning}th)` : "";
-      answers.push(`यह ${person} जी का${age} birthday celebration है।`);
+      answers.push(`यह ${person} जी का${age} जन्मदिन समारोह है।`);
       anyAvailable = true;
     } else {
       answers.push("माफ कीजिए जी, फिलहाल मेरे पास इसकी जानकारी उपलब्ध नहीं है।");
@@ -400,16 +400,16 @@ export function resolveDirectEventQuestion(
   if (/theme|dress\s*code|थीम|ड्रेस/i.test(q)) {
     if (/dress|ड्रेस/i.test(q)) {
       if (facts.dressCode) {
-        answers.push(`इस इवेंट का dress code ${facts.dressCode} है।`);
+        answers.push(`इस कार्यक्रम का पहनावा ${facts.dressCode} है।`);
         anyAvailable = true;
       } else if (facts.eventTheme) {
-        answers.push(`इस इवेंट की थीम ${facts.eventTheme} है। आप चाहें तो उसी थीम के अनुसार तैयार होकर आ सकते हैं।`);
+        answers.push(`इस कार्यक्रम की थीम ${facts.eventTheme} है। आप चाहें तो उसी थीम के अनुसार तैयार होकर आ सकते हैं।`);
         anyAvailable = true;
       } else {
-        answers.push("माफ कीजिए जी, फिलहाल मेरे पास dress code की जानकारी उपलब्ध नहीं है।");
+        answers.push("माफ कीजिए जी, फिलहाल मेरे पास पहनावे की जानकारी उपलब्ध नहीं है।");
       }
     } else if (facts.eventTheme) {
-      answers.push(`इस इवेंट की थीम ${facts.eventTheme} है। आप चाहें तो उसी थीम के अनुसार तैयार होकर आ सकते हैं।`);
+      answers.push(`इस कार्यक्रम की थीम ${facts.eventTheme} है। आप चाहें तो उसी थीम के अनुसार तैयार होकर आ सकते हैं।`);
       anyAvailable = true;
     } else {
       answers.push("माफ कीजिए जी, फिलहाल मेरे पास थीम की जानकारी उपलब्ध नहीं है।");
@@ -419,10 +419,10 @@ export function resolveDirectEventQuestion(
   // Why called / which event
   if (/kisliye\s*(call|phone)|kaun\s*sa\s*event|kya\s*event|किसलिए\s*(कॉल|फोन)|कौन\s*सा\s*इवेंट/i.test(q)) {
     const subject = facts.birthdayPersonName
-      ? `${facts.birthdayPersonName} जी के${facts.ageTurning ? ` ${facts.ageTurning}th` : ""} birthday celebration`
+      ? `${facts.birthdayPersonName} जी के${facts.ageTurning ? ` ${facts.ageTurning}th` : ""} जन्मदिन समारोह`
       : facts.eventName;
     const org = facts.organizerName ? `${facts.organizerName} जी की तरफ से ` : "";
-    answers.push(`${org}${subject} के invitation के लिए आपको कॉल किया है।`);
+    answers.push(`${org}${subject} के निमंत्रण के लिए आपको कॉल किया है।`);
     anyAvailable = true;
   }
 
@@ -452,12 +452,12 @@ export function buildIdentityOnlyLine(input: {
 }): string {
   const isFemale = input.gender === "female";
   const aiPhrase = isFemale
-    ? "मैं BakBak की AI assistant बोल रही हूँ।"
-    : "मैं BakBak का AI assistant बोल रहा हूँ।";
+    ? "मैं BakBak की एआई सहायक बोल रही हूँ।"
+    : "मैं BakBak का एआई सहायक बोल रहा हूँ।";
   const callingVerb = isFemale ? "कॉल कर रही हूँ।" : "कॉल कर रहा हूँ।";
   const orgPhrase = input.organizerName?.trim()
     ? `${input.organizerName.trim()} जी की ओर से`
-    : "event organizer की ओर से";
+    : "आयोजक की ओर से";
   const eventLabel = input.eventName?.trim()
     ? `आपको ${input.eventName.trim()} में आमंत्रित करने के लिए`
     : "आपको";
@@ -477,12 +477,12 @@ export function buildCanonicalOpeningLine(input: {
   const recipient = input.recipientName?.trim() ? `${input.recipientName.trim()} जी` : "जी";
   const isFemale = input.gender === "female";
   const aiPhrase = isFemale
-    ? "मैं BakBak की AI assistant बोल रही हूँ।"
-    : "मैं BakBak का AI assistant बोल रहा हूँ।";
+    ? "मैं BakBak की एआई सहायक बोल रही हूँ।"
+    : "मैं BakBak का एआई सहायक बोल रहा हूँ।";
   const callingVerb = isFemale ? "कॉल कर रही हूँ।" : "कॉल कर रहा हूँ।";
   const orgPhrase = input.organizerName?.trim()
     ? `${input.organizerName.trim()} जी की ओर से`
-    : "event organizer की ओर से";
+    : "आयोजक की ओर से";
   const eventLabel = input.eventName?.trim() ? `आपको ${input.eventName.trim()} में आमंत्रित करने के लिए` : "आपको";
   return `नमस्ते ${recipient}। ${aiPhrase} मैं ${orgPhrase} ${eventLabel} ${callingVerb}`;
 }
@@ -541,16 +541,16 @@ export function buildTwoStageInvitationLine(input: {
   const themeAndDressSentence = !includeOptional
     ? ""
     : input.eventTheme && input.dressCode
-      ? `इसकी थीम ${input.eventTheme} है और ड्रेस कोड ${input.dressCode} है।`
+      ? `इसकी थीम ${input.eventTheme} है और पहनावा ${input.dressCode} है।`
       : input.eventTheme
         ? `इसकी थीम ${input.eventTheme} है।`
         : input.dressCode
-          ? `इसका ड्रेस कोड ${input.dressCode} है।`
+          ? `इसका पहनावा ${input.dressCode} है।`
           : "";
   const rsvpQuestion =
     input.category === "birthday_party"
-      ? "क्या आप इस celebration में आ पाएंगे?"
-      : "क्या आप इस event में आ पाएंगे?";
+      ? "क्या आप इस समारोह में आ पाएंगे?"
+      : "क्या आप इस कार्यक्रम में आ पाएंगे?";
 
   return [lead, scheduleSentence, themeAndDressSentence, rsvpQuestion]
     .filter(Boolean)

@@ -70,7 +70,7 @@ describe("ready-made event presets", () => {
   it("includes an explicit automated AI assistant disclosure in the election campaign script", () => {
     const election = templates.find((t) => t.id === "election_campaign");
     expect(election).toBeDefined();
-    expect(election!.script).toContain("स्वचालित एआई असिस्टेंट");
+    expect(election!.script).toContain("स्वचालित एआई सहायक");
     expect(election!.script).toContain("{{host}}");
   });
 });
