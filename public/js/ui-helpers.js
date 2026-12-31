@@ -662,6 +662,87 @@
       '</section>';
   }
 
+  function initMobileNav(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var sides = scope.querySelectorAll('.side');
+    sides.forEach(function (side) {
+      if (!side || side.querySelector('.bb-menu-toggle')) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bb-menu-toggle';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', 'Toggle navigation');
+      btn.innerHTML =
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+        '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
+      btn.addEventListener('click', function () {
+        var open = side.classList.toggle('is-mobile-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      var nav = side.querySelector('.nav');
+      if (nav) {
+        side.insertBefore(btn, nav);
+        nav.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            side.classList.remove('is-mobile-open');
+            btn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      } else {
+        side.appendChild(btn);
+      }
+    });
+  }
+
+  function initUserPopover(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('.rail-user-wrap').forEach(function (wrap) {
+      var btn = wrap.querySelector('.rail-user-btn');
+      var pop = wrap.querySelector('.rail-user-popover');
+      if (!btn || !pop || btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = pop.hidden;
+        pop.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      pop.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    if (!window.__bbUserPopoverBound) {
+      window.__bbUserPopoverBound = true;
+      document.addEventListener('click', function () {
+        document.querySelectorAll('.rail-user-popover').forEach(function (p) { p.hidden = true; });
+        document.querySelectorAll('.rail-user-btn').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.rail-user-popover').forEach(function (p) { p.hidden = true; });
+        document.querySelectorAll('.rail-user-btn').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+      });
+    }
+  }
+
+  function setUserPopover(user) {
+    var u = user || {};
+    var name = String(u.name || 'Signed in');
+    var email = String(u.email || '—');
+    var uid = String(u.id || u.userId || '—');
+    var parts = name.trim().split(/\s+/);
+    var initials = (parts.length > 1 ? (parts[0][0] + parts[1][0]) : parts[0].slice(0, 2)).toUpperCase() || 'U';
+    document.querySelectorAll('.rail-user-btn').forEach(function (b) { b.textContent = initials; });
+    document.querySelectorAll('.rail-user-name').forEach(function (el) { el.textContent = name; });
+    document.querySelectorAll('.rail-user-email').forEach(function (el) { el.textContent = email; });
+    document.querySelectorAll('.rail-user-id').forEach(function (el) { el.textContent = uid; });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initMobileNav(document); initUserPopover(document); });
+  } else {
+    initMobileNav(document);
+    initUserPopover(document);
+  }
+
   ensureBootstrapCss();
   window.BakbakUI = {
     confirm: confirmDialog,
@@ -670,6 +751,9 @@
     enhanceAllSelects: enhanceAllSelects,
     upgradeSelect: enhanceSelect,
     createSelect: createSelect,
+    initMobileNav: initMobileNav,
+    initUserPopover: initUserPopover,
+    setUserPopover: setUserPopover,
     skeletonText: skeletonText,
     skeletonCards: skeletonCards,
     skeletonRows: skeletonRows,

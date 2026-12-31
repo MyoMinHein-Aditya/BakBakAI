@@ -1,3 +1,4 @@
+import { resolveTypedTestGuest } from "@/modules/calls/test-call";
 import {
   ConflictError,
   ForbiddenError,
@@ -49,7 +50,9 @@ const STARTABLE_CAMPAIGN_STATUSES = new Set(["DRAFT", "SCHEDULED", "PAUSED"]);
 
 export interface SingleTestCallInput {
   eventId: string;
-  guestId: string;
+  guestId?: string;
+  /** A number the host typed, used instead of guestId. */
+  phone?: string;
   confirmPaidCall: boolean;
 }
 
@@ -323,8 +326,17 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         throw new ForbiddenError("You do not have access to this event");
       }
 
+      if (!input.guestId && !input.phone) {
+        throw new ValidationError("Choose a guest or type a phone number");
+      }
+      const typedGuestId = input.phone
+        ? await resolveTypedTestGuest(actor, event.id, input.phone)
+        : null;
       const guest = await prisma.guest.findFirst({
-        where: { id: input.guestId, eventId: event.id, deletedAt: null },
+        // A typed number is kept as a hidden guest, so only that one may be soft-deleted.
+        where: typedGuestId
+          ? { id: typedGuestId, eventId: event.id }
+          : { id: input.guestId, eventId: event.id, deletedAt: null },
         select: { id: true, name: true, phoneE164: true, preferredLanguage: true, isEligible: true },
       });
       if (!guest) {
@@ -344,7 +356,7 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
       const accessStatus = await getAccountAccessStatus(actor.userId);
       const telephonyAdapter = options.telephonyAdapter ?? createTelephonyAdapter(env);
       const isLive = telephonyAdapter.mode === "LIVE_PROVIDER";
-      if (env.VOICE_PROVIDER === "exotel") {
+      if (env.VOICE_PROVIDER === "exotel" || env.VOICE_PROVIDER === "plivo") {
         try {
           resolveCanonicalSarvamConfig(env, {
             agentConfig: {
@@ -437,7 +449,7 @@ export function createCallsService(options: CreateCallsServiceOptions = {}): Cal
         errorMessage: result.errorMessage,
       });
 
-      if (result.status === "INITIATED" && result.provider === "exotel") {
+      if (result.status === "INITIATED" && (result.provider === "exotel" || result.provider === "plivo")) {
         await preloadCallContext(result.providerCallSid).catch(() => undefined);
       }
 

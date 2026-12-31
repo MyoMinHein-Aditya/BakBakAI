@@ -185,6 +185,7 @@ describe("Groq Primary + Sarvam LLM Sequential Failover", () => {
       chatStructured: async (msgs) =>
         (await orchestrator.generateStructuredReply({ messages: msgs })).reply,
       maxCallSeconds: 50,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     };
 
@@ -246,6 +247,7 @@ describe("Groq Primary + Sarvam LLM Sequential Failover", () => {
       chatStructured: async (msgs) =>
         (await orchestrator.generateStructuredReply({ messages: msgs })).reply,
       maxCallSeconds: 50,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     });
 

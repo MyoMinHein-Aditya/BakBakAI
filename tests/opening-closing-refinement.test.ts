@@ -123,9 +123,9 @@ describe("Opening & Closing Refinement (Preserving Middle Conversation)", () => 
       text: "Main aur mere saath do member aayenge. Aap ye baat note kar lijiye.",
     });
 
-    await vi.waitFor(() => expect(spoken.join(" ")).toContain("Namaste!"));
+    await vi.waitFor(() => expect(spoken.join(" ")).toContain("नमस्ते!"));
     const closingText = spoken.slice(5).join(" ");
-    expect(closingText).toContain("2 members");
+    expect(closingText).toContain("2 लोग");
     expect(closingText.toLowerCase()).not.toContain("samay");
     expect(closingText).not.toContain("28th birthday");
     expect(closingText).not.toContain("?");
@@ -152,7 +152,7 @@ describe("Opening & Closing Refinement (Preserving Middle Conversation)", () => 
         guestCount: 2,
         gender: "female",
       })
-    ).toContain("note kar rahi hoon");
+    ).toContain("दर्ज कर रही हूँ");
 
     vi.useRealTimers();
   });

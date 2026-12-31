@@ -107,6 +107,7 @@ describe("Voice Bridge Concurrency, Sweeper & DB Stability", () => {
       },
       chat: async () => "Aap kitne log aayenge?",
       maxCallSeconds: 50,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     };
 

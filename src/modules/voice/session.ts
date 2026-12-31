@@ -7,7 +7,7 @@ import {
   splitSentences,
   type SampleRate,
 } from "@/modules/voice/audio";
-import { exotelOut, parseExotelMessage } from "@/modules/voice/exotel-protocol";
+import { exotelStreamProtocol, type StreamProtocol } from "@/modules/voice/stream-protocol";
 import { CallLatencyTracker, type TurnLatencySample } from "@/modules/voice/latency";
 import {
   buildShortGreetingLine,
@@ -65,7 +65,14 @@ export interface CallRecord {
 }
 
 export interface SessionDeps {
-  /** Sends a text frame to Exotel. */
+  /** Wire format of the provider's media stream. Defaults to Exotel. */
+  protocol?: StreamProtocol;
+  /**
+   * The id the call attempt was saved under, when the stream does not carry it (Plivo: the
+   * RequestUUID from the signed stream URL). Otherwise the stream's own call id is used.
+   */
+  providerCallKey?: string;
+  /** Sends a text frame to the provider. */
   send(text: string): void;
   /** Closes the Exotel socket. */
   closeSocket(): void;
@@ -134,6 +141,8 @@ export type EndReason =
 
 export class CallSession {
   private callSid: string | null = null;
+  /** The stream's own call id, which hangup needs. */
+  private providerCallId: string | null = null;
   private streamSid: string | null = null;
   private rate: SampleRate = 8000;
   private record: CallRecord | null = null;
@@ -227,10 +236,14 @@ export class CallSession {
     return (this.deps.now ?? Date.now)();
   }
 
+  private get protocol(): StreamProtocol {
+    return this.deps.protocol ?? exotelStreamProtocol;
+  }
+
   /** Handles one text frame from Exotel. A malformed frame ends the session. */
   async onMessage(raw: string): Promise<void> {
     if (this.ended) return;
-    const msg = parseExotelMessage(raw);
+    const msg = this.protocol.parse(raw);
     if (!msg) {
       this.log("Malformed frame from Exotel");
       await this.end("BRIDGE_ERROR");
@@ -242,7 +255,7 @@ export class CallSession {
         this.log("Exotel connected event received", { exotelConnectedAt: this.exotelConnectedAt });
         break;
       case "start":
-        await this.onStart(msg);
+        await this.onStart({ streamSid: msg.streamId, callSid: msg.callId, sampleRate: msg.sampleRate });
         break;
       case "media":
         this.onMedia(msg.payload);
@@ -264,9 +277,10 @@ export class CallSession {
     if (this.callSid || this.starting) return; // only one start per connection
     this.starting = true;
     const rate = parseSampleRate(msg.sampleRate);
-    this.callSid = msg.callSid;
+    this.providerCallId = msg.callSid;
+    this.callSid = this.deps.providerCallKey ?? msg.callSid;
     this.streamSid = msg.streamSid;
-    this.deps.usageTracker?.setCallSid(msg.callSid);
+    this.deps.usageTracker?.setCallSid(this.callSid);
     this.log("Exotel start event received", {
       streamSidPrefix: msg.streamSid ? msg.streamSid.slice(0, 8) : null,
       rawSampleRate: msg.sampleRate,
@@ -284,7 +298,7 @@ export class CallSession {
     const ctxStart = this.now();
     let record: CallRecord | null = null;
     for (let i = 0; i < 6 && !record; i += 1) {
-      record = await this.deps.loadCall(msg.callSid);
+      record = await this.deps.loadCall(this.callSid);
       if (!record) await new Promise((r) => setTimeout(r, 500));
     }
     const ctxEnd = this.now();
@@ -564,7 +578,7 @@ export class CallSession {
     this.tts = null;
     this.speaking = false;
     this.speakingOpening = false;
-    if (this.streamSid !== null || this.callSid) this.deps.send(exotelOut.clear(this.streamSid));
+    if (this.streamSid !== null || this.callSid) this.deps.send(this.protocol.clear(this.streamSid));
   }
 
   private buildNonRepeatingProgressionLine(state: ConversationState): string {
@@ -577,7 +591,7 @@ export class CallSession {
     if (state === "CLOSING" || state === "COMPLETED") {
       return GOODBYE_LINE;
     }
-    return "मैं BakBak.ai की AI असिस्टेंट हूँ, आपको कार्यक्रम के लिए आमंत्रित करने के लिए कॉल किया है। क्या आप आ पाएँगे?";
+    return "मैं BakBak.ai की एआई सहायक हूँ, आपको कार्यक्रम के लिए आमंत्रित करने के लिए कॉल किया है। क्या आप आ पाएँगे?";
   }
 
   private isRepeatedGreetingReply(replyText: string, signal: TranscriptSignal): boolean {
@@ -981,7 +995,7 @@ export class CallSession {
         } else if (
           (this.invitationDelivered || this.identityDelivered) &&
           recognizedSignal.kind === "ACKNOWLEDGEMENT" &&
-          /(?:BakBak\s*(?:की|का)\s*AI\s*assistant|AI\s*assistant\s*(?:बोल\s*(?:रही|रहा)\s*हूँ|speaking\s+on\s+behalf)|I'?m\s+an?\s+AI\s+assistant|ओर\s*से\s*.*आमंत्रित)/i.test(
+          /(?:BakBak\s*(?:की|का)\s*(?:AI\s*assistant|एआई\s*सहायक)|(?:AI\s*assistant|एआई\s*सहायक)\s*(?:बोल\s*(?:रही|रहा)\s*हूँ|speaking\s+on\s+behalf)|I'?m\s+an?\s+AI\s+assistant|ओर\s*से\s*.*आमंत्रित)/i.test(
             finalReplyText
           )
         ) {
@@ -1232,7 +1246,7 @@ export class CallSession {
             for (const chunk of chunkForExotel(pcm, this.rate)) {
               this.metrics.outgoingMediaFrames += 1;
               this.metrics.outgoingMediaBytes += chunk.length;
-              this.deps.send(exotelOut.media(this.streamSid, chunk.toString("base64")));
+              this.deps.send(this.protocol.media(this.streamSid, chunk.toString("base64"), this.rate));
               if (turnSample && turnSample.firstAudioSentToExotelAt === null) {
                 turnSample.firstAudioSentToExotelAt = this.now();
                 turnSample.playbackStartedAt = turnSample.firstAudioSentToExotelAt;
@@ -1429,7 +1443,8 @@ export class CallSession {
 
     if (reason !== "CALLER_ENDED") {
       try {
-        this.deps.send(exotelOut.stop(this.streamSid));
+        const stopFrame = this.protocol.stop(this.streamSid);
+        if (stopFrame) this.deps.send(stopFrame);
       } catch {
         /* socket already gone */
       }
@@ -1441,7 +1456,7 @@ export class CallSession {
       });
       if (sid && !this.hangupSent) {
         this.hangupSent = true;
-        await this.deps.hangup(sid).catch(() => undefined);
+        await this.deps.hangup(this.providerCallId ?? sid).catch(() => undefined);
       }
     }
     this.deps.closeSocket();

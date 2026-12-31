@@ -536,7 +536,7 @@ describe("Phase 2: Exotel Connected to Shared CallSession Conversation Engine (M
     await vi.waitFor(() => expect(spoken.length).toBeGreaterThan(afterIntro));
 
     const identityOccurrences = spoken.filter((line) =>
-      /BakBak\s*(?:की|का)\s*AI\s*assistant/i.test(line)
+      /BakBak\s*(?:की|का)\s*एआई\s*सहायक/i.test(line)
     ).length;
     expect(identityOccurrences).toBe(1);
 

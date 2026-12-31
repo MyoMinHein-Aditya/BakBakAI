@@ -18,6 +18,11 @@ export interface VoiceProfileRecord {
   updatedAt: Date;
 }
 
+export interface VoiceProfileWithAvailability extends VoiceProfileRecord {
+  available: boolean;
+  unavailableReason: string | null;
+}
+
 export interface CreateVoiceProfileInput {
   name: string;
   provider?: string;
@@ -54,6 +59,7 @@ export interface PaginationMeta {
   limit: number;
   total: number;
   totalPages: number;
+  voiceProvider?: string;
 }
 
 export interface PaginatedResult<T> {
@@ -97,7 +103,7 @@ export interface VoiceProfileService {
   listVoices(
     actor: AuthActor,
     query: ListVoiceProfilesQuery
-  ): Promise<PaginatedResult<VoiceProfileRecord>>;
+  ): Promise<PaginatedResult<VoiceProfileWithAvailability>>;
   getVoiceById(actor: AuthActor, voiceId: string): Promise<VoiceProfileRecord>;
   createVoice(
     actor: AuthActor,

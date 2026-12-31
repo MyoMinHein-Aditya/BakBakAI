@@ -31,9 +31,9 @@
   /* Only these pages may be used as the destination after login. */
   const ALLOWED_NEXT_PAGES = [
     '/event', '/guests', '/voice', '/invitation', '/test-call', '/launch',
-    '/events', '/results', '/dashboard', '/billing', '/admin',
+    '/events', '/results', '/dashboard', '/billing', '/admin', '/extractions',
     'event', 'guests', 'voice', 'invitation', 'test-call', 'launch',
-    'events', 'results', 'dashboard', 'billing', 'admin'
+    'events', 'results', 'dashboard', 'billing', 'admin', 'extractions'
   ];
 
   const GOOGLE_ICON_MARKUP =
@@ -104,6 +104,15 @@
 
     /** Auth.js needs a CSRF token and a form POST to start the Google redirect. */
     async startGoogleLogin(callbackUrl) {
+      const providersResponse = await fetch(this.authBaseUrl + '/providers', { credentials: 'same-origin' });
+      if (providersResponse.ok) {
+        const providers = await providersResponse.json().catch(() => ({}));
+        if (!providers || !providers.google) {
+          throw new AccountError(
+            'Google sign-in is not configured on this server. Please sign in with email and password.'
+          );
+        }
+      }
       const response = await fetch(this.authBaseUrl + '/csrf', { credentials: 'same-origin' });
       if (!response.ok) {
         throw new Error('csrf request failed');
@@ -164,11 +173,19 @@
         );
         return;
       }
-      if (code === 'InvalidCredentials' || code === 'AccessDenied') {
+      if (code === 'InvalidCredentials') {
         this.showError('Invalid username or password.');
         return;
       }
-      this.showError('Google sign-in could not be completed (' + code + '). Please try again.');
+      if (code === 'AccessDenied') {
+        this.showError('Google sign-in was cancelled or denied. Please try again.');
+        return;
+      }
+      if (code === 'Configuration') {
+        this.showError('Google sign-in is not configured right now. Please sign in with email and password.');
+        return;
+      }
+      this.showError('Google sign-in could not be completed. Please try again.');
     }
 
     render() {
@@ -284,11 +301,16 @@
       button.disabled = true;
       this.showError('');
       try {
+        window.localStorage.removeItem(SAVED_PROGRESS_KEY);
         const callbackUrl = new URL(this.nextPage, window.location.href).href;
         await this.authClient.startGoogleLogin(callbackUrl);
       } catch (error) {
         button.disabled = false;
-        this.showError('Google sign-in could not start. Check that the backend is running.');
+        this.showError(
+          error instanceof AccountError
+            ? error.message
+            : 'Google sign-in could not start. Check that the backend is running.'
+        );
       }
     }
 

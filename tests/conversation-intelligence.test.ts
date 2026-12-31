@@ -94,6 +94,7 @@ function makeHarness(
     chat: async () => "",
     chatStructured: async (msgs) => (await adapter.generateStructuredReply({ messages: msgs })).reply,
     maxCallSeconds: 50,
+    guestSpeaksFirst: false,
     greetingDelayMs: 0,
     ...overrides,
   };
@@ -309,7 +310,7 @@ describe("Conversation Intelligence, Intent Handling & Hangup Safety (12 Scenari
     expect(h.session.isEnded).toBe(false);
 
     h.emitFinal("hmm...");
-    await vi.waitFor(() => expect(h.spoken.join(" ")).toContain("dobara bata sakte hain"));
+    await vi.waitFor(() => expect(h.spoken.join(" ")).toContain("अनिश्चित दर्ज कर दूँ"));
     expect(h.session.isEnded).toBe(false);
     expect(h.hangupMock).not.toHaveBeenCalled();
   });

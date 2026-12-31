@@ -348,7 +348,7 @@ describe("Browser Web Call Testing Mode (Isolation, Security, Shared Engine & Au
     // 2. Guest says "Hello, सुन रहे हैं?" -> AI does NOT repeat greeting, delivers identity & organizer
     sttCb({ type: "final", text: "Hello, सुन रहे हैं?" });
     await vi.waitFor(() =>
-      expect(ws.sent.some((m) => m.includes("BakBak की AI assistant बोल रही हूँ"))).toBe(true)
+      expect(ws.sent.some((m) => m.includes("BakBak की एआई सहायक बोल रही हूँ"))).toBe(true)
     );
 
     // 3. Guest says "हाँ बोलिए" -> Turn 2 invitation audio + transcript sent to browser
@@ -363,7 +363,7 @@ describe("Browser Web Call Testing Mode (Isolation, Security, Shared Engine & Au
     await vi.waitFor(() => expect(ws.sent.length).toBeGreaterThan(sentBeforeVenue));
     const venueMsgs = ws.sent.slice(sentBeforeVenue).join(" ");
     expect(venueMsgs).toContain("The Sharma House");
-    expect(venueMsgs).not.toContain("BakBak की AI assistant");
+    expect(venueMsgs).not.toContain("BakBak की एआई सहायक");
 
     ws.emit("message", JSON.stringify({ type: "stop" }), false);
     await vi.waitFor(() =>
@@ -608,21 +608,21 @@ describe("Browser Web Call Testing Mode (Isolation, Security, Shared Engine & Au
     // 3 & 5. TTS audio cache isolates different guests and different voices/speakers
     const audioCache = new TtsAudioCache({ clientProvider: () => null });
     const keyMaheshFemale = buildTtsAudioCacheKey({
-      text: "नमस्ते Mahesh जी। मैं BakBak की AI assistant बोल रही हूँ।",
+      text: "नमस्ते Mahesh जी। मैं BakBak की एआई सहायक बोल रही हूँ।",
       languageCode: "hi-IN",
       ttsModel: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       sampleRate: 16000,
     });
     const keyAdityaFemale = buildTtsAudioCacheKey({
-      text: "नमस्ते Aditya जी। मैं BakBak की AI assistant बोल रही हूँ।",
+      text: "नमस्ते Aditya जी। मैं BakBak की एआई सहायक बोल रही हूँ।",
       languageCode: "hi-IN",
       ttsModel: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       sampleRate: 16000,
     });
     const keyMaheshMale = buildTtsAudioCacheKey({
-      text: "नमस्ते Mahesh जी। मैं BakBak का AI assistant बोल रहा हूँ।",
+      text: "नमस्ते Mahesh जी। मैं BakBak का एआई सहायक बोल रहा हूँ।",
       languageCode: "hi-IN",
       ttsModel: "bulbul:v4-flash",
       speaker: "shubh_enhi_ads",
@@ -771,7 +771,7 @@ describe("Browser Web Call Testing Mode (Isolation, Security, Shared Engine & Au
     sttCb({ type: "final", text: "Hello" });
     await vi.waitFor(() => expect(spoken.join(" ")).toContain("नमस्ते Mahesh जी।"));
     sttCb({ type: "final", text: "हाँ बोलिए" });
-    await vi.waitFor(() => expect(spoken.join(" ")).toContain("BakBak का AI assistant बोल रहा हूँ"));
+    await vi.waitFor(() => expect(spoken.join(" ")).toContain("BakBak का एआई सहायक बोल रहा हूँ"));
     sttCb({ type: "final", text: "Okay, बताइए" });
     await vi.waitFor(() => expect(spoken.join(" ")).toContain("The Sharma House"));
 

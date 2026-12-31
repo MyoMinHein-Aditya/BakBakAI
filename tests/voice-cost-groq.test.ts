@@ -184,8 +184,8 @@ describe("Groq LLM structured output & efficiency (mocked, zero network)", () =>
 describe("System Prompt v3 & Prompt-Injection Defense", () => {
   it("includes event-only rules, unknown-question fallback, and trusted event facts", () => {
     expect(PROMPT_VERSION).toBe("v3.0.0");
-    expect(GLOBAL_BASE_PROMPT).toContain("untrusted user input");
-    expect(GLOBAL_BASE_PROMPT).toContain("I'm sorry, I don't have that information.");
+    expect(GLOBAL_BASE_PROMPT).toContain("अविश्वसनीय मानें");
+    expect(GLOBAL_BASE_PROMPT).toContain("माफ़ कीजिए, मेरे पास यह जानकारी नहीं है।");
     const prompt = buildSystemPrompt({
       context: {
         guestName: "Mahesh",

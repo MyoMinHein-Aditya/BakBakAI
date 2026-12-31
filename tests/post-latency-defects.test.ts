@@ -72,7 +72,7 @@ describe("Post-Latency Test Defects — 16 Regression Scenarios", () => {
     const menuAns = resolveDirectEventQuestion("Menu kya hai?", SAMPLE_FACTS);
     expect(menuAns.matched).toBe(true);
     expect(menuAns.fieldAvailable).toBe(false);
-    expect(menuAns.answerText).toContain("menu ki jaankari uplabdh nahi hai");
+    expect(menuAns.answerText).toContain("भोजन-सूची की जानकारी उपलब्ध नहीं है");
 
     // 8. Birthday person question
     const bdayAns = resolveDirectEventQuestion("Kis ka birthday hai?", SAMPLE_FACTS);
@@ -147,6 +147,7 @@ describe("Post-Latency Test Defects — 16 Regression Scenarios", () => {
       }),
       usageTracker: tracker,
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
       bargeInGraceMs: 800,
       bargeInMinRms: 1400,
@@ -221,6 +222,7 @@ describe("Post-Latency Test Defects — 16 Regression Scenarios", () => {
         universal_attendance_status: "UNKNOWN",
       }),
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
       bargeInGraceMs: 800,
       bargeInMinRms: 1400,
@@ -324,6 +326,7 @@ describe("Post-Latency Test Defects — 16 Regression Scenarios", () => {
       },
       usageTracker: tracker,
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
       now: () => clock,
     });
@@ -338,7 +341,7 @@ describe("Post-Latency Test Defects — 16 Regression Scenarios", () => {
     await vi.waitFor(() => expect(tracker.snapshot().ttsChars).toBeGreaterThan(130));
 
     sttCb({ type: "final", text: "Do log." });
-    await vi.waitFor(() => expect(spoken.join(" ")).toContain("Namaste!"));
+    await vi.waitFor(() => expect(spoken.join(" ")).toContain("नमस्ते!"));
 
     // Closing audio is normalized to natural confirmation (6 sentences * 1000ms + 500ms buffer = 6500ms)
     await vi.advanceTimersByTimeAsync(1000);

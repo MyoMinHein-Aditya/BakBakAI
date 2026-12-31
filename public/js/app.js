@@ -226,6 +226,12 @@
       title: 'Corporate Event',
       blurb: 'Invite colleagues, clients, and partners to an official company gathering.',
       voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'companyName', label: 'Company / Organization Name', type: 'text', required: true, placeholder: 'e.g. Acme Technologies Pvt. Ltd.' },
+        { key: 'eventAgenda', label: 'Agenda / Occasion', type: 'text', required: true, placeholder: 'e.g. Annual Townhall & Awards Night' },
+        { key: 'dressCode', label: 'Dress Code', type: 'text', required: false, placeholder: 'e.g. Business Formal' },
+        { key: 'additionalInstructions', label: 'Additional Instructions', type: 'textarea', required: false, placeholder: 'e.g. Registration desk opens 30 mins early', fullWidth: true }
+      ],
       script:
         'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
         '{{host}} आपको हमारे आगामी कॉर्पोरेट इवेंट में शामिल होने के लिए सादर आमंत्रित कर रहे हैं। ' +
@@ -237,6 +243,12 @@
       title: 'Product Launch',
       blurb: 'Announce your upcoming product unveil and confirm VIP & media attendance.',
       voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'productName', label: 'Product Name', type: 'text', required: true, placeholder: 'e.g. BakBak Studio 2.0' },
+        { key: 'companyName', label: 'Brand / Company Name', type: 'text', required: true, placeholder: 'e.g. BakBak Labs' },
+        { key: 'keyHighlight', label: 'Key Highlight', type: 'text', required: false, placeholder: 'e.g. Live AI demo & networking dinner' },
+        { key: 'additionalInstructions', label: 'Additional Instructions', type: 'textarea', required: false, placeholder: 'e.g. VIP pass required at main gate', fullWidth: true }
+      ],
       script:
         'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
         '{{host}} अपने नए प्रोडक्ट के लॉन्च इवेंट में आपको विशेष अतिथि के रूप में आमंत्रित कर रहे हैं। ' +
@@ -248,6 +260,12 @@
       title: 'Seminar / Conference',
       blurb: 'Invite attendees and speakers to a seminar, summit, or conference.',
       voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'topicOrTheme', label: 'Topic / Theme', type: 'text', required: true, placeholder: 'e.g. Future of Voice AI in India' },
+        { key: 'speakerNames', label: 'Keynote Speaker(s)', type: 'text', required: false, placeholder: 'e.g. Dr. Mehta, Ananya Sharma' },
+        { key: 'organizerName', label: 'Host / Organization', type: 'text', required: true, placeholder: 'e.g. Tech India Forum' },
+        { key: 'additionalInstructions', label: 'Additional Instructions', type: 'textarea', required: false, placeholder: 'e.g. Lunch & certificate included', fullWidth: true }
+      ],
       script:
         'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
         '{{host}} की ओर से आयोजित सेमिनार और कॉन्फ्रेंस में आपको शामिल होने का आमंत्रण है। ' +
@@ -259,6 +277,12 @@
       title: 'Festival Celebration',
       blurb: 'Gather friends, neighbors, and community for festive celebrations.',
       voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'festivalName', label: 'Festival / Celebration Name', type: 'text', required: true, placeholder: 'e.g. Diwali Milan / Holi Utsav' },
+        { key: 'hostGroup', label: 'Host / Society / Family Name', type: 'text', required: true, placeholder: 'e.g. Green Park Residents Association' },
+        { key: 'dressCode', label: 'Dress Code', type: 'text', required: false, placeholder: 'e.g. Traditional / Festive Ethnic' },
+        { key: 'specialAttractions', label: 'Special Attractions', type: 'textarea', required: false, placeholder: 'e.g. Cultural music, prasad & festive dinner', fullWidth: true }
+      ],
       script:
         'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
         '{{host}} ने त्योहार के पावन अवसर पर एक विशेष उत्सव रखा है और आपको सपरिवार आमंत्रित कर रहे हैं। ' +
@@ -270,8 +294,14 @@
       title: 'Election Campaign',
       blurb: 'Reach out to voters and supporters for rallies, sabhas, and townhalls.',
       voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'candidateOrLeaderName', label: 'Candidate / Leader Name', type: 'text', required: true, placeholder: 'e.g. Shri Rajesh Sharma' },
+        { key: 'constituencyOrWard', label: 'Constituency / Ward', type: 'text', required: true, placeholder: 'e.g. Ward 14 / South Delhi' },
+        { key: 'rallyType', label: 'Program Type', type: 'text', required: false, placeholder: 'e.g. Jansabha / Townhall Meeting' },
+        { key: 'additionalInstructions', label: 'Additional Instructions', type: 'textarea', required: false, placeholder: 'e.g. Assembly begins at 5:00 PM sharp', fullWidth: true }
+      ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बोलने वाला स्वचालित एआई सहायक हूँ। ' +
         '{{host}} आपको आगामी जनसभा और संवाद कार्यक्रम में शामिल होने के लिए सादर आमंत्रित कर रहे हैं। ' +
         'यह कार्यक्रम {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप इस सभा में पधार पाएँगे? और आपके साथ कितने समर्थक आएँगे?'
@@ -307,7 +337,10 @@
     '<rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 
   const SIDEBAR_LOGO_MARKUP =
-    '<img src="/assets/logo.png" alt="BakBak.ai" class="brand-logo" />';
+    '<span class="brand-lockup">' +
+    '<svg class="brand-mark" viewBox="8 7 30 36" role="img" aria-label="BakBak.ai"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3.4" fill="#C94A5E"/></svg>' +
+    '<svg class="brand-logo" viewBox="0 0 162 64" role="img" aria-label="BakBak.ai"><g transform="translate(-7.6 7) scale(0.95)"><path d="M12 38C12 38 14 14 24 10C31 7 35 13 31 19C27 25 18 24 18 24C18 24 30 23 34 30C38 37 30 42 22 39" stroke="#111113" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="38" r="3.6" fill="#721C2A"/></g><text x="30" y="46" font-family="Crimson Pro, Georgia, serif" font-size="42" font-weight="600" fill="#111113" textLength="128" lengthAdjust="spacingAndGlyphs">akBak<tspan font-family="Inter, Arial, sans-serif" font-size="23" font-weight="500" fill="#721C2A" dx="2">.ai</tspan></text></svg>' +
+    '</span>';
 
   const EVENT_ICON_PATHS = {
     'kitty-party':
@@ -385,11 +418,40 @@
       '<path class="ico-spark" d="M5 4l.7 1.3L7 6l-1.3.7L5 8l-.7-1.3L3 6l1.3-.7z"/>'
   };
 
-  function templateIconMarkup(id) {
+  const EVENT_CATEGORIES = {
+    'corporate_event': 'business',
+    'product_launch': 'business',
+    'seminar_conference': 'business',
+    'wedding_ceremony': 'wedding',
+    'engagement_ceremony': 'wedding',
+    'wedding_anniversary': 'wedding',
+    'kitty-party': 'family',
+    'griha-pravesh': 'family',
+    'family-get-together': 'family',
+    'birthday_party': 'family',
+    'baby_shower': 'family',
+    'college-reunion': 'community',
+    'school-reunion': 'community',
+    'festival_celebration': 'community',
+    'election_campaign': 'community'
+  };
+
+  const EVENT_CATEGORY_TABS = [
+    { id: 'all', label: 'All (16)' },
+    { id: 'business', label: 'Business & Launch' },
+    { id: 'wedding', label: 'Wedding' },
+    { id: 'family', label: 'Family' },
+    { id: 'community', label: 'Community' }
+  ];
+
+  function eventIconSvgMarkup(id) {
     const inner = EVENT_ICON_PATHS[id] || EVENT_ICON_PATHS.custom;
-    return '<span class="tpl-icon" aria-hidden="true">' +
-      '<svg class="tpl-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg></span>';
+    return '<svg class="tpl-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  }
+
+  function templateIconMarkup(id) {
+    return '<span class="tpl-icon" aria-hidden="true">' + eventIconSvgMarkup(id) + '</span>';
   }
 
   /* ------------------------------------------------------------------ */
@@ -612,6 +674,12 @@
         '<p class="error" id="page-error" role="alert"></p>' +
         '<p class="ok" id="page-status" aria-live="polite"></p>' +
         '<div id="page-body"></div></div></main>';
+      if (window.BakbakUI && typeof window.BakbakUI.initMobileNav === 'function') {
+        window.BakbakUI.initMobileNav(shellElement);
+      }
+      if (window.BakbakUI && typeof window.BakbakUI.initUserPopover === 'function') {
+        window.BakbakUI.initUserPopover(shellElement);
+      }
       return document.getElementById('page-body');
     }
 
@@ -624,13 +692,31 @@
         this.navLinkMarkup('billing', '/billing', 'Billing') +
         this.navLinkMarkup('results', '/results', 'Results') +
         '</nav>' +
-        '<button class="btn btn-small sign-out" id="sign-out" type="button" hidden>Sign out</button>' +
+        '<div class="dash-side-bottom">' +
+        '<div class="rail-user-wrap">' +
+        '<button type="button" class="rail-user-btn" aria-expanded="false" aria-label="Account details" title="Account details">U</button>' +
+        '<div class="rail-user-popover" hidden>' +
+        '<div class="rail-user-row"><span class="rail-user-k">Name</span><span class="rail-user-v rail-user-name">Signed in</span></div>' +
+        '<div class="rail-user-row"><span class="rail-user-k">Email</span><span class="rail-user-v rail-user-email">—</span></div>' +
+        '<div class="rail-user-row"><span class="rail-user-k">User ID</span><span class="rail-user-v rail-user-v--mono rail-user-id">—</span></div>' +
+        '</div></div>' +
+        '<button class="btn btn-small sign-out" id="sign-out" type="button" title="Sign out" aria-label="Sign out" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Sign out</span></button>' +
+        '</div>' +
         '</aside>';
     }
 
     navLinkMarkup(key, href, label) {
+      const icons = {
+        dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+        events: '<rect x="3" y="5" width="18" height="16" rx="2"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="3" y1="10" x2="21" y2="10"/>',
+        billing: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+        results: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'
+      };
+      const iconSvg = icons[key]
+        ? '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[key] + '</svg>'
+        : '';
       const current = key === this.navKey ? ' aria-current="page"' : '';
-      return '<a href="' + href + '"' + current + '>' + label + '</a>';
+      return '<a href="' + href + '"' + current + '>' + iconSvg + '<span>' + label + '</span></a>';
     }
 
     stepBarMarkup() {
@@ -823,12 +909,12 @@
       try {
         const currentUser = await this.api.getCurrentUser();
         if (!currentUser) {
-          this.body.innerHTML = this.signInMarkup();
+          if (this.body) this.body.innerHTML = this.signInMarkup();
           return;
         }
         this.currentUser = currentUser;
         if (currentUser.isSuperAdmin) {
-          this.body.innerHTML = this.signInMarkup();
+          if (this.body) this.body.innerHTML = this.signInMarkup();
           return;
         }
         this.enableSignOut();
@@ -837,12 +923,12 @@
           const refreshed = await this.api.getCurrentUser().catch(() => null);
           if (!refreshed) {
             this.currentUser = null;
-            this.body.innerHTML = this.signInMarkup();
+            if (this.body) this.body.innerHTML = this.signInMarkup();
           }
         });
         await this.decorateSidebar(currentUser);
         if (this.requiresEvent && !this.state.eventId) {
-          this.body.innerHTML = this.noEventMarkup();
+          if (this.body) this.body.innerHTML = this.noEventMarkup();
           return;
         }
         if (this.body) {
@@ -865,35 +951,27 @@
       }
     }
 
-    /** Adds the trial credits, paid wallet balance, and account details to the client sidebar. */
+    /** Populates the user popover and sidebar wallet info without moving #sign-out in the DOM. */
     async decorateSidebar(currentUser) {
-      const signOutButton = document.getElementById('sign-out');
+      if (window.BakbakUI && typeof window.BakbakUI.setUserPopover === 'function') {
+        window.BakbakUI.setUserPopover(currentUser);
+      }
+      const bottom = document.querySelector('.side .dash-side-bottom');
       try {
         const wallet = (await this.api.get('/wallet')).data;
         const trial = (wallet && wallet.trial) || { remainingCredits: 5, totalCredits: 5 };
         const acctStatus = wallet && wallet.topupVerified
           ? (Number(wallet.balancePaise || 0) < Number(wallet.callPricePaise || 600) ? 'Insufficient Balance' : 'Paid Wallet Active')
           : (trial.remainingCredits > 0 ? 'Trial Active' : 'Trial Exhausted');
-        const userName = (currentUser && currentUser.name) || 'Signed in';
-        const userEmail = (currentUser && currentUser.email) || '';
-        if (signOutButton) {
-          const bottom = document.createElement('div');
-          bottom.className = 'dash-side-bottom';
-          bottom.style.cssText = 'margin-top:auto;display:flex;flex-direction:column;gap:12px';
-          bottom.innerHTML =
-            '<div class="bb-side-wallet" style="margin-top:0">' +
+        if (bottom && !bottom.querySelector('.bb-side-wallet')) {
+          const walletBox = document.createElement('div');
+          walletBox.className = 'bb-side-wallet';
+          walletBox.style.marginTop = '0';
+          walletBox.innerHTML =
             '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#721C2A">' + escapeHtml(acctStatus) + '</div>' +
             '<div class="bb-side-wallet-row"><span style="color:#4a4a4a">Trial Credits</span><strong>' + Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits) + '</strong></div>' +
-            '<div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong>' + formatRupees(wallet.balancePaise) + '</strong></div>' +
-            '</div>' +
-            '<div class="dash-user" style="margin-top:0;padding-top:12px;border-top:1px solid #e6e6e6;display:flex;flex-direction:column;gap:2px">' +
-            '<div style="font-weight:600;font-size:13px;color:#111113;word-break:break-word">' + escapeHtml(userName) + '</div>' +
-            (userEmail ? '<div style="font-size:12px;color:#4a4a4a;word-break:break-word">' + escapeHtml(userEmail) + '</div>' : '') +
-            '</div>';
-          signOutButton.parentNode.insertBefore(bottom, signOutButton);
-          bottom.querySelector('.dash-user').appendChild(signOutButton);
-          signOutButton.style.marginTop = '10px';
-          signOutButton.style.width = '100%';
+            '<div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong>' + formatRupees(wallet.balancePaise) + '</strong></div>';
+          bottom.insertBefore(walletBox, bottom.firstChild);
         }
       } catch (walletError) {
         /* The balance is a convenience; the page still works without it. */
@@ -916,6 +994,9 @@
 
     /** Draws the page template and attaches its listeners. */
     render() {
+      if (!this.body) {
+        return;
+      }
       this.body.innerHTML = this.template();
       this.bindEvents();
       if (window.BakbakUI && typeof window.BakbakUI.enhanceAllSelects === 'function') {
@@ -962,7 +1043,7 @@
     }
 
     select(selector) {
-      return this.body.querySelector(selector);
+      return this.body ? this.body.querySelector(selector) : null;
     }
 
     setText(selector, text) {
@@ -1069,19 +1150,31 @@
     }
 
     templatePickerMarkup() {
-      const cards = EVENT_TEMPLATES.map((item) =>
-        '<button class="tpl-card" type="button" data-template="' + item.id + '">' +
-        templateIconMarkup(item.id) +
-        '<strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.blurb) + '</span></button>'
+      const tabs = EVENT_CATEGORY_TABS.map((tab, idx) =>
+        '<button class="tpl-cat' + (idx === 0 ? ' is-active' : '') + '" type="button" data-tpl-filter="' + tab.id + '" aria-pressed="' + (idx === 0 ? 'true' : 'false') + '">' +
+        escapeHtml(tab.label) + '</button>'
       ).join('');
+      const cards = EVENT_TEMPLATES.map((item) => {
+        const cat = EVENT_CATEGORIES[item.id] || 'family';
+        const searchKey = (item.title + ' ' + item.blurb).toLowerCase();
+        return '<button class="tpl-card" type="button" data-template="' + item.id + '" data-tpl-cat="' + cat + '" data-tpl-text="' + escapeHtml(searchKey) + '">' +
+          templateIconMarkup(item.id) +
+          '<strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.blurb) + '</span></button>';
+      }).join('');
       return '<section class="card" aria-labelledby="new-event-title">' +
-        '<h2 id="new-event-title" class="sub">What are you celebrating?</h2>' +
-        '<p class="hint">Pick a ready-made agent. It already knows what to say. You only add your guests, the date and time, and the venue.</p>' +
+        '<div class="tpl-head">' +
+        '<div><h2 id="new-event-title" class="sub">What are you celebrating?</h2>' +
+        '<p class="hint">Pick a ready-made agent. It already knows what to say. You only add your guests, the date and time, and the venue.</p></div>' +
+        '<input id="tpl-search" class="input tpl-search" type="search" placeholder="Search event type..." aria-label="Search event type">' +
+        '</div>' +
+        '<div class="tpl-cats" role="group" aria-label="Event categories">' + tabs + '</div>' +
         '<div class="tpl-grid">' + cards +
-        '<button class="tpl-card tpl-custom" type="button" data-template="custom">' +
+        '<button class="tpl-card tpl-custom" type="button" data-template="custom" data-tpl-cat="custom" data-tpl-text="something else custom write your own invitation">' +
         templateIconMarkup('custom') +
         '<strong>Something else</strong>' +
-        '<span>Write your own invitation for any other event.</span></button></div></section>';
+        '<span>Write your own invitation for any other event.</span></button></div>' +
+        '<p class="hint tpl-empty" id="tpl-empty" hidden>No matching event types found. Try clearing your search or select All.</p>' +
+        '</section>';
     }
 
     createEventMarkup() {
@@ -1164,6 +1257,42 @@
     }
 
     bindEvents() {
+      const searchInput = this.select('#tpl-search');
+      const filterButtons = this.body.querySelectorAll('[data-tpl-filter]');
+      const templateCards = this.body.querySelectorAll('.tpl-card[data-template]');
+      const emptyMsg = this.select('#tpl-empty');
+      if (templateCards.length && (searchInput || filterButtons.length)) {
+        let activeCat = 'all';
+        const applyTemplateFilter = () => {
+          const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+          let visible = 0;
+          templateCards.forEach((card) => {
+            const cat = card.getAttribute('data-tpl-cat') || '';
+            const text = card.getAttribute('data-tpl-text') || '';
+            const catOk = activeCat === 'all' || cat === activeCat;
+            const textOk = !query || text.includes(query);
+            const show = catOk && textOk;
+            card.hidden = !show;
+            if (show) visible += 1;
+          });
+          if (emptyMsg) emptyMsg.hidden = visible > 0;
+        };
+        if (searchInput) {
+          searchInput.addEventListener('input', applyTemplateFilter);
+        }
+        filterButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeCat = btn.getAttribute('data-tpl-filter') || 'all';
+            filterButtons.forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            applyTemplateFilter();
+          });
+        });
+      }
+
       this.body.querySelectorAll('[data-template]').forEach((card) => {
         card.addEventListener('click', () => {
           const id = card.getAttribute('data-template');
@@ -1193,7 +1322,7 @@
       if (eventForm) {
         eventForm.addEventListener('submit', (domEvent) => {
           domEvent.preventDefault();
-          this.runBusy(eventForm.querySelector('button'), () => this.createEvent());
+          this.runBusy(eventForm.querySelector('button[type="submit"]'), () => this.createEvent());
         });
       }
 
@@ -1347,8 +1476,10 @@
         '<tr data-guest-id="' + escapeHtml(guest.id) + '">' +
         '<td><input class="input" data-field="name" aria-label="Guest name" value="' + escapeHtml(guest.name || '') + '"></td>' +
         '<td><input class="input" data-field="phone" aria-label="Phone number" value="' + escapeHtml(guest.phoneE164) + '"></td>' +
-        '<td><button class="btn btn-small" type="button" data-action="save">Save</button> ' +
-        '<button class="btn btn-small" type="button" data-action="remove">Remove</button></td></tr>'
+        '<td><div class="guest-row-actions">' +
+        '<button class="btn btn-small" type="button" data-action="save">Save</button>' +
+        '<button class="btn btn-small" type="button" data-action="remove">Remove</button>' +
+        '</div></td></tr>'
       ).join('');
       const more = this.guestTotal > this.guests.length
         ? '<p class="hint">Showing the first ' + this.guests.length + ' of ' + this.guestTotal + '.</p>'
@@ -3132,96 +3263,299 @@
     }
   }
 
+  function guessEventIconKey(title) {
+    const t = String(title || '').toLowerCase();
+    if (t.includes('wedding') || t.includes('shaadi')) return 'wedding_ceremony';
+    if (t.includes('engage') || t.includes('sangeet') || t.includes('haldi')) return 'engagement_ceremony';
+    if (t.includes('anniversary')) return 'wedding_anniversary';
+    if (t.includes('birthday')) return 'birthday_party';
+    if (t.includes('griha') || t.includes('house')) return 'griha-pravesh';
+    if (t.includes('baby')) return 'baby_shower';
+    if (t.includes('corporate')) return 'corporate_event';
+    if (t.includes('launch')) return 'product_launch';
+    if (t.includes('seminar') || t.includes('conference')) return 'seminar_conference';
+    if (t.includes('festival') || t.includes('diwali') || t.includes('holi')) return 'festival_celebration';
+    if (t.includes('election') || t.includes('rally')) return 'election_campaign';
+    if (t.includes('college')) return 'college-reunion';
+    if (t.includes('school')) return 'school-reunion';
+    if (t.includes('kitty')) return 'kitty-party';
+    if (t.includes('family')) return 'family-get-together';
+    return 'custom';
+  }
+
+  function deriveHubStatus(ev, campaign, metrics) {
+    const cStatus = campaign && campaign.status ? String(campaign.status).toUpperCase() : '';
+    const eStatus = ev && ev.status ? String(ev.status).toUpperCase() : 'DRAFT';
+    if (cStatus === 'ACTIVE' || eStatus === 'ACTIVE') return 'CALLING';
+    if (cStatus === 'SCHEDULED' || cStatus === 'PAUSED' || eStatus === 'SCHEDULED') return 'SCHEDULED';
+    if (cStatus === 'COMPLETED' || eStatus === 'COMPLETED' || (metrics.attempted > 0 && metrics.completed === metrics.totalGuests && metrics.totalGuests > 0)) return 'COMPLETED';
+    return 'DRAFT';
+  }
+
+  function deriveSetupSteps(store, ev, campaign, metrics) {
+    const perEv = store.readForEvent(ev.id) || {};
+    const hasGuests = metrics.totalGuests > 0;
+    const hasVoice = Boolean(ev.defaultVoiceProfileId || perEv.voiceConfirmed || ev.languageCode);
+    const hasInvite = Boolean((ev.scriptTemplate && ev.scriptTemplate.trim()) || perEv.scriptSaved);
+    const hasTest = Boolean(metrics.attempted > 0 || perEv.testPassed);
+    const hasLaunch = Boolean(campaign && campaign.status && campaign.status !== 'DRAFT');
+    return [
+      { label: 'Guests', done: hasGuests, href: '/guests' },
+      { label: 'Voice', done: hasVoice, href: '/voice' },
+      { label: 'Invite', done: hasInvite, href: '/invitation' },
+      { label: 'Test', done: hasTest, href: '/test-call' },
+      { label: 'Launch', done: hasLaunch, href: '/launch' }
+    ];
+  }
+
+  function openEventInWizard(store, ev, targetPath) {
+    if (!ev) return;
+    const perEvent = store.readForEvent(ev.id) || {};
+    store.update(Object.assign({}, perEvent, {
+      eventId: ev.id,
+      eventTitle: ev.title,
+      eventStartsAt: ev.startsAt,
+      languageCode: ev.languageCode || DEFAULT_LANGUAGE_CODE,
+    }));
+    const base = targetPath || '/event';
+    window.location.href = base + (base.includes('?') ? '&' : '?') + 'eventId=' + encodeURIComponent(ev.id);
+  }
+
   class EventListPage extends WorkflowPage {
     constructor(context) {
       super(context, null, false);
+      this.navKey = 'events';
       this.events = [];
+      this.eventCards = [];
+      this.hubStatus = 'ALL';
+      this.hubSearch = '';
     }
 
     async load() {
-      this.events = (await this.api.get('/events?limit=100')).data;
+      const [eventsRes, campaignsRes] = await Promise.all([
+        this.api.get('/events?limit=100'),
+        this.api.get('/campaigns?limit=100').catch(() => ({ data: [] })),
+      ]);
+      this.events = eventsRes.data || [];
+      const campaigns = campaignsRes.data || [];
+      const campByEvent = new Map();
+      campaigns.forEach((c) => {
+        if (c && c.eventId && !campByEvent.has(c.eventId)) campByEvent.set(c.eventId, c);
+      });
+
+      this.eventCards = await Promise.all(
+        this.events.map(async (ev) => {
+          const query = 'eventId=' + encodeURIComponent(ev.id) + '&limit=100';
+          const [rsvpsRes, callsRes] = await Promise.all([
+            this.api.get('/rsvps?' + query).catch(() => ({ data: [] })),
+            this.api.get('/calls?' + query).catch(() => ({ data: [] })),
+          ]);
+          const evRsvps = rsvpsRes.data || [];
+          const evCalls = callsRes.data || [];
+          const totalGuests = ev._count && typeof ev._count.guests === 'number' ? ev._count.guests : evRsvps.length;
+          let attending = 0, declined = 0;
+          evRsvps.forEach((r) => {
+            if (r.status === 'CONFIRMED') attending += 1;
+            else if (r.status === 'DECLINED') declined += 1;
+          });
+          const waiting = Math.max(0, totalGuests - attending - declined);
+          const attempted = evCalls.length;
+          const completed = evCalls.filter((c) => c.status === 'COMPLETED').length;
+          const metrics = { totalGuests, attending, declined, waiting, attempted, completed };
+          const camp = campByEvent.get(ev.id) || null;
+          const hubStatus = deriveHubStatus(ev, camp, metrics);
+          const setupSteps = deriveSetupSteps(this.store, ev, camp, metrics);
+          return {
+            id: ev.id,
+            title: ev.title,
+            startsAt: ev.startsAt,
+            venue: ev.venue,
+            languageCode: ev.languageCode || DEFAULT_LANGUAGE_CODE,
+            scheduledAt: camp && camp.scheduledAt ? camp.scheduledAt : null,
+            hubStatus,
+            setupSteps,
+            metrics,
+          };
+        })
+      );
+    }
+
+    cardMarkup(ev) {
+      const m = ev.metrics;
+      const iconSvg = eventIconSvgMarkup(guessEventIconKey(ev.title));
+      const total = m.totalGuests;
+      const share = (c) => (total ? ((c / total) * 100).toFixed(1) : '0') + '%';
+      const statusLabels = { CALLING: 'Calling', SCHEDULED: 'Scheduled', COMPLETED: 'Completed', DRAFT: 'Draft' };
+      const statusLabel = statusLabels[ev.hubStatus] || 'Draft';
+      const statusCls = 'hub-status hub-status--' + String(ev.hubStatus || 'DRAFT').toLowerCase();
+
+      let midMarkup = '';
+      let ctaLabel = 'View live';
+      let ctaAttr = 'data-results-link="' + escapeHtml(ev.id) + '"';
+
+      if (ev.hubStatus === 'DRAFT') {
+        const doneCount = ev.setupSteps.filter((s) => s.done).length;
+        midMarkup =
+          '<div>' +
+          '<div class="hub-setup-head"><strong>Setup progress</strong><span>' + doneCount + ' of 5 steps done</span></div>' +
+          '<div class="hub-setup-bars">' +
+          ev.setupSteps.map((s) =>
+            '<div class="hub-setup-seg' + (s.done ? ' is-done' : '') + '"><div class="hub-setup-track"></div><span class="hub-setup-lbl">' + s.label + '</span></div>'
+          ).join('') +
+          '</div></div>';
+        ctaLabel = 'Continue setup';
+        ctaAttr = 'data-wizard-open="' + escapeHtml(ev.id) + '"';
+      } else if (ev.hubStatus === 'SCHEDULED') {
+        midMarkup =
+          '<div>' +
+          '<div class="hub-rsvp-row"><span class="hub-rsvp-rest">Scheduled launch</span>' +
+          '<span>' + escapeHtml(formatDateTime(ev.scheduledAt || ev.startsAt)) + '</span></div>' +
+          '<div class="ev-seg-bar"><i class="ev-seg-wait" style="width:100%"></i></div>' +
+          '</div>';
+        ctaLabel = 'Edit setup';
+        ctaAttr = 'data-wizard-open="' + escapeHtml(ev.id) + '" data-wizard-target="/event"';
+      } else {
+        if (ev.hubStatus === 'COMPLETED') ctaLabel = 'See results';
+        midMarkup =
+          '<div>' +
+          '<div class="hub-rsvp-row"><span class="hub-rsvp-yes">' + m.attending + ' coming</span>' +
+          '<span class="hub-rsvp-rest">' + m.declined + ' declined · ' + m.waiting + ' waiting</span></div>' +
+          '<div class="ev-seg-bar">' +
+          '<i class="ev-seg-yes" style="width:' + share(m.attending) + '"></i>' +
+          '<i class="ev-seg-no" style="width:' + share(m.declined) + '"></i>' +
+          '<i class="ev-seg-wait" style="width:' + share(m.waiting) + '"></i>' +
+          '</div></div>';
+      }
+
+      return '<article class="hub-card">' +
+        '<div>' +
+        '<div class="hub-card-top">' +
+        '<div class="hub-card-ico">' + iconSvg + '</div>' +
+        '<div class="hub-card-top-right">' +
+        '<span class="' + statusCls + '">' + statusLabel + '</span>' +
+        '<button type="button" class="hub-menu-btn" data-menu-toggle="' + escapeHtml(ev.id) + '" aria-label="Event actions" aria-expanded="false">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>' +
+        '</button>' +
+        '<div class="hub-menu" data-menu-box="' + escapeHtml(ev.id) + '" hidden>' +
+        '<button type="button" data-results-link="' + escapeHtml(ev.id) + '">View results</button>' +
+        '<button type="button" data-wizard-open="' + escapeHtml(ev.id) + '" data-wizard-target="/event">Edit setup</button>' +
+        '<button type="button" class="is-danger" data-delete-event="' + escapeHtml(ev.id) + '">Delete</button>' +
+        '</div></div></div>' +
+        '<h2 class="hub-card-title" style="margin-top:14px">' + escapeHtml(ev.title) + '</h2>' +
+        '<p class="hub-card-meta">' + escapeHtml(formatDateTime(ev.startsAt)) + (ev.venue ? '<br>' + escapeHtml(ev.venue) : '') + '</p>' +
+        '<div class="hub-card-guests">' + m.totalGuests + (m.totalGuests === 1 ? ' guest' : ' guests') + '</div>' +
+        '</div>' +
+        midMarkup +
+        '<button type="button" class="hub-card-cta" ' + ctaAttr + '>' + ctaLabel + '</button>' +
+        '</article>';
     }
 
     template() {
-      const searchQ = (this.searchQuery || '').trim().toLowerCase();
-      const statusFilter = this.statusFilter || 'ALL';
-      const filtered = this.events.filter((item) => {
-        if (statusFilter !== 'ALL' && String(item.status || '').toUpperCase() !== statusFilter) return false;
-        if (searchQ) {
-          const hay = [item.title, item.venue, item.eventType].filter(Boolean).join(' ').toLowerCase();
-          if (!hay.includes(searchQ)) return false;
-        }
-        return true;
+      const pills = [['ALL', 'All'], ['DRAFT', 'Draft'], ['SCHEDULED', 'Scheduled'], ['CALLING', 'Calling'], ['COMPLETED', 'Completed']];
+      const q = (this.hubSearch || '').trim().toLowerCase();
+      const filtered = this.eventCards.filter((ev) => {
+        const stOk = this.hubStatus === 'ALL' || ev.hubStatus === this.hubStatus;
+        const qOk = !q || String(ev.title || '').toLowerCase().includes(q) || String(ev.venue || '').toLowerCase().includes(q);
+        return stOk && qOk;
       });
-      const rows = filtered.map((item) => {
-        const guestCount = item._count && typeof item._count.guests === 'number' ? item._count.guests : 0;
-        const st = String(item.status || 'DRAFT').toUpperCase();
-        const pillClass = st === 'ACTIVE' ? 'bb-pill-success' : st === 'COMPLETED' ? 'bb-pill-primary' : 'bb-pill-neutral';
-        return '<tr data-event-id="' + escapeHtml(item.id) + '">' +
-          '<td><strong>' + escapeHtml(item.title) + '</strong></td>' +
-          '<td>' + escapeHtml(formatDateTime(item.startsAt)) + '</td>' +
-          '<td>' + escapeHtml(item.venue || '—') + '</td>' +
-          '<td>' + guestCount + '</td>' +
-          '<td><span class="bb-pill ' + pillClass + '">' + escapeHtml(st) + '</span></td>' +
-          '<td style="white-space:nowrap"><div style="display:inline-flex;align-items:center;gap:6px">' +
-          '<button class="btn btn-small" style="border-color:#f3cfd6;color:#721C2A;background:#fff" type="button" data-action="open">Open</button>' +
-          '<button class="btn btn-small" style="border-color:#fecdca;color:#b42318;background:#fff" type="button" data-action="delete">Delete</button>' +
-          '</div></td></tr>';
-      }).join('');
-      return '<section class="card" aria-labelledby="events-title">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">' +
-        '<div><h2 id="events-title" class="sub" style="margin:0">Events</h2>' +
-        '<p class="hint" style="margin:4px 0 0">Manage your invitation events and guest workflows.</p></div>' +
-        '<button class="btn btn-primary" id="create-event" type="button">+ New Event</button></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">' +
-        '<input id="events-search" class="form-control" style="max-width:260px" placeholder="Search event or venue..." value="' + escapeHtml(this.searchQuery || '') + '">' +
-        '<select id="events-filter" class="form-select" style="max-width:170px">' +
-        '<option value="ALL"' + (statusFilter === 'ALL' ? ' selected' : '') + '>All Statuses</option>' +
-        '<option value="DRAFT"' + (statusFilter === 'DRAFT' ? ' selected' : '') + '>Draft</option>' +
-        '<option value="ACTIVE"' + (statusFilter === 'ACTIVE' ? ' selected' : '') + '>Active</option>' +
-        '<option value="COMPLETED"' + (statusFilter === 'COMPLETED' ? ' selected' : '') + '>Completed</option>' +
-        '</select></div>' +
-        (rows ? '<div class="table-wrap"><table class="table table-hover align-middle mb-0"><thead><tr><th>Event Name</th><th>Event Date</th><th>Venue</th><th>Guests</th><th>Status</th><th>Actions</th></tr></thead><tbody id="event-rows">' + rows + '</tbody></table></div>' : '<p class="hint">No events match your filter. Click "+ New Event" to get started.</p>') +
-        '</section>';
+
+      const header =
+        '<div class="hub-head">' +
+        '<div><h1 class="hub-title">Your events</h1><p class="hub-sub">Manage celebrations, track live calls, and check RSVPs.</p></div>' +
+        '<button type="button" class="btn btn-primary hub-new-btn" id="create-event">+ New event</button>' +
+        '</div>';
+
+      if (!this.eventCards.length) {
+        return header +
+          '<section class="card" style="text-align:center;padding:48px 24px">' +
+          '<h2 class="sub">No events yet</h2>' +
+          '<p class="hint" style="max-width:420px;margin:8px auto 20px">Create your first event to import guests, choose an AI voice, and launch calls.</p>' +
+          '<button type="button" class="btn btn-primary hub-new-btn" id="events-empty-new">+ New event</button>' +
+          '</section>';
+      }
+
+      const controls =
+        '<div class="hub-controls">' +
+        '<div class="hub-pills" role="group" aria-label="Filter by status">' +
+        pills.map((p) =>
+          '<button type="button" class="hub-pill' + (this.hubStatus === p[0] ? ' is-active' : '') + '" data-hub-status="' + p[0] + '">' + p[1] + '</button>'
+        ).join('') +
+        '</div>' +
+        '<input type="search" class="hub-search" id="events-search" placeholder="Search events or venues..." value="' + escapeHtml(this.hubSearch) + '" aria-label="Search events or venues">' +
+        '</div>';
+
+      const grid = filtered.length
+        ? '<div class="hub-grid">' + filtered.map((ev) => this.cardMarkup(ev)).join('') + '</div>'
+        : '<section class="card"><p class="hint">No matching events found. Try clearing your search or status filter.</p></section>';
+
+      return header + controls + grid;
     }
 
     bindEvents() {
+      if (!this.body) return;
+      const newBtn = this.select('#create-event') || this.select('#events-empty-new');
+      if (newBtn) {
+        newBtn.addEventListener('click', () => {
+          this.store.clear();
+          window.location.href = '/event?new=1';
+        });
+      }
+
       const searchEl = this.select('#events-search');
       if (searchEl) {
-        searchEl.addEventListener('input', (e) => {
-          this.searchQuery = e.target.value;
+        searchEl.addEventListener('input', () => {
+          this.hubSearch = searchEl.value;
           this.render();
           const next = this.select('#events-search');
           if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
         });
       }
-      const filterEl = this.select('#events-filter');
-      if (filterEl) {
-        filterEl.addEventListener('change', (e) => {
-          this.statusFilter = e.target.value;
+
+      this.body.onclick = (domEvent) => {
+        const menuToggle = domEvent.target.closest('[data-menu-toggle]');
+        if (menuToggle) {
+          domEvent.stopPropagation();
+          const id = menuToggle.getAttribute('data-menu-toggle');
+          this.body.querySelectorAll('[data-menu-box]').forEach((box) => {
+            box.hidden = box.getAttribute('data-menu-box') === id ? !box.hidden : true;
+          });
+          return;
+        }
+        this.body.querySelectorAll('[data-menu-box]').forEach((box) => { box.hidden = true; });
+
+        const statusBtn = domEvent.target.closest('[data-hub-status]');
+        if (statusBtn) {
+          this.hubStatus = statusBtn.getAttribute('data-hub-status') || 'ALL';
           this.render();
-        });
-      }
-      this.select('#create-event').addEventListener('click', () => {
-        this.store.clear();
-        window.location.href = '/event?new=1';
-      });
-      const rows = this.select('#event-rows');
-      if (rows) {
-        rows.addEventListener('click', (domEvent) => {
-          const button = domEvent.target.closest('button');
-          if (!button) {
-            return;
+          return;
+        }
+
+        const resultsBtn = domEvent.target.closest('[data-results-link]');
+        if (resultsBtn) {
+          const id = resultsBtn.getAttribute('data-results-link');
+          if (id) window.location.href = '/results?eventId=' + encodeURIComponent(id);
+          return;
+        }
+
+        const wizBtn = domEvent.target.closest('[data-wizard-open]');
+        if (wizBtn) {
+          const ev = this.eventCards.find((item) => item.id === wizBtn.getAttribute('data-wizard-open'));
+          if (ev) {
+            const explicitTarget = wizBtn.getAttribute('data-wizard-target');
+            const firstTodo = ev.setupSteps.find((s) => !s.done);
+            openEventInWizard(this.store, ev, explicitTarget || (firstTodo ? firstTodo.href : '/event'));
           }
-          const eventId = button.closest('tr').getAttribute('data-event-id');
-          this.runBusy(button, () => button.getAttribute('data-action') === 'open'
-            ? this.openEvent(eventId)
-            : this.deleteEvent(eventId));
-        });
-      }
+          return;
+        }
+
+        const delBtn = domEvent.target.closest('[data-delete-event]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-delete-event');
+          this.runBusy(delBtn, () => this.deleteEvent(id));
+        }
+      };
     }
 
-    /** Rebuilds this browser's progress for an event from what the backend has saved. */
     async openEvent(eventId) {
       const query = encodeURIComponent(eventId);
       const item = (await this.api.get('/events/' + query)).data;
@@ -3232,21 +3566,13 @@
         ? (await this.api.get('/voices/' + encodeURIComponent(item.defaultVoiceProfileId))).data
         : null;
       const launched = Boolean(campaign && campaign.status !== 'DRAFT');
-
       this.saveState(Object.assign(emptyEventState(), {
-        eventId: item.id,
-        eventTitle: item.title,
-        eventStartsAt: item.startsAt,
-        languageCode: item.languageCode || DEFAULT_LANGUAGE_CODE,
-        guestCount: guestTotal,
-        voiceProfileId: voice ? voice.id : null,
-        voiceName: voice ? voice.name : null,
-        voiceConfirmed: Boolean(voice),
-        script: item.scriptTemplate,
-        scriptSaved: Boolean(campaign),
-        testPassed: launched,
-        campaignId: campaign ? campaign.id : null,
-        launched: launched
+        eventId: item.id, eventTitle: item.title, eventStartsAt: item.startsAt,
+        languageCode: item.languageCode || DEFAULT_LANGUAGE_CODE, guestCount: guestTotal,
+        voiceProfileId: voice ? voice.id : null, voiceName: voice ? voice.name : null,
+        voiceConfirmed: Boolean(voice), script: item.scriptTemplate,
+        scriptSaved: Boolean(campaign), testPassed: launched,
+        campaignId: campaign ? campaign.id : null, launched: launched
       }));
       window.location.href = '/event';
     }
@@ -3261,6 +3587,9 @@
       }
       await this.load();
       this.render();
+      if (window.BakbakUI && typeof window.BakbakUI.toast === 'function') {
+        window.BakbakUI.toast('Event deleted.', 'success');
+      }
     }
   }
 
@@ -3350,16 +3679,42 @@
       this.navKey = 'results';
       this.allEvents = [];
       this.eventResults = [];
-      this.rsvps = [];
-      this.calls = [];
+      this.callLog = [];
       this.campaigns = [];
+      this.logStatus = 'ALL';
+      this.logSearch = '';
+      this.detailSearch = '';
+      this.detailFilter = 'ALL';
+      this.selectedEventId = new URLSearchParams(window.location.search).get('eventId') || null;
+      this._popBound = false;
+    }
+
+    relativeTime(iso) {
+      if (!iso) return '—';
+      const ts = new Date(iso).getTime();
+      if (!Number.isFinite(ts)) return '—';
+      const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+      if (diffSec < 60) return diffSec + 's ago';
+      const diffMin = Math.round(diffSec / 60);
+      if (diffMin < 60) return diffMin + 'm ago';
+      const diffHr = Math.round(diffMin / 60);
+      if (diffHr < 24) return diffHr + 'h ago';
+      return Math.round(diffHr / 24) + 'd ago';
     }
 
     async load() {
-      const eventsRes = await this.api.get('/events?limit=100');
+      const [eventsRes, campaignsRes] = await Promise.all([
+        this.api.get('/events?limit=100'),
+        this.api.get('/campaigns?limit=100').catch(() => ({ data: [] })),
+      ]);
       this.allEvents = eventsRes.data || [];
-      this.searchTerm = this.searchTerm || '';
-      this.statusFilter = this.statusFilter || 'ALL';
+      this.campaigns = campaignsRes.data || [];
+      const campByEvent = new Map();
+      this.campaigns.forEach((c) => {
+        if (c && c.eventId && !campByEvent.has(c.eventId)) campByEvent.set(c.eventId, c);
+      });
+
+      const collectedCalls = [];
       this.eventResults = await Promise.all(
         this.allEvents.map(async (ev) => {
           const query = 'eventId=' + encodeURIComponent(ev.id) + '&limit=100';
@@ -3387,9 +3742,7 @@
           guests.forEach((g) => {
             if (!g || !g.id || seenGuestIds.has(g.id)) return;
             seenGuestIds.add(g.id);
-            const rsvp = rsvpByGuestId.get(g.id) || null;
-            const call = callByGuestId.get(g.id) || null;
-            rows.push(this.buildEventGuestRow(g, rsvp, call));
+            rows.push(this.buildEventGuestRow(g, rsvpByGuestId.get(g.id) || null, callByGuestId.get(g.id) || null));
           });
           evRsvps.forEach((r) => {
             const g = r.guest;
@@ -3399,14 +3752,38 @@
             rows.push(this.buildEventGuestRow(g || { id: gid, name: 'Guest' }, r, callByGuestId.get(gid) || null));
           });
 
-          let attempted = 0;
-          let completed = 0;
-          let failed = 0;
-          let totalDuration = 0;
-          let attending = 0;
-          let declined = 0;
-          let maybe = 0;
-          let confirmedAttendees = 0;
+          const guestById = new Map();
+          rows.forEach((r) => guestById.set(r.guestId, r));
+          evCalls.forEach((c) => {
+            const gid = c.guestId || (c.guest && c.guest.id);
+            const matched = gid ? guestById.get(gid) : null;
+            const gName = (c.guest && c.guest.name) || (matched && matched.guestName) || 'Guest';
+            const gPhone = (c.guest && c.guest.phoneE164) || (matched && matched.phoneE164) || '—';
+            const rsvpSt = matched ? matched.rsvpStatus : (c.guest && c.guest.rsvp ? c.guest.rsvp.status : 'PENDING');
+            const latest = Array.isArray(c.attempts) && c.attempts.length ? c.attempts[0] : null;
+            const dur = c.durationSeconds != null ? Number(c.durationSeconds) : (latest && latest.durationSeconds != null ? Number(latest.durationSeconds) : 0);
+            const ts = c.startedAt || c.updatedAt || c.createdAt || (latest && latest.startedAt) || ev.startsAt;
+            const snippet = (latest && latest.transcript && latest.transcript.rawText)
+              ? latest.transcript.rawText
+              : (matched ? matched.callResultDisplay : String(c.status || 'PENDING'));
+            collectedCalls.push({
+              callId: c.id,
+              guestId: gid || '',
+              guestName: gName,
+              phoneE164: gPhone,
+              eventId: ev.id,
+              eventTitle: ev.title,
+              callStatus: String(c.status || 'PENDING').toUpperCase(),
+              rsvpStatus: String(rsvpSt || 'PENDING').toUpperCase(),
+              durationSeconds: Number.isFinite(dur) ? dur : 0,
+              timestamp: ts,
+              tsMs: ts ? (new Date(ts).getTime() || 0) : 0,
+              snippet,
+            });
+          });
+
+          let attempted = 0, completed = 0, failed = 0, totalDuration = 0;
+          let attending = 0, declined = 0, waiting = 0, confirmedAttendees = 0;
           rows.forEach((row) => {
             if (row.callStatus !== 'NOT CALLED') attempted += 1;
             if (row.callStatus === 'COMPLETED') completed += 1;
@@ -3417,33 +3794,41 @@
               confirmedAttendees += row.numericAttendees;
             } else if (row.rsvpStatus === 'DECLINED') {
               declined += 1;
-            } else if (row.rsvpStatus === 'MAYBE') {
-              maybe += 1;
+            } else {
+              waiting += 1;
             }
           });
-          const completionPct = rows.length > 0 ? Math.round((completed / rows.length) * 100) : 0;
-
+          const metrics = {
+            totalGuests: rows.length,
+            attempted,
+            completed,
+            failed,
+            attending,
+            declined,
+            waiting,
+            confirmedAttendees,
+            totalDuration,
+            completionPct: rows.length > 0 ? Math.round((completed / rows.length) * 100) : 0,
+            reachedPct: rows.length > 0 ? Math.round((attempted / rows.length) * 100) : 0,
+          };
+          const camp = campByEvent.get(ev.id) || null;
           return {
             id: ev.id,
             title: ev.title,
             startsAt: ev.startsAt,
             venue: ev.venue,
-            metrics: {
-              totalGuests: rows.length,
-              attempted,
-              completed,
-              failed,
-              attending,
-              declined,
-              maybe,
-              confirmedAttendees,
-              totalDuration,
-              completionPct,
-            },
+            languageCode: ev.languageCode || 'hi-IN',
+            hubStatus: deriveHubStatus(ev, camp, metrics),
+            setupSteps: deriveSetupSteps(this.store, ev, camp, metrics),
+            campaign: camp,
+            metrics,
             rows,
           };
         })
       );
+
+      collectedCalls.sort((a, b) => b.tsMs - a.tsMs);
+      this.callLog = collectedCalls;
     }
 
     buildEventGuestRow(guest, rsvp, call) {
@@ -3453,52 +3838,46 @@
       if (rsvpStatus === 'CONFIRMED') {
         const count = rsvp && rsvp.headcount != null ? Number(rsvp.headcount) : 0;
         numericAttendees = count > 0 ? count : 0;
-        attendeeCountDisplay = count > 0 ? String(count) : 'Not Provided';
+        attendeeCountDisplay = count > 0 ? (count + (count === 1 ? ' guest' : ' guests')) : '1 guest';
+      } else if (rsvpStatus === 'DECLINED') {
+        attendeeCountDisplay = '0 guests';
       }
 
       const callStatus = call && call.status ? String(call.status) : 'NOT CALLED';
       const latestAttempt = call && Array.isArray(call.attempts) && call.attempts.length ? call.attempts[0] : null;
-      const rawDuration =
-        call && call.durationSeconds != null
-          ? Number(call.durationSeconds)
-          : latestAttempt && latestAttempt.durationSeconds != null
-            ? Number(latestAttempt.durationSeconds)
-            : 0;
+      const rawDuration = call && call.durationSeconds != null
+        ? Number(call.durationSeconds)
+        : (latestAttempt && latestAttempt.durationSeconds != null ? Number(latestAttempt.durationSeconds) : 0);
       const durationSeconds = Number.isFinite(rawDuration) ? rawDuration : 0;
       const durationDisplay = durationSeconds > 0 ? durationSeconds + 's' : '—';
 
-      const errorCode =
-        (call && call.lastErrorCode) || (latestAttempt && latestAttempt.errorCode) || '';
-      const errorMessage =
-        (call && call.lastErrorMessage) || (latestAttempt && latestAttempt.errorMessage) || '';
+      const errorCode = (call && call.lastErrorCode) || (latestAttempt && latestAttempt.errorCode) || '';
+      const errorMessage = (call && call.lastErrorMessage) || (latestAttempt && latestAttempt.errorMessage) || '';
       const failureReason = errorMessage
         ? (errorCode && !errorMessage.includes(errorCode) ? errorCode + ': ' + errorMessage : errorMessage)
         : errorCode;
 
-      let callResultDisplay = 'Not Called';
-      if (callStatus === 'FAILED') {
-        callResultDisplay = failureReason || 'Provider dispatch failed';
-      } else if (callStatus === 'NO_ANSWER') {
-        callResultDisplay = 'No Answer';
-      } else if (callStatus === 'BUSY') {
-        callResultDisplay = 'Line Busy';
-      } else if (callStatus === 'CANCELLED') {
-        callResultDisplay = 'Cancelled';
-      } else if (callStatus === 'COMPLETED' || callStatus === 'ANSWERED') {
+      let callResultDisplay = 'Not called yet';
+      if (callStatus === 'FAILED') callResultDisplay = failureReason || 'Call failed';
+      else if (callStatus === 'NO_ANSWER') callResultDisplay = 'No answer';
+      else if (callStatus === 'BUSY') callResultDisplay = 'Line busy';
+      else if (callStatus === 'CANCELLED') callResultDisplay = 'Cancelled';
+      else if (callStatus === 'COMPLETED' || callStatus === 'ANSWERED') {
         if (rsvpStatus === 'CONFIRMED') callResultDisplay = 'Answered · Confirmed';
         else if (rsvpStatus === 'DECLINED') callResultDisplay = 'Answered · Declined';
         else if (rsvpStatus === 'MAYBE') callResultDisplay = 'Answered · Maybe';
-        else if (rsvpStatus === 'CALLBACK_REQUESTED') callResultDisplay = 'Answered · Callback Requested';
+        else if (rsvpStatus === 'CALLBACK_REQUESTED') callResultDisplay = 'Answered · Callback requested';
         else if (rsvpStatus === 'UNCLEAR') callResultDisplay = 'Answered · Unclear';
-        else callResultDisplay = 'Answered · No RSVP';
+        else callResultDisplay = 'Answered · Waiting reply';
       } else if (callStatus !== 'NOT CALLED') {
-        callResultDisplay = callStatus;
+        callResultDisplay = capitalize(callStatus.toLowerCase());
       }
 
       return {
         guestId: guest.id,
         guestName: guest.name || guest.phoneE164 || 'Guest',
         phoneE164: guest.phoneE164 || '—',
+        group: guest.group || guest.category || '—',
         callId: call ? call.id : null,
         callStatus,
         rsvpStatus,
@@ -3510,204 +3889,447 @@
       };
     }
 
-    totalsMarkup() {
-      const totals = [
-        ['Events', this.summary.totalEvents],
-        ['Calls', this.summary.totalCalls],
-        ['Completed', this.summary.completedCalls],
-        ['Failed', this.summary.failedCalls],
-        ['Coming', this.summary.confirmedRsvps],
-        ['Not coming', this.summary.declinedRsvps],
-        ['Pending', this.summary.pendingRsvps]
-      ];
-      return '<section class="card"><h2 class="sub">All your events</h2><ul class="stats" style="margin-top:16px">' +
-        totals.map((total) => '<li class="stat"><span class="stat-k">' + total[0] + '</span><span class="stat-v">' + Number(total[1] || 0) + '</span></li>').join('') +
-        '</ul></section>';
+    clearBannerMessages() {
+      const errEl = document.getElementById('page-error');
+      const statusEl = document.getElementById('page-status');
+      if (errEl) errEl.textContent = '';
+      if (statusEl) statusEl.textContent = '';
     }
 
-    tableMarkup(title, headings, rows, emptyContent) {
-      const emptyBlock = typeof emptyContent === 'string' && emptyContent.trim().startsWith('<')
-        ? emptyContent
-        : '<p class="hint">' + emptyContent + '</p>';
-      return '<section class="card"><h2 class="sub">' + title + '</h2>' +
-        (rows.length
-          ? '<div class="table-wrap"><table class="table"><thead><tr>' +
-            headings.map((heading) => (typeof heading === 'string' && heading.trim().startsWith('<th') ? heading : '<th>' + heading + '</th>')).join('') +
-            '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'
-          : emptyBlock) +
+    openDetail(eventId) {
+      this.selectedEventId = eventId;
+      this.detailSearch = '';
+      this.detailFilter = 'ALL';
+      this.clearBannerMessages();
+      const url = new URL(window.location.href);
+      if (eventId) url.searchParams.set('eventId', eventId);
+      else url.searchParams.delete('eventId');
+      window.history.pushState({ eventId }, '', url.toString());
+      this.render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    rsvpPillMarkup(status) {
+      if (status === 'CONFIRMED') return '<span class="bb-pill bb-pill-success">Coming</span>';
+      if (status === 'DECLINED') return '<span class="bb-pill bb-pill-danger">Declined</span>';
+      if (status === 'MAYBE') return '<span class="bb-pill bb-pill-warning">Maybe</span>';
+      if (status === 'CALLBACK_REQUESTED') return '<span class="bb-pill bb-pill-primary">Callback</span>';
+      return '<span class="bb-pill bb-pill-warning">Waiting</span>';
+    }
+
+    callStatusPillMarkup(callStatus, rsvpStatus) {
+      if (callStatus === 'FAILED' || callStatus === 'NO_ANSWER' || callStatus === 'BUSY') {
+        return '<span class="bb-pill bb-pill-danger">' + escapeHtml(capitalize(callStatus.toLowerCase().replace('_', ' '))) + '</span>';
+      }
+      if (callStatus === 'COMPLETED' || callStatus === 'ANSWERED') {
+        return this.rsvpPillMarkup(rsvpStatus);
+      }
+      return '<span class="bb-pill bb-pill-neutral">' + escapeHtml(capitalize(callStatus.toLowerCase())) + '</span>';
+    }
+
+    filteredCallLog() {
+      const q = (this.logSearch || '').trim().toLowerCase();
+      const f = this.logStatus || 'ALL';
+      return this.callLog.filter((c) => {
+        const qOk = !q ||
+          c.guestName.toLowerCase().includes(q) ||
+          c.phoneE164.toLowerCase().includes(q) ||
+          c.eventTitle.toLowerCase().includes(q) ||
+          c.snippet.toLowerCase().includes(q);
+        const isFail = c.callStatus === 'FAILED' || c.callStatus === 'NO_ANSWER' || c.callStatus === 'BUSY';
+        const fOk = f === 'ALL'
+          || (f === 'COMING' && c.rsvpStatus === 'CONFIRMED')
+          || (f === 'DECLINED' && c.rsvpStatus === 'DECLINED')
+          || (f === 'FAILED' && isFail)
+          || (f === 'WAITING' && !isFail && c.rsvpStatus !== 'CONFIRMED' && c.rsvpStatus !== 'DECLINED');
+        return qOk && fOk;
+      });
+    }
+
+    exportCsv() {
+      const rows = this.filteredCallLog();
+      if (!rows.length) {
+        if (window.BakbakUI && typeof window.BakbakUI.toast === 'function') {
+          window.BakbakUI.toast('No call rows to export.', 'warning');
+        }
+        return;
+      }
+      const csvEscape = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const header = ['Date & Time', 'Guest', 'Phone', 'Event', 'Call Status', 'RSVP Status', 'Duration (s)', 'Outcome'];
+      const lines = [header.map(csvEscape).join(',')].concat(
+        rows.map((r) => [
+          formatDateTime(r.timestamp), r.guestName, r.phoneE164, r.eventTitle,
+          r.callStatus, r.rsvpStatus, r.durationSeconds, r.snippet
+        ].map(csvEscape).join(','))
+      );
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bakbak-call-results.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }
+
+    drawerMarkup() {
+      return '<div class="ev-drawer-backdrop" id="ev-drawer-backdrop" hidden>' +
+        '<aside class="ev-drawer" role="dialog" aria-modal="true" aria-labelledby="ev-drawer-title">' +
+        '<div class="ev-drawer-head">' +
+        '<div><h3 id="ev-drawer-title" class="sub" style="margin:0">Transcript &amp; Details</h3><p class="hint" id="ev-drawer-sub" style="margin:4px 0 0"></p></div>' +
+        '<button type="button" class="ev-drawer-close" id="ev-drawer-close">Close</button>' +
+        '</div>' +
+        '<div id="ev-drawer-body"></div>' +
+        '</aside></div>';
+    }
+
+    templateGlobalResultsMarkup() {
+      const totalCalls = this.callLog.length;
+      const answered = this.callLog.filter((c) => c.callStatus === 'COMPLETED' || c.callStatus === 'ANSWERED').length;
+      const confirmed = this.callLog.filter((c) => c.rsvpStatus === 'CONFIRMED').length;
+      const declined = this.callLog.filter((c) => c.rsvpStatus === 'DECLINED').length;
+      const maybe = this.callLog.filter((c) => c.rsvpStatus === 'MAYBE' || c.rsvpStatus === 'CALLBACK_REQUESTED').length;
+      const failed = this.callLog.filter((c) => c.callStatus === 'FAILED' || c.callStatus === 'NO_ANSWER' || c.callStatus === 'BUSY').length;
+      const totalSec = this.callLog.reduce((sum, c) => sum + c.durationSeconds, 0);
+      const avgSec = answered > 0 ? Math.round(totalSec / answered) : (totalCalls > 0 ? Math.round(totalSec / totalCalls) : 0);
+      const answeredPct = totalCalls > 0 ? Math.round((answered / totalCalls) * 100) : 0;
+      const confirmedPct = totalCalls > 0 ? Math.round((confirmed / totalCalls) * 100) : 0;
+      const pctOf = (n) => (totalCalls > 0 ? Math.round((n / totalCalls) * 100) : 0);
+
+      const header =
+        '<div class="hub-head">' +
+        '<div><h1 class="hub-title">Call Results &amp; Analytics</h1><p class="hub-sub">Overall call outcomes, RSVP conversions, and chronological call logs.</p></div>' +
+        '<div class="res-head-actions">' +
+        '<button type="button" class="btn" id="res-export">Export CSV</button>' +
+        '<button type="button" class="btn" id="res-refresh">Refresh</button>' +
+        '<button type="button" class="btn btn-primary" id="res-new-event">+ New event</button>' +
+        '</div></div>';
+
+      const kpiStrip =
+        '<section class="res-kpi-grid" aria-label="Overall call metrics">' +
+        '<div class="res-kpi-card"><span class="res-kpi-k">Total Calls Placed</span><span class="res-kpi-v">' + totalCalls + '</span><span class="res-kpi-sub">Across ' + this.allEvents.length + ' events</span></div>' +
+        '<div class="res-kpi-card"><span class="res-kpi-k">Confirmed RSVPs</span><span class="res-kpi-v" style="color:#15803D">' + confirmed + '</span><span class="res-kpi-sub">' + confirmedPct + '% coming rate</span></div>' +
+        '<div class="res-kpi-card"><span class="res-kpi-k">Average Call Duration</span><span class="res-kpi-v">' + avgSec + 's</span><span class="res-kpi-sub">Total ' + totalSec + 's talked</span></div>' +
+        '<div class="res-kpi-card"><span class="res-kpi-k">Answered %</span><span class="res-kpi-v">' + answeredPct + '%</span><span class="res-kpi-sub">' + answered + ' answered · ' + failed + ' missed</span></div>' +
         '</section>';
+
+      const outcomes = [
+        { label: 'Confirmed (Coming)', count: confirmed, cls: 'yes' },
+        { label: 'Declined', count: declined, cls: 'no' },
+        { label: 'Tentative / Maybe', count: maybe, cls: 'maybe' },
+        { label: 'Voicemail / Busy / Failed', count: failed, cls: 'fail' },
+      ];
+      const outcomesCard =
+        '<section class="card"><h2 class="sub">Conversation Outcomes</h2>' +
+        '<div class="res-outcomes">' +
+        outcomes.map((o) =>
+          '<div class="res-outcome-row">' +
+          '<div class="res-outcome-top"><span>' + o.label + '</span><strong>' + o.count + ' (' + pctOf(o.count) + '%)</strong></div>' +
+          '<div class="res-outcome-track"><div class="res-outcome-fill res-outcome-fill--' + o.cls + '" style="width:' + pctOf(o.count) + '%"></div></div>' +
+          '</div>'
+        ).join('') +
+        '</div></section>';
+
+      const recentItems = this.callLog.slice(0, 5);
+      const activityCard =
+        '<section class="card"><h2 class="sub">Recent Call Activity</h2>' +
+        (recentItems.length
+          ? '<div class="res-feed">' +
+            recentItems.map((c) =>
+              '<div class="res-feed-item">' +
+              '<div class="res-feed-info"><span class="res-feed-name">' + escapeHtml(c.guestName) + '</span>' +
+              '<span class="res-feed-meta">' + escapeHtml(c.eventTitle) + '</span></div>' +
+              '<div class="res-feed-right">' + this.callStatusPillMarkup(c.callStatus, c.rsvpStatus) +
+              '<span class="res-feed-time">' + escapeHtml(this.relativeTime(c.timestamp)) + '</span></div>' +
+              '</div>'
+            ).join('') + '</div>'
+          : '<p class="hint" style="margin-top:14px">No calls placed yet. Launch a campaign to see live call activity here.</p>') +
+        '</section>';
+
+      const filteredLog = this.filteredCallLog();
+      const chips = [['ALL', 'All'], ['COMING', 'Coming'], ['DECLINED', 'Declined'], ['WAITING', 'Waiting'], ['FAILED', 'Failed']];
+      const logTable = filteredLog.length
+        ? '<div class="table-wrap"><table class="table"><thead><tr>' +
+          '<th>Date &amp; Time</th><th>Guest</th><th>Event</th><th>Status</th><th>Duration</th><th>Outcome / Transcript Snippet</th><th style="text-align:right">Transcript</th>' +
+          '</tr></thead><tbody>' +
+          filteredLog.map((c) =>
+            '<tr>' +
+            '<td style="white-space:nowrap;font-variant-numeric:tabular-nums">' + escapeHtml(formatDateTime(c.timestamp)) + '</td>' +
+            '<td><strong>' + escapeHtml(c.guestName) + '</strong><div style="font-size:12px;color:var(--muted)">' + escapeHtml(c.phoneE164) + '</div></td>' +
+            '<td><button type="button" class="res-event-tag" data-detail-open="' + escapeHtml(c.eventId) + '">' + escapeHtml(c.eventTitle) + '</button></td>' +
+            '<td>' + this.callStatusPillMarkup(c.callStatus, c.rsvpStatus) + '</td>' +
+            '<td style="font-variant-numeric:tabular-nums">' + (c.durationSeconds > 0 ? c.durationSeconds + 's' : '—') + '</td>' +
+            '<td style="max-width:260px;font-size:13px;color:var(--body)">' + escapeHtml(c.snippet) + '</td>' +
+            '<td style="text-align:right"><button type="button" class="btn btn-small" data-call-drawer="' + escapeHtml(c.callId) + '">View Transcript</button></td>' +
+            '</tr>'
+          ).join('') +
+          '</tbody></table></div>'
+        : '<p class="hint" style="margin-top:16px">' + (this.callLog.length ? 'No matching calls found.' : 'No calls have been placed yet.') + '</p>';
+
+      const logCard =
+        '<section class="card">' +
+        '<div class="hub-controls">' +
+        '<div><h2 class="sub">Call Log &amp; Transcripts</h2><p class="hint">Newest calls first across all events.</p></div>' +
+        '<input type="search" class="hub-search" id="res-log-search" placeholder="Search guest, phone, event..." value="' + escapeHtml(this.logSearch) + '" aria-label="Search call log">' +
+        '</div>' +
+        '<div class="hub-pills" style="margin-top:14px">' +
+        chips.map((ch) => '<button type="button" class="hub-pill' + (this.logStatus === ch[0] ? ' is-active' : '') + '" data-log-status="' + ch[0] + '">' + ch[1] + '</button>').join('') +
+        '</div>' +
+        logTable +
+        '</section>';
+
+      return header + kpiStrip + '<div class="res-mid-grid">' + outcomesCard + activityCard + '</div>' + logCard + this.drawerMarkup();
     }
 
-    campaignRow(campaign) {
-      const actionsByStatus = { ACTIVE: ['pause', 'cancel'], PAUSED: ['resume', 'cancel'], DRAFT: ['cancel'], SCHEDULED: ['cancel'] };
-      const buttons = (actionsByStatus[campaign.status] || [])
-        .map((action) => '<button class="btn btn-small" type="button" data-campaign-id="' + escapeHtml(campaign.id) + '" data-action="' + action + '">' + capitalize(action) + '</button>')
-        .join(' ');
-      return '<tr><td>' + escapeHtml(campaign.name) + '</td><td>' + escapeHtml(campaign.status) + '</td><td>' + buttons + '</td></tr>';
-    }
+    templateDetailMarkup(ev) {
+      const m = ev.metrics;
+      const total = m.totalGuests;
+      const share = (c) => (total ? ((c / total) * 100).toFixed(1) : '0') + '%';
+      const q = (this.detailSearch || '').trim().toLowerCase();
+      const f = this.detailFilter || 'ALL';
+      const filteredRows = ev.rows.filter((r) => {
+        const qOk = !q || r.guestName.toLowerCase().includes(q) || r.phoneE164.toLowerCase().includes(q);
+        const fOk = f === 'ALL'
+          || (f === 'COMING' && r.rsvpStatus === 'CONFIRMED')
+          || (f === 'DECLINED' && r.rsvpStatus === 'DECLINED')
+          || (f === 'WAITING' && r.rsvpStatus !== 'CONFIRMED' && r.rsvpStatus !== 'DECLINED');
+        return qOk && fOk;
+      });
 
-    callRow(call) {
-      return '<tr><td>' + escapeHtml(call.guest.name || 'Guest') + '</td><td>' + escapeHtml(call.guest.phoneE164) + '</td>' +
-        '<td>' + escapeHtml(call.status) + '</td><td>' + Number(call.attemptCount) + '</td>' +
-        '<td><button class="btn btn-small" type="button" data-call-id="' + escapeHtml(call.id) + '">Transcript</button></td></tr>';
-    }
+      const statusLabels = { CALLING: 'Calling', SCHEDULED: 'Scheduled', COMPLETED: 'Completed', DRAFT: 'Draft' };
+      const iconSvg = eventIconSvgMarkup(guessEventIconKey(ev.title));
+      const banner =
+        '<div class="ev-banner">' +
+        '<div class="ev-banner-left">' +
+        '<div class="ev-banner-ico">' + iconSvg + '</div>' +
+        '<div>' +
+        '<div class="ev-banner-title-row"><h1 class="ev-banner-title">' + escapeHtml(ev.title) + '</h1>' +
+        '<span class="hub-status hub-status--' + String(ev.hubStatus || 'DRAFT').toLowerCase() + '">' + (statusLabels[ev.hubStatus] || 'Draft') + '</span></div>' +
+        '<div class="ev-banner-meta">' +
+        '<span>' + escapeHtml(formatDateTime(ev.startsAt)) + '</span>' +
+        (ev.venue ? '<span>' + escapeHtml(ev.venue) + '</span>' : '') +
+        '<span>' + escapeHtml(languageLabel(ev.languageCode)) + '</span>' +
+        '</div></div></div>' +
+        '<div class="ev-banner-actions">' +
+        '<button type="button" class="ev-banner-btn" data-wizard-open="' + escapeHtml(ev.id) + '">Edit setup</button>' +
+        '<button type="button" class="ev-banner-btn ev-banner-btn--light" id="detail-refresh">Refresh</button>' +
+        '</div></div>';
 
-    rsvpRow(rsvp) {
-      const options = RSVP_STATUSES
-        .map((status) => '<option value="' + status + '"' + (status === rsvp.status ? ' selected' : '') + '>' + status + '</option>')
-        .join('');
-      const guest = rsvp.guest || {};
-      const attendeeDisplay = rsvp.headcount != null && Number(rsvp.headcount) > 0
-        ? String(Number(rsvp.headcount))
-        : 'Not provided';
-      const matchingCall = (this.calls || []).find((c) => c.guest && c.guest.id === guest.id);
-      const callStatus = matchingCall ? matchingCall.status : '—';
-      return '<tr data-rsvp-id="' + escapeHtml(rsvp.id) + '">' +
-        '<td>' + escapeHtml(this.state.eventTitle || 'Event') + '</td>' +
-        '<td><strong>' + escapeHtml(guest.name || guest.phoneE164 || 'Guest') + '</strong></td>' +
-        '<td>' + escapeHtml(attendeeDisplay) + ' <input class="input input-count" style="width:70px;margin-left:6px" type="number" min="1" max="50" aria-label="People coming" placeholder="—" value="' + escapeHtml(rsvp.headcount || '') + '"></td>' +
-        '<td><select class="select" aria-label="Reply">' + options + '</select></td>' +
-        '<td>' + escapeHtml(callStatus) + '</td>' +
-        '<td><button class="btn btn-small" type="button">Save</button></td></tr>';
+      const kpiStrip =
+        '<section class="ev-kpi-card" aria-label="RSVP summary">' +
+        '<div class="ev-kpi-grid">' +
+        '<div class="ev-kpi-item"><span class="ev-kpi-k">Total guests</span><span class="ev-kpi-v">' + m.totalGuests + '</span></div>' +
+        '<div class="ev-kpi-item"><span class="ev-kpi-k">Confirmed coming</span><span class="ev-kpi-v ev-kpi-v--yes">' + m.attending + '</span></div>' +
+        '<div class="ev-kpi-item"><span class="ev-kpi-k">Declined</span><span class="ev-kpi-v ev-kpi-v--no">' + m.declined + '</span></div>' +
+        '<div class="ev-kpi-item"><span class="ev-kpi-k">Waiting / Pending</span><span class="ev-kpi-v ev-kpi-v--wait">' + m.waiting + '</span></div>' +
+        '</div>' +
+        '<div class="ev-seg-bar" style="margin-top:16px">' +
+        '<i class="ev-seg-yes" style="width:' + share(m.attending) + '"></i>' +
+        '<i class="ev-seg-no" style="width:' + share(m.declined) + '"></i>' +
+        '<i class="ev-seg-wait" style="width:' + share(m.waiting) + '"></i>' +
+        '</div>' +
+        '<div class="ev-kpi-cap"><span>' + m.attempted + ' of ' + m.totalGuests + ' guests reached (' + m.reachedPct + '%)</span>' +
+        '<span>Confirmed headcount: ' + m.confirmedAttendees + ' · Call duration: ' + m.totalDuration + 's</span></div>' +
+        '</section>';
+
+      const filterChips = [['ALL', 'All'], ['COMING', 'Coming'], ['DECLINED', 'Declined'], ['WAITING', 'Waiting']];
+      const tableMarkup = filteredRows.length
+        ? '<div class="table-wrap"><table class="table"><thead><tr>' +
+          '<th>Guest</th><th>Group</th><th>RSVP Status</th><th>Guest Count</th><th>Notes / Summary</th><th style="text-align:right">Action</th>' +
+          '</tr></thead><tbody>' +
+          filteredRows.map((row) =>
+            '<tr>' +
+            '<td><strong>' + escapeHtml(row.guestName) + '</strong><div style="font-size:12px;color:var(--muted)">' + escapeHtml(row.phoneE164) + '</div></td>' +
+            '<td>' + escapeHtml(row.group || '—') + '</td>' +
+            '<td>' + this.rsvpPillMarkup(row.rsvpStatus) + '</td>' +
+            '<td>' + escapeHtml(row.attendeeCountDisplay) + '</td>' +
+            '<td>' + escapeHtml(row.callResultDisplay) + '</td>' +
+            '<td style="text-align:right"><button type="button" class="btn btn-small" data-guest-detail="' + escapeHtml(row.guestId) + '">Details</button></td>' +
+            '</tr>'
+          ).join('') +
+          '</tbody></table></div>'
+        : '<p class="hint" style="margin-top:16px">No guests match the current filter.</p>';
+
+      const guestCard =
+        '<section class="card">' +
+        '<div class="hub-controls">' +
+        '<div><h2 class="sub">Guest list &amp; RSVPs</h2><p class="hint">Click Details on any guest to view call outcome and transcript.</p></div>' +
+        '<input type="search" class="hub-search" id="detail-search" placeholder="Search guest or phone..." value="' + escapeHtml(this.detailSearch) + '" aria-label="Search guest or phone">' +
+        '</div>' +
+        '<div class="hub-pills" style="margin-top:14px">' +
+        filterChips.map((c) => '<button type="button" class="hub-pill' + (f === c[0] ? ' is-active' : '') + '" data-detail-filter="' + c[0] + '">' + c[1] + '</button>').join('') +
+        '</div>' +
+        tableMarkup +
+        '</section>';
+
+      return '<button type="button" class="ev-back-btn" id="detail-back">← Back to all results</button>' +
+        banner + kpiStrip + guestCard + this.drawerMarkup();
     }
 
     template() {
-      if (!this.eventResults.length) {
-        return '<section class="card"><h2 class="sub">Results</h2><p class="hint">No events found yet.</p></section>';
+      if (this.selectedEventId) {
+        const ev = this.eventResults.find((item) => item.id === this.selectedEventId);
+        if (ev) return this.templateDetailMarkup(ev);
       }
+      return this.templateGlobalResultsMarkup();
+    }
 
-      const term = (this.searchTerm || '').trim().toLowerCase();
-      const filterStatus = this.statusFilter || 'ALL';
+    async openCallDrawerById(callId, fallbackTitle, fallbackSub, fallbackStatus) {
+      const backdrop = this.select('#ev-drawer-backdrop');
+      const title = this.select('#ev-drawer-title');
+      const sub = this.select('#ev-drawer-sub');
+      const body = this.select('#ev-drawer-body');
+      if (!backdrop || !body) return;
+      if (title) title.textContent = fallbackTitle || 'Guest';
+      if (sub) sub.textContent = fallbackSub || '';
+      body.innerHTML = '<div class="skeleton skeleton-text" style="width:70%"></div>';
+      backdrop.hidden = false;
 
-      const eventSections = this.eventResults.map((ev) => {
-        const m = ev.metrics;
-        const filteredRows = ev.rows.filter((row) => {
-          const matchesSearch =
-            !term ||
-            row.guestName.toLowerCase().includes(term) ||
-            row.phoneE164.toLowerCase().includes(term);
-          const matchesFilter = filterStatus === 'ALL' || row.rsvpStatus === filterStatus;
-          return matchesSearch && matchesFilter;
-        });
-
-        const rowsMarkup = filteredRows.map((row) =>
-          '<tr>' +
-          '<td><strong>' + escapeHtml(row.guestName) + '</strong><div style="font-size:12px;color:#57534e">' + escapeHtml(row.phoneE164) + '</div></td>' +
-          '<td>' + escapeHtml(row.callStatus) + '</td>' +
-          '<td>' + escapeHtml(row.rsvpStatus) + '</td>' +
-          '<td style="text-align:right;font-weight:600">' + escapeHtml(row.attendeeCountDisplay) + '</td>' +
-          '<td style="text-align:right">' + escapeHtml(row.durationDisplay) + '</td>' +
-          '<td style="font-size:13px;color:#44403c;max-width:280px">' + escapeHtml(row.callResultDisplay) + '</td>' +
-          '<td>' + (row.callId ? '<button class="btn btn-small" type="button" data-call-id="' + escapeHtml(row.callId) + '">Transcript</button>' : '—') + '</td>' +
-          '</tr>'
-        );
-
-        const metricsMarkup =
-          '<ul class="stats" style="margin:12px 0 16px">' +
-          '<li class="stat"><span class="stat-k">Guests</span><span class="stat-v">' + m.totalGuests + '</span></li>' +
-          '<li class="stat"><span class="stat-k">Attempted</span><span class="stat-v">' + m.attempted + '</span></li>' +
-          '<li class="stat"><span class="stat-k">Completed</span><span class="stat-v">' + m.completed + ' (' + m.completionPct + '%)</span></li>' +
-          '<li class="stat"><span class="stat-k">Confirmed</span><span class="stat-v">' + m.attending + ' (' + m.confirmedAttendees + ' pax)</span></li>' +
-          '<li class="stat"><span class="stat-k">Declined / Maybe</span><span class="stat-v">' + m.declined + ' / ' + m.maybe + '</span></li>' +
-          '<li class="stat"><span class="stat-k">Duration</span><span class="stat-v">' + m.totalDuration + 's</span></li>' +
-          '</ul>';
-
-        return '<section class="card"><h2 class="sub">' + escapeHtml(ev.title) + '</h2>' +
-          metricsMarkup +
-          (rowsMarkup.length
-            ? '<div class="table-wrap"><table class="table"><thead><tr>' +
-              '<th>Guest</th><th>Call Status</th><th>RSVP Status</th><th style="text-align:right">Attendees</th><th style="text-align:right">Duration</th><th>Call Result / Failure Reason</th><th>Details</th>' +
-              '</tr></thead><tbody>' + rowsMarkup.join('') + '</tbody></table></div>'
-            : '<p class="hint">No matching guests for this event.</p>') +
-          '</section>';
-      }).join('');
-
-      return '<section class="card"><h2 class="sub">Results</h2>' +
-        '<p class="hint">Real-time event-wise campaign outcomes, RSVP responses, and transcripts.</p>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">' +
-        '<input class="input" id="results-search" type="search" placeholder="Search guest or phone…" value="' + escapeHtml(this.searchTerm || '') + '" style="max-width:260px">' +
-        '<select class="select" id="results-filter" style="max-width:200px">' +
-        ['ALL', 'CONFIRMED', 'DECLINED', 'MAYBE', 'CALLBACK_REQUESTED', 'UNCLEAR', 'PENDING']
-          .map((st) => '<option value="' + st + '"' + (st === filterStatus ? ' selected' : '') + '>' + st + '</option>')
-          .join('') +
-        '</select></div></section>' +
-        eventSections;
+      if (!callId) {
+        body.innerHTML = '<div class="ev-drawer-attempt"><strong>Status: ' + escapeHtml(fallbackStatus || 'NOT CALLED') + '</strong><p class="hint" style="margin:0">No call transcript recorded yet.</p></div>';
+        return;
+      }
+      try {
+        const call = (await this.api.get('/calls/' + encodeURIComponent(callId))).data;
+        if (!call) {
+          body.innerHTML = '<p class="hint">No call details available.</p>';
+          return;
+        }
+        const rsvpInfo = call.guest && call.guest.rsvp
+          ? '<div class="ev-drawer-attempt"><strong>Extracted RSVP: ' + escapeHtml(call.guest.rsvp.status) + '</strong>' +
+            (call.guest.rsvp.headcount != null ? '<span>Headcount: ' + Number(call.guest.rsvp.headcount) + '</span>' : '') + '</div>'
+          : '';
+        const attempts = Array.isArray(call.attempts) ? call.attempts : [];
+        const lines = attempts.map((a) =>
+          '<div class="ev-drawer-attempt">' +
+          '<strong>Attempt ' + Number(a.attemptNo || 1) + ' · ' + escapeHtml(a.status || 'UNKNOWN') + '</strong>' +
+          (a.transcript && a.transcript.extractedRsvpStatus ? '<span>Extracted: ' + escapeHtml(a.transcript.extractedRsvpStatus) + '</span>' : '') +
+          '<p class="hint" style="margin:0">' + escapeHtml(a.transcript && a.transcript.rawText ? a.transcript.rawText : 'No transcript recorded.') + '</p>' +
+          '</div>'
+        ).join('');
+        body.innerHTML = rsvpInfo + (lines || '<p class="hint">No call attempts recorded yet.</p>');
+      } catch (err) {
+        body.innerHTML = '<p class="hint">Unable to load call transcript right now.</p>';
+      }
     }
 
     bindEvents() {
-      const searchEl = this.select('#results-search');
-      const filterEl = this.select('#results-filter');
-      if (searchEl) {
-        searchEl.addEventListener('input', (e) => {
-          this.searchTerm = e.target.value;
-          this.render();
-          const nextSearch = this.select('#results-search');
-          if (nextSearch) {
-            nextSearch.focus();
-            nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
-          }
-        });
-      }
-      if (filterEl) {
-        filterEl.addEventListener('change', (e) => {
-          this.statusFilter = e.target.value;
+      if (!this._popBound) {
+        this._popBound = true;
+        window.addEventListener('popstate', () => {
+          this.selectedEventId = new URLSearchParams(window.location.search).get('eventId') || null;
           this.render();
         });
       }
+      if (!this.body) return;
+
+      const resNew = this.select('#res-new-event');
+      if (resNew) {
+        resNew.addEventListener('click', () => {
+          this.store.clear();
+          window.location.href = '/event?new=1';
+        });
+      }
+      const resExport = this.select('#res-export');
+      if (resExport) resExport.addEventListener('click', () => this.exportCsv());
+      const resRefresh = this.select('#res-refresh');
+      if (resRefresh) resRefresh.addEventListener('click', () => this.runBusy(resRefresh, () => this.reload('Refreshed.')));
+
+      const logSearch = this.select('#res-log-search');
+      if (logSearch) {
+        logSearch.addEventListener('input', () => {
+          this.logSearch = logSearch.value;
+          this.render();
+          const next = this.select('#res-log-search');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        });
+      }
+
+      const detailSearch = this.select('#detail-search');
+      if (detailSearch) {
+        detailSearch.addEventListener('input', () => {
+          this.detailSearch = detailSearch.value;
+          this.render();
+          const next = this.select('#detail-search');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        });
+      }
+
+      const backBtn = this.select('#detail-back');
+      if (backBtn) backBtn.addEventListener('click', () => this.openDetail(null));
+
+      const refreshBtn = this.select('#detail-refresh');
+      if (refreshBtn) refreshBtn.addEventListener('click', () => this.runBusy(refreshBtn, () => this.reload('Refreshed.')));
+
+      const closeDrawer = () => {
+        const bd = this.select('#ev-drawer-backdrop');
+        if (bd) bd.hidden = true;
+      };
+      const drawerClose = this.select('#ev-drawer-close');
+      const drawerBackdrop = this.select('#ev-drawer-backdrop');
+      if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+      if (drawerBackdrop) {
+        drawerBackdrop.addEventListener('click', (e) => { if (e.target === drawerBackdrop) closeDrawer(); });
+      }
+
       this.body.onclick = (domEvent) => {
-        const button = domEvent.target.closest('button');
-        if (!button) {
+        const logStatusBtn = domEvent.target.closest('[data-log-status]');
+        if (logStatusBtn) {
+          this.logStatus = logStatusBtn.getAttribute('data-log-status') || 'ALL';
+          this.render();
           return;
         }
-        if (button.hasAttribute('data-campaign-id')) {
-          this.runBusy(button, () => this.controlCampaign(button.getAttribute('data-campaign-id'), button.getAttribute('data-action')));
-        } else if (button.hasAttribute('data-call-id')) {
-          this.runBusy(button, () => this.showTranscript(button.getAttribute('data-call-id')));
-        } else {
-          this.runBusy(button, () => this.saveReply(button.closest('tr')));
+
+        const filterBtn = domEvent.target.closest('[data-detail-filter]');
+        if (filterBtn) {
+          this.detailFilter = filterBtn.getAttribute('data-detail-filter') || 'ALL';
+          this.render();
+          return;
+        }
+
+        const detailBtn = domEvent.target.closest('[data-detail-open]');
+        if (detailBtn) {
+          this.openDetail(detailBtn.getAttribute('data-detail-open'));
+          return;
+        }
+
+        const wizBtn = domEvent.target.closest('[data-wizard-open]');
+        if (wizBtn) {
+          const ev = this.eventResults.find((item) => item.id === wizBtn.getAttribute('data-wizard-open'));
+          if (ev) {
+            const firstTodo = ev.setupSteps.find((s) => !s.done);
+            openEventInWizard(this.store, ev, firstTodo ? firstTodo.href : '/event');
+          }
+          return;
+        }
+
+        const callDrawerBtn = domEvent.target.closest('[data-call-drawer]');
+        if (callDrawerBtn) {
+          const cid = callDrawerBtn.getAttribute('data-call-drawer');
+          const row = this.callLog.find((c) => c.callId === cid);
+          this.openCallDrawerById(cid, row ? row.guestName : 'Guest', row ? (row.phoneE164 + ' · ' + row.eventTitle) : '', row ? row.callStatus : '');
+          return;
+        }
+
+        const guestBtn = domEvent.target.closest('[data-guest-detail]');
+        if (guestBtn) {
+          const ev = this.eventResults.find((item) => item.id === this.selectedEventId);
+          const gid = guestBtn.getAttribute('data-guest-detail');
+          const row = ev && ev.rows ? ev.rows.find((r) => r.guestId === gid) : null;
+          if (row) {
+            this.openCallDrawerById(row.callId, row.guestName, (row.phoneE164 || '—') + ' · ' + (row.callResultDisplay || 'Not called'), row.callStatus);
+          }
         }
       };
     }
 
     async reload(message) {
       await this.load();
+      this.clearBannerMessages();
       this.render();
-      this.showStatus(message);
-    }
-
-    async controlCampaign(campaignId, action) {
-      if (action === 'cancel' && !(await confirmAction('Cancel this campaign? Queued calls will not be made.', { title: 'Cancel Campaign', confirmLabel: 'Cancel Campaign', destructive: true }))) {
-        return;
+      if (message && window.BakbakUI && typeof window.BakbakUI.toast === 'function') {
+        window.BakbakUI.toast(message, 'success');
       }
-      await this.api.post('/campaigns/' + encodeURIComponent(campaignId) + '/' + action);
-      await this.reload('Campaign updated.');
-    }
-
-    async saveReply(row) {
-      const headcount = row.querySelector('input').value;
-      const payload = { status: row.querySelector('select').value };
-      if (headcount) {
-        payload.partySize = Number(headcount);
-      }
-      await this.api.patch('/rsvps/' + encodeURIComponent(row.getAttribute('data-rsvp-id')), payload);
-      await this.reload('Reply saved.');
-    }
-
-    async showTranscript(callId) {
-      const call = (await this.api.get('/calls/' + encodeURIComponent(callId))).data;
-      const rsvpInfo = call.guest && call.guest.rsvp
-        ? '<p class="hint">RSVP: ' + escapeHtml(call.guest.rsvp.status) +
-          (call.guest.rsvp.headcount != null ? ' (Guests: ' + Number(call.guest.rsvp.headcount) + ')' : '') + '</p>'
-        : '';
-      const lines = call.attempts.map((attempt) =>
-        '<p class="hint">Attempt ' + Number(attempt.attemptNo) + ' (' + escapeHtml(attempt.status) +
-        (attempt.transcript && attempt.transcript.extractedRsvpStatus ? ' — Extracted: ' + escapeHtml(attempt.transcript.extractedRsvpStatus) : '') +
-        '): ' + escapeHtml(attempt.transcript ? attempt.transcript.rawText : 'No transcript.') + '</p>'
-      );
-      const panel = this.select('#transcript');
-      panel.innerHTML = '<h2 class="sub">' + escapeHtml(call.guest.name || 'Guest') + '</h2>' + rsvpInfo + (lines.join('') || '<p class="hint">No attempts yet.</p>');
-      panel.hidden = false;
-      panel.scrollIntoView({ behavior: 'smooth' });
     }
   }
 

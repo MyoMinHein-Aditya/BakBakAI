@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BakBak.ai — Sign in</title>
-<link rel="icon" href="assets/favicon.svg">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
@@ -12,5 +12,20 @@
 <body data-page="signin">
 <div id="auth"></div>
 <script src="js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var root = document.getElementById('auth');
+  if (!root) return;
+  function syncBrandLogo() {
+    var img = root.querySelector('img.brand-logo');
+    if (img && img.getAttribute('src') !== '/assets/logo.svg') {
+      img.src = '/assets/logo.svg';
+      img.alt = 'BakBak.ai';
+    }
+  }
+  syncBrandLogo();
+  new MutationObserver(syncBrandLogo).observe(root, { childList: true, subtree: true });
+});
+</script>
 </body>
 </html>

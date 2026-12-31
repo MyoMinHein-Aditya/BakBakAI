@@ -1,7 +1,7 @@
 import type { CallStatus } from "@/types/common";
 
 export interface NormalizedExotelWebhook {
-  provider: "exotel" | "bolna";
+  provider: "exotel" | "bolna" | "plivo";
   providerEventId: string;
   providerCallSid: string;
   status: CallStatus;

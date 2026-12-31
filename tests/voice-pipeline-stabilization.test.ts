@@ -182,6 +182,7 @@ describe("CallSession & Usage Accounting (Mocked E2E + Failure Cases)", () => {
       chat: async () => "OK",
       usageTracker: tracker,
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       log: vi.fn(),
     });
 
@@ -245,6 +246,7 @@ describe("CallSession & Usage Accounting (Mocked E2E + Failure Cases)", () => {
       }),
       usageTracker: tracker,
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       log: vi.fn(),
     });
 

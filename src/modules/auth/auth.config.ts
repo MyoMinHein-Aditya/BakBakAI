@@ -52,6 +52,13 @@ export function buildAuthConfig(): NextAuthConfig {
     },
   };
 
+  const googleClientId = env.AUTH_GOOGLE_ID?.trim();
+  const googleClientSecret = env.AUTH_GOOGLE_SECRET?.trim();
+  const hasGoogleCredentials =
+    Boolean(googleClientId && googleClientSecret) &&
+    !googleClientId!.startsWith("replace-with-") &&
+    !googleClientSecret!.startsWith("replace-with-");
+
   return {
     adapter,
     secret: env.AUTH_SECRET,
@@ -80,14 +87,16 @@ export function buildAuthConfig(): NextAuthConfig {
         },
       },
     },
-    providers: [
-      Google({
-        clientId: env.AUTH_GOOGLE_ID ?? "",
-        clientSecret: env.AUTH_GOOGLE_SECRET ?? "",
-        // Safe because Google verifies email ownership and signIn() checks email_verified + exact match.
-        allowDangerousEmailAccountLinking: true,
-      }),
-    ],
+    providers: hasGoogleCredentials
+      ? [
+          Google({
+            clientId: googleClientId!,
+            clientSecret: googleClientSecret!,
+            // Safe because Google verifies email ownership and signIn() checks email_verified + exact match.
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : [],
     events: {
       async createUser({ user }) {
         if (user.id) {
