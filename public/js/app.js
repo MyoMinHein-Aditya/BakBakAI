@@ -220,6 +220,89 @@
         '{{host}} ने गोद भराई (बेबी शावर) समारोह रखा है और आपका आशीर्वाद चाहते हैं। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप आ पाएँगे? और कितने लोग आएँगे?'
+    },
+    {
+      id: 'corporate_event',
+      title: 'Corporate Event',
+      blurb: 'Invite colleagues, clients, or partners to a company gathering or gala.',
+      voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'companyName', label: 'Company / Organization Name', type: 'text', required: true, placeholder: 'e.g. Acme Technologies Pvt. Ltd.' },
+        { key: 'eventCategory', label: 'Event Type', type: 'text', required: true, placeholder: 'e.g. Annual Gala / Town Hall' },
+        { key: 'dressCode', label: 'Dress Code', type: 'text', required: false, placeholder: 'e.g. Business Formal' },
+        { key: 'agendaHighlights', label: 'Agenda Highlights', type: 'textarea', required: false, placeholder: 'e.g. Keynote address followed by networking dinner', fullWidth: true }
+      ],
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने आपको कॉर्पोरेट इवेंट में शामिल होने के लिए आमंत्रित किया है। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप शामिल हो पाएँगे? और क्या आपके साथ कोई सहकर्मी भी आएँगे?'
+    },
+    {
+      id: 'product_launch',
+      title: 'Product Launch',
+      blurb: 'Invite guests, media, and partners to unveil a new product or service.',
+      voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'productName', label: 'Product / Service Name', type: 'text', required: true, placeholder: 'e.g. NovaPay 2.0' },
+        { key: 'brandName', label: 'Brand / Company Name', type: 'text', required: true, placeholder: 'e.g. NovaTech India' },
+        { key: 'dressCode', label: 'Dress Code', type: 'text', required: false, placeholder: 'e.g. Smart Business' },
+        { key: 'launchHighlights', label: 'Launch Highlights', type: 'textarea', required: false, placeholder: 'e.g. Live product demo, Q&A, and refreshments', fullWidth: true }
+      ],
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने आपको अपने नए प्रोडक्ट लॉन्च इवेंट में आमंत्रित किया है। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इस लॉन्च में आ पाएँगे? और आपके साथ कितने लोग आएँगे?'
+    },
+    {
+      id: 'seminar_conference',
+      title: 'Seminar / Conference',
+      blurb: 'Invite attendees to a seminar, workshop, or industry conference.',
+      voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'topicOrTheme', label: 'Seminar / Conference Topic', type: 'text', required: true, placeholder: 'e.g. Future of AI in Healthcare' },
+        { key: 'keynoteSpeaker', label: 'Keynote Speaker(s)', type: 'text', required: false, placeholder: 'e.g. Dr. Meera Iyer' },
+        { key: 'registrationNote', label: 'Registration / Pass Details', type: 'text', required: false, placeholder: 'e.g. Check-in starts at 9:00 AM' },
+        { key: 'sessionDetails', label: 'Session Details', type: 'textarea', required: false, placeholder: 'e.g. Panel discussion and networking lunch included', fullWidth: true }
+      ],
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने आपको सेमिनार और कॉन्फ़्रेंस में शामिल होने के लिए आमंत्रित किया है। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इसमें भाग ले पाएँगे? और आपके साथ कितने लोग आएँगे?'
+    },
+    {
+      id: 'festival_celebration',
+      title: 'Festival Celebration',
+      blurb: 'Invite friends, family, or community members to a festive gathering.',
+      voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'festivalName', label: 'Festival Name', type: 'text', required: true, placeholder: 'e.g. Diwali Milan / Holi Celebration' },
+        { key: 'dressCode', label: 'Dress Code', type: 'text', required: false, placeholder: 'e.g. Traditional Festive' },
+        { key: 'specialAttractions', label: 'Celebration Highlights', type: 'textarea', required: false, placeholder: 'e.g. Cultural program, puja, and festive dinner', fullWidth: true }
+      ],
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने आपको त्योहार के विशेष समारोह में सपरिवार आमंत्रित किया है। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप आ पाएँगे? और परिवार से कितने सदस्य आएँगे?'
+    },
+    {
+      id: 'election_campaign',
+      title: 'Election Campaign / Public Meeting',
+      blurb: 'Invite citizens and supporters to a public meeting or campaign rally.',
+      voice: 'shubh_enhi_ads',
+      specificFields: [
+        { key: 'candidateOrLeaderName', label: 'Candidate / Leader Name', type: 'text', required: true, placeholder: 'e.g. Rajesh Verma' },
+        { key: 'constituencyOrArea', label: 'Constituency / Area', type: 'text', required: false, placeholder: 'e.g. Ward 14 / South Zone' },
+        { key: 'meetingAgenda', label: 'Key Agenda / Message', type: 'textarea', required: false, placeholder: 'e.g. Public address and community interaction', fullWidth: true }
+      ],
+      script:
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        '{{host}} ने आपको जनसभा और संवाद कार्यक्रम में शामिल होने के लिए आमंत्रित किया है। ' +
+        'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
+        'क्या आप इस कार्यक्रम में शामिल हो पाएँगे? और आपके साथ कितने लोग आएँगे?'
     }
   ];
 
@@ -1039,7 +1122,7 @@
       if (eventForm) {
         eventForm.addEventListener('submit', (domEvent) => {
           domEvent.preventDefault();
-          this.runBusy(eventForm.querySelector('button'), () => this.createEvent());
+          this.runBusy(eventForm.querySelector('button[type="submit"]'), () => this.createEvent());
         });
       }
 
