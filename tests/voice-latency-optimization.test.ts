@@ -210,6 +210,7 @@ describe("Voice Latency Optimization & Fast Retrieval", () => {
         };
       },
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     });
 

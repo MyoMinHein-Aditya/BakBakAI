@@ -83,6 +83,7 @@ describe("Production readiness remediation fixes", () => {
       speak,
       chat: async () => "Great!",
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
     };
 
     const session = new CallSession(deps);

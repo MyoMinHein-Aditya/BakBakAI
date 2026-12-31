@@ -192,6 +192,7 @@ describe("Complete Sarvam STT + LLM (sarvam-105b) + TTS Pipeline (Zero Groq)", (
       chat: async () => "",
       chatStructured: async (msgs) => (await llm.generateStructuredReply({ messages: msgs })).reply,
       maxCallSeconds: 50,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     };
 

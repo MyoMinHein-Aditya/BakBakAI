@@ -167,6 +167,7 @@ describe("Universal Event Invitation Agent v1.0", () => {
         throw new Error("Malformed output");
       },
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     });
 
@@ -205,6 +206,7 @@ describe("Universal Event Invitation Agent v1.0", () => {
       },
       chat: async () => "",
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
       greetingDelayMs: 0,
     };
 

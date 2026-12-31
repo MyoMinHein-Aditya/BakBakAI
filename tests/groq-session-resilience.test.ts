@@ -50,6 +50,7 @@ function makeSessionHarness(overrides: Partial<SessionDeps> = {}) {
     },
     chat: vi.fn(async () => "Theek hai, dhanyavaad!"),
     maxCallSeconds: 50,
+    guestSpeaksFirst: false,
     greetingDelayMs: 0,
     bargeInGraceMs: 800,
     now: () => nowVal,

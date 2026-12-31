@@ -272,6 +272,7 @@ describe("Phase 7-11: Complete Simulated Exotel + Sarvam Voice Session & Failure
         return `आपने कहा "${lastUser}" — बहुत धन्यवाद!`;
       },
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
     };
 
     const session = new CallSession(deps);
@@ -350,6 +351,7 @@ describe("Phase 7-11: Complete Simulated Exotel + Sarvam Voice Session & Failure
         throw new Error("LLM timeout");
       },
       maxCallSeconds: 60,
+      guestSpeaksFirst: false,
     });
 
     await session.onMessage(
