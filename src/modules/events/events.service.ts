@@ -6,6 +6,7 @@ import {
 } from "@/lib/errors";
 import { sharedCallContextCache } from "@/modules/voice/context-cache";
 import type { AuthActor } from "@/modules/auth";
+import { isSpeakerAvailableForProvider } from "@/modules/voices";
 import type {
   CreateEventInput,
   EventRecord,
@@ -29,6 +30,35 @@ function assertEventOwnership(actor: AuthActor, event: EventRecord): void {
   }
 }
 
+async function assertVoiceProfileAssignable(
+  repository: EventRepository,
+  userId: string,
+  voiceProfileId: string
+): Promise<void> {
+  const accessible = await repository.isVoiceProfileAccessible(userId, voiceProfileId);
+  if (!accessible) {
+    throw new ValidationError("Referenced voiceProfileId does not exist or is inaccessible", {
+      defaultVoiceProfileId: voiceProfileId,
+    });
+  }
+
+  if (repository.findAccessibleVoiceSpeaker) {
+    const speakerId = await repository.findAccessibleVoiceSpeaker(userId, voiceProfileId);
+    if (speakerId) {
+      const availability = isSpeakerAvailableForProvider(speakerId);
+      if (!availability.available) {
+        throw new ValidationError(
+          availability.unavailableReason ?? "Selected voice is not available for the active provider",
+          {
+            defaultVoiceProfileId: voiceProfileId,
+            speakerId,
+          }
+        );
+      }
+    }
+  }
+}
+
 /**
  * Creates an `EventService` backed by an `EventRepository`, enforcing strict `actor.userId` ownership.
  */
@@ -38,15 +68,7 @@ export function createEventService(repository: EventRepository): EventService {
       const userId = assertActorUserId(actor);
 
       if (input.defaultVoiceProfileId) {
-        const accessible = await repository.isVoiceProfileAccessible(
-          userId,
-          input.defaultVoiceProfileId
-        );
-        if (!accessible) {
-          throw new ValidationError("Referenced voiceProfileId does not exist or is inaccessible", {
-            defaultVoiceProfileId: input.defaultVoiceProfileId,
-          });
-        }
+        await assertVoiceProfileAssignable(repository, userId, input.defaultVoiceProfileId);
       }
 
       return repository.create(userId, input);
@@ -89,15 +111,7 @@ export function createEventService(repository: EventRepository): EventService {
       }
 
       if (input.defaultVoiceProfileId) {
-        const accessible = await repository.isVoiceProfileAccessible(
-          userId,
-          input.defaultVoiceProfileId
-        );
-        if (!accessible) {
-          throw new ValidationError("Referenced voiceProfileId does not exist or is inaccessible", {
-            defaultVoiceProfileId: input.defaultVoiceProfileId,
-          });
-        }
+        await assertVoiceProfileAssignable(repository, userId, input.defaultVoiceProfileId);
       }
 
       const updated = await repository.updateById(eventId, input);

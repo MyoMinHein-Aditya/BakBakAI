@@ -1,6 +1,10 @@
 import { ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@/lib/errors";
 import type { AuthActor } from "@/modules/auth";
 import { validateTtsCompatibility } from "@/modules/voice/tts-compatibility";
+import {
+  annotateVoiceAvailability,
+  resolveActiveVoiceProvider,
+} from "@/modules/voices/voices.catalog";
 import type {
   CreateVoiceProfileInput,
   ListVoiceProfilesQuery,
@@ -9,6 +13,7 @@ import type {
   VoiceProfileRecord,
   VoiceProfileRepository,
   VoiceProfileService,
+  VoiceProfileWithAvailability,
 } from "@/modules/voices/voices.types";
 
 function assertActorUserId(actor: AuthActor): string {
@@ -44,18 +49,24 @@ export function createVoiceService(repository: VoiceProfileRepository): VoicePro
     async listVoices(
       actor: AuthActor,
       query: ListVoiceProfilesQuery
-    ): Promise<PaginatedResult<VoiceProfileRecord>> {
+    ): Promise<PaginatedResult<VoiceProfileWithAvailability>> {
       const userId = assertActorUserId(actor);
+      const voiceProvider = resolveActiveVoiceProvider();
       const { items, total } = await repository.listAccessible(userId, query);
       const totalPages = total === 0 ? 0 : Math.ceil(total / query.limit);
 
+      const annotated = items
+        .map((item) => annotateVoiceAvailability(item, voiceProvider))
+        .sort((a, b) => Number(b.available) - Number(a.available));
+
       return {
-        items,
+        items: annotated,
         meta: {
           page: query.page,
           limit: query.limit,
           total,
           totalPages,
+          voiceProvider,
         },
       };
     },
