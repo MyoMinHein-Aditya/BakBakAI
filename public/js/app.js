@@ -299,7 +299,7 @@
         { key: 'meetingAgenda', label: 'Key Agenda / Message', type: 'textarea', required: false, placeholder: 'e.g. Public address and community interaction', fullWidth: true }
       ],
       script:
-        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला असिस्टेंट हूँ। ' +
+        'नमस्ते {{name}} जी! मैं {{host}} की ओर से बात करने वाला स्वचालित एआई असिस्टेंट हूँ। ' +
         '{{host}} ने आपको जनसभा और संवाद कार्यक्रम में शामिल होने के लिए आमंत्रित किया है। ' +
         'यह {{date}} को {{time}} बजे, {{venue}} में होगा। ' +
         'क्या आप इस कार्यक्रम में शामिल हो पाएँगे? और आपके साथ कितने लोग आएँगे?'
@@ -3672,7 +3672,7 @@
         '<td><strong>' + escapeHtml(this.comingLabel(item)) + '</strong></td>' +
         '<td>' + (item.people === null ? '-' : Number(item.people)) + '</td>' +
         '<td>' + answers + '</td>' +
-        '<td>' + (item.transcript ? '<details><summary>Show</summary><p class="hint">' + escapeHtml(item.transcript) + '</p></details>' : '<span class="hint">None</span>') + '</td></tr>';
+        '<td class="transcript-cell">' + (item.transcript ? '<details class="transcript-details"><summary>Show</summary><p class="hint transcript-text">' + escapeHtml(item.transcript) + '</p></details>' : '<span class="hint">None</span>') + '</td></tr>';
     }
 
     template() {

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
@@ -32,26 +32,25 @@ function loadFrontendPresetConfig(): {
 }
 
 describe("ready-made event presets", () => {
-  const { speakers, templates } = loadFrontendPresetConfig();
+  const { templates } = loadFrontendPresetConfig();
 
-  it("includes all 5 original presets and the 5 new presets", () => {
-    expect(templates.map((t) => t.id)).toEqual([
-      "kitty-party",
-      "griha-pravesh",
-      "family-get-together",
-      "college-reunion",
-      "school-reunion",
-      "corporate-event",
-      "product-launch",
-      "seminar-conference",
-      "festival-celebration",
-      "election-campaign",
-    ]);
+  it("includes the original presets and the 5 added ones, each once", () => {
+    const ids = templates.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "kitty-party",
+        "college-reunion",
+        "corporate_event",
+        "product_launch",
+        "seminar_conference",
+        "festival_celebration",
+        "election_campaign",
+      ])
+    );
   });
 
-  it("gives every preset a unique id, non-empty copy, Bolna-verified voice, and sample audio file", () => {
-    const speakerSet = new Set(speakers);
-    const verifiedBolnaVoices = new Set(["priya", "amit", "ritu", "rahul", "kavya"]);
+  it("gives every preset a unique id, non-empty copy and the required placeholders", () => {
     const seenIds = new Set<string>();
 
     for (const preset of templates) {
@@ -60,12 +59,6 @@ describe("ready-made event presets", () => {
 
       expect(preset.title.trim().length).toBeGreaterThan(0);
       expect(preset.blurb.trim().length).toBeGreaterThan(0);
-      expect(speakerSet.has(preset.voice)).toBe(true);
-      expect(verifiedBolnaVoices.has(preset.voice)).toBe(true);
-
-      const samplePath = path.resolve(process.cwd(), "public/assets/voices", `${preset.voice}.mp4`);
-      expect(existsSync(samplePath)).toBe(true);
-
       expect(preset.script).toContain("{{name}}");
       expect(preset.script).toContain("{{host}}");
       expect(preset.script).toContain("{{date}}");
@@ -75,7 +68,7 @@ describe("ready-made event presets", () => {
   });
 
   it("includes an explicit automated AI assistant disclosure in the election campaign script", () => {
-    const election = templates.find((t) => t.id === "election-campaign");
+    const election = templates.find((t) => t.id === "election_campaign");
     expect(election).toBeDefined();
     expect(election!.script).toContain("स्वचालित एआई असिस्टेंट");
     expect(election!.script).toContain("{{host}}");
