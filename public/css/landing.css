@@ -527,3 +527,34 @@ button { font: inherit; }
 .price-table td:last-child { font-family: var(--serif); font-weight: 700; font-size: 26px; }
 @media (max-width: 900px) { .price-grid { grid-template-columns: 1fr; } .price-card, .price-examples { padding: 32px; } }
 @media (max-width: 767px) { .pricing { border-radius: 32px 32px 0 0; margin-top: -32px; padding: 100px 0; } }
+
+.theme-toggle { flex: none; margin-left: auto; margin-right: 20px; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+.theme-toggle::after { content: '\263E'; }
+html[data-theme="dark"] .theme-toggle::after { content: '\2600'; }
+@media (max-width: 599px) { .theme-toggle { margin-right: 10px; } }
+@media (max-width: 599px) { .logo { width: 150px; height: 28px; } .theme-toggle { width: 32px; height: 32px; font-size: 18px; } }
+  .theme-toggle { margin-right: 8px; }
+
+/* Dark mode. The bands that are already dark stay as they are; only the light surfaces swap
+   their colour tokens, so ink-on-paper pieces inside them invert together. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"] body { background: #131316; color: #f2f1ed; }
+html[data-theme="dark"] :is(.top, .hero, .fcard, .phone, .final, .pricing) {
+  --ink: #f2f1ed; --white: #131316; --paper: #1b1b1f; --muted: #a3a29c; --body: #c9c8c2;
+  --line: #2e2e34; --accent: #e05a6d; color: var(--ink);
+}
+html[data-theme="dark"] .top.is-scrolled { background: rgba(19, 19, 22, .95); }
+html[data-theme="dark"] .price-card { --ink: #0c0c0d; --white: #ffffff; --accent: #721c2a; background: #232328; border-color: #2e2e34; color: #ffffff; }
+html[data-theme="dark"] .logo [fill="#111113"] { fill: #f2f1ed; }
+html[data-theme="dark"] .logo [stroke="#111113"] { stroke: #f2f1ed; }
+html[data-theme="dark"] .logo [fill="#721C2A"] { fill: #e05a6d; }
+.top-links { white-space: nowrap; }
+@media (max-width: 599px) { .theme-toggle { margin-right: 10px; } }
+@media (max-width: 599px) { .logo { width: 150px; height: 28px; } .theme-toggle { width: 32px; height: 32px; font-size: 18px; } }
+@media (max-width: 420px) {
+  .top .wrap { padding: 0 16px; }
+  .logo { width: 128px; height: 24px; }
+  .top-links { gap: 10px; }
+  .top-links .btn-small { padding: 0 12px; }
+  .theme-toggle { margin-right: 8px; }
+}

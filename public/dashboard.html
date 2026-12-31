@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="js/theme.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BakBak.ai — Dashboard</title>
@@ -55,14 +56,14 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 20px 22px;
-    background: #ffffff;
+    background: light-dark(#ffffff, #131316);
     display: flex;
     flex-direction: column;
     gap: 6px;
     min-width: 0;
     transition: border-color 0.15s ease;
   }
-  .summary-card:hover { border-color: #d0d0d0; }
+  .summary-card:hover { border-color: light-dark(#d0d0d0, #55555e); }
   .summary-label {
     font-size: 13px;
     line-height: 18px;
@@ -78,9 +79,9 @@
     color: var(--ink);
   }
   .summary-sub { font-size: 12px; color: var(--muted); }
-  .summary-card.is-attending .summary-value { color: #166534; }
+  .summary-card.is-attending .summary-value { color: light-dark(#166534, hsl(143 64% 72%)); }
   .summary-card.is-declined .summary-value { color: var(--accent); }
-  .summary-card.is-pending .summary-value { color: #9a6700; }
+  .summary-card.is-pending .summary-value { color: light-dark(#9a6700, #1b1b1f); }
 
   /* Balance + Replies row */
   .dash-split {
@@ -120,7 +121,7 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
-    background: #fafafa;
+    background: light-dark(#fafafa, #1b1b1f);
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
   }
@@ -133,7 +134,7 @@
     vertical-align: middle;
   }
   .events-table tbody tr:first-child td { border-top: none; }
-  .events-table tbody tr:hover { background: #fcfcfc; }
+  .events-table tbody tr:hover { background: light-dark(#fcfcfc, #1b1b1f); }
   .events-table tbody td:first-child { padding-left: 24px; }
   .events-table tbody td:last-child { padding-right: 24px; text-align: right; white-space: nowrap; }
 
@@ -141,8 +142,8 @@
   .ev-name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   .ev-muted { color: var(--muted); font-size: 13px; white-space: nowrap; }
   .ev-actions { display: inline-flex; align-items: center; gap: 8px; }
-  .btn-danger-outline { color: var(--accent); border-color: #e6cdd1; background: #ffffff; }
-  .btn-danger-outline:hover { background: #fcf2f4; border-color: var(--accent); }
+  .btn-danger-outline { color: var(--accent); border-color: light-dark(#e6cdd1, hsl(350 35% 30%)); background: light-dark(#ffffff, #131316); }
+  .btn-danger-outline:hover { background: light-dark(#fcf2f4, hsl(348 30% 15%)); border-color: var(--accent); }
 
   /* Status Badges */
   .status-badge {
@@ -156,13 +157,13 @@
     letter-spacing: 0.01em;
     white-space: nowrap;
     border: 1px solid var(--line);
-    background: #f5f5f5;
+    background: light-dark(#f5f5f5, #232328);
     color: var(--body);
   }
-  .status-badge.is-active { background: #eefaf1; border-color: #b7e4c7; color: #166534; }
-  .status-badge.is-completed { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
-  .status-badge.is-scheduled { background: #fffbeb; border-color: #fde68a; color: #9a6700; }
-  .status-badge.is-cancelled { background: #fdf2f4; border-color: #efc4cb; color: var(--accent); }
+  .status-badge.is-active { background: light-dark(#eefaf1, hsl(135 30% 15%)); border-color: light-dark(#b7e4c7, hsl(141 35% 30%)); color: light-dark(#166534, hsl(143 64% 72%)); }
+  .status-badge.is-completed { background: light-dark(#f1f5f9, hsl(210 30% 15%)); border-color: light-dark(#cbd5e1, hsl(213 35% 30%)); color: light-dark(#334155, #c9c8c2); }
+  .status-badge.is-scheduled { background: light-dark(#fffbeb, #1b1b1f); border-color: light-dark(#fde68a, #1b1b1f); color: light-dark(#9a6700, #1b1b1f); }
+  .status-badge.is-cancelled { background: light-dark(#fdf2f4, hsl(349 30% 15%)); border-color: light-dark(#efc4cb, hsl(350 35% 30%)); color: var(--accent); }
 
   /* Empty & Error States */
   .empty-state { padding: 48px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -171,9 +172,9 @@
   .dash-error {
     display: none;
     padding: 16px 20px;
-    border: 1px solid #efc4cb;
-    background: #fdf2f4;
-    color: #8b1e30;
+    border: 1px solid light-dark(#efc4cb, hsl(350 35% 30%));
+    background: light-dark(#fdf2f4, hsl(349 30% 15%));
+    color: light-dark(#8b1e30, #f0929f);
     border-radius: 12px;
     font-size: 14px;
     line-height: 20px;
@@ -189,7 +190,7 @@
     height: 36px;
     width: 64px;
     border-radius: 6px;
-    background: linear-gradient(90deg, #f2f2f2 25%, #e8e8e8 50%, #f2f2f2 75%);
+    background: linear-gradient(90deg, light-dark(#f2f2f2, #232328) 25%, light-dark(#e8e8e8, #232328) 50%, light-dark(#f2f2f2, #232328) 75%);
     background-size: 200% 100%;
     animation: skel-shimmer 1.2s ease-in-out infinite;
   }
@@ -232,9 +233,9 @@
     </nav>
     <div class="dash-side-bottom">
       <div class="bb-side-wallet" id="side-wallet-box" style="display:none">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#721C2A;margin-bottom:4px" id="side-account-status">Trial Active</div>
-        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Trial Credits</span><strong id="side-trial-credits">—</strong></div>
-        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong id="side-paid-balance">—</strong></div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:light-dark(#721C2A, #f0929f);margin-bottom:4px" id="side-account-status">Trial Active</div>
+        <div class="bb-side-wallet-row"><span style="color:light-dark(#4a4a4a, #c9c8c2)">Trial Credits</span><strong id="side-trial-credits">—</strong></div>
+        <div class="bb-side-wallet-row"><span style="color:light-dark(#4a4a4a, #c9c8c2)">Paid Wallet</span><strong id="side-paid-balance">—</strong></div>
       </div>
       <div class="dash-user" id="dash-user">
         <div class="dash-user-meta">
@@ -244,6 +245,7 @@
         <button id="btn-logout" class="bb-btn" type="button">Sign out</button>
       </div>
     </div>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode"></button>
   </aside>
 
   <main class="main">
@@ -484,16 +486,16 @@
     var trialPct = trial.totalCredits > 0 ? Math.min(100, Math.round((Number(trial.remainingCredits) / Number(trial.totalCredits)) * 100)) : 0;
     body.innerHTML =
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">' +
-      '<div style="padding:16px;border:1px solid #e6e6e6;border-radius:12px;background:#fafafa">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#4a4a4a"><span>Free Trial Credits</span>' + trialBadge + '</div>' +
-      '<div style="font-size:24px;font-weight:700;margin-top:8px;color:#111113;line-height:1.2">' + Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits) + ' <span style="font-size:13px;font-weight:500;color:#4a4a4a">Free Test Credits</span></div>' +
+      '<div style="padding:16px;border:1px solid light-dark(#e6e6e6, #2e2e34);border-radius:12px;background:light-dark(#fafafa, #1b1b1f)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:light-dark(#4a4a4a, #c9c8c2)"><span>Free Trial Credits</span>' + trialBadge + '</div>' +
+      '<div style="font-size:24px;font-weight:700;margin-top:8px;color:light-dark(#111113, #f2f1ed);line-height:1.2">' + Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits) + ' <span style="font-size:13px;font-weight:500;color:light-dark(#4a4a4a, #c9c8c2)">Free Test Credits</span></div>' +
       '<div class="progress mt-2" style="height:6px"><div class="progress-bar" role="progressbar" style="width:' + trialPct + '%;background:#721C2A" aria-valuenow="' + trialPct + '" aria-valuemin="0" aria-valuemax="100"></div></div>' +
       '<div class="hint" style="margin-top:8px;font-size:12px">' + Number(trial.usedCredits) + ' used · For individual test calls only (not INR).</div>' +
       '</div>' +
-      '<div style="padding:16px;border:1px solid #e6e6e6;border-radius:12px;background:#ffffff">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#4a4a4a"><span>Paid Wallet (INR)</span>' +
+      '<div style="padding:16px;border:1px solid light-dark(#e6e6e6, #2e2e34);border-radius:12px;background:light-dark(#ffffff, #131316)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:light-dark(#4a4a4a, #c9c8c2)"><span>Paid Wallet (INR)</span>' +
       (w.topupVerified ? '<span class="bb-pill bb-pill-success">ACTIVATED</span>' : '<span class="bb-pill bb-pill-neutral">NOT ACTIVATED</span>') + '</div>' +
-      '<div style="font-size:26px;font-weight:700;margin-top:8px;color:#111113;line-height:1.2">' + esc(formatRupees(w.balancePaise)) + '</div>' +
+      '<div style="font-size:26px;font-weight:700;margin-top:8px;color:light-dark(#111113, #f2f1ed);line-height:1.2">' + esc(formatRupees(w.balancePaise)) + '</div>' +
       '<div class="hint" style="margin-top:8px;font-size:12px">' +
       (!w.topupVerified
         ? 'Minimum ₹300 wallet top-up activates bulk campaigns &amp; production calling.'

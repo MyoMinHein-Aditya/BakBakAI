@@ -11,12 +11,12 @@
       '@keyframes bbModalIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}' +
       '@keyframes bbConfettiFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(8deg)}}' +
       '.bb-trial-backdrop{position:fixed;inset:0;background:rgba(17,17,19,0.52);backdrop-filter:blur(3px);z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px}' +
-      '.bb-trial-card{background:#fff;border:1px solid #e6e6e6;border-radius:16px;max-width:480px;width:100%;padding:26px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,0.22);animation:bbModalIn .2s ease-out}' +
-      '.bb-trial-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;border:1px solid #e6e6e6;background:#fff;color:#111113;font-size:18px;line-height:1;cursor:pointer}' +
-      '.bb-trial-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fdf2f4;color:#721C2A;border:1px solid #f2cfd6}' +
+      '.bb-trial-card{background:light-dark(#fff, #131316);border:1px solid light-dark(#e6e6e6, #2e2e34);border-radius:16px;max-width:480px;width:100%;padding:26px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,0.22);animation:bbModalIn .2s ease-out}' +
+      '.bb-trial-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;border:1px solid light-dark(#e6e6e6, #2e2e34);background:light-dark(#fff, #131316);color:light-dark(#111113, #f2f1ed);font-size:18px;line-height:1;cursor:pointer}' +
+      '.bb-trial-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:light-dark(#fdf2f4, hsl(349 30% 15%));color:light-dark(#721C2A, #f0929f);border:1px solid light-dark(#f2cfd6, hsl(348 35% 30%))}' +
       '.bb-trial-hero{display:flex;align-items:center;gap:12px;margin-top:12px}' +
       '.bb-trial-badge-num{width:46px;height:46px;border-radius:12px;background:#721C2A;color:#fff;font-size:24px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;animation:bbConfettiFloat 2.6s ease-in-out infinite}' +
-      '.bb-trial-list{margin:12px 0 0;padding-left:18px;font-size:13.5px;color:#3f3f44;line-height:1.6}' +
+      '.bb-trial-list{margin:12px 0 0;padding-left:18px;font-size:13.5px;color:light-dark(#3f3f44, #c9c8c2);line-height:1.6}' +
       '.bb-trial-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}';
     document.head.appendChild(style);
   }
@@ -135,9 +135,9 @@
       '<span class="bb-trial-pill">' + esc(cfg.pill) + '</span>' +
       '<div class="bb-trial-hero">' +
       '<div class="bb-trial-badge-num">' + esc(cfg.badge) + '</div>' +
-      '<h2 style="margin:0;font-family:\'Crimson Pro\',Georgia,serif;font-size:25px;line-height:1.2;color:#111113">' + esc(cfg.title) + '</h2>' +
+      '<h2 style="margin:0;font-family:\'Crimson Pro\',Georgia,serif;font-size:25px;line-height:1.2;color:light-dark(#111113, #f2f1ed)">' + esc(cfg.title) + '</h2>' +
       '</div>' +
-      '<p style="margin:12px 0 0;font-size:14px;color:#4a4a4a;line-height:1.5">' + esc(cfg.lead) + '</p>' +
+      '<p style="margin:12px 0 0;font-size:14px;color:light-dark(#4a4a4a, #c9c8c2);line-height:1.5">' + esc(cfg.lead) + '</p>' +
       '<ul class="bb-trial-list">' + cfg.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
       '<div class="bb-trial-actions">' +
       '<button type="button" class="btn btn-primary" id="bb-trial-primary">' + esc(cfg.primaryLabel) + '</button>' +

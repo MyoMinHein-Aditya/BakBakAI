@@ -193,7 +193,8 @@
         '<div class="auth">' +
         '<header class="auth-top">' +
         '<a href="/" aria-label="BakBak.ai home"><img class="auth-logo" src="assets/logo.svg" alt="BakBak.ai"></a>' +
-        '<a class="auth-home" href="/">Back to home</a></header>' +
+        '<div class="auth-top-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode"></button>' +
+        '<a class="auth-home" href="/">Back to home</a></div></header>' +
         '<main class="auth-main">' + this.formMarkup() + this.previewMarkup() + '</main></div>';
 
       this.rootElement.querySelector('#account-form')
@@ -287,12 +288,12 @@
         '</div>' +
         '<div class="vp-transcript-card">' +
         '<div class="vp-transcript-list" style="display:flex;max-height:none;border-top:none">' +
-        '<div class="vp-msg-ai" lang="hi">नमस्ते सुनीता जी! मैं BakBak की AI assistant बोल रही हूँ। क्या आप हमारे family dinner में आ पाएँगी?</div>' +
+        '<div class="vp-msg-ai" lang="hi">नमस्ते सुनीता जी! मैं BakBak की एआई सहायक बोल रही हूँ। क्या आप हमारे family dinner में आ पाएँगी?</div>' +
         '<div class="vp-msg-user" lang="hi">हाँ, ज़रूर आऊँगी।</div>' +
         '</div></div></div>' +
         '<div class="vp-controls" aria-hidden="true">' +
         '<div class="vp-ctrl-col"><span class="vp-ctrl-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg></span><span class="vp-ctrl-label">Mute</span></div>' +
-        '<div class="vp-ctrl-col"><span class="vp-end-btn" style="width:54px;height:54px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg></span><span class="vp-ctrl-label" style="color:#b91c1c;font-weight:600">End</span></div>' +
+        '<div class="vp-ctrl-col"><span class="vp-end-btn" style="width:54px;height:54px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg></span><span class="vp-ctrl-label" style="color:light-dark(#b91c1c, #f0929f);font-weight:600">End</span></div>' +
         '</div>' +
         '</div></div></aside>';
     }

@@ -572,6 +572,7 @@
         this.navLinkMarkup('billing', '/billing', 'Billing') +
         this.navLinkMarkup('results', '/results', 'Results') +
         '</nav>' +
+        '<button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode"></button>' +
         '<button class="btn btn-small sign-out" id="sign-out" type="button" hidden>Sign out</button>' +
         '</aside>';
     }
@@ -824,13 +825,13 @@
           bottom.style.cssText = 'margin-top:auto;display:flex;flex-direction:column;gap:12px';
           bottom.innerHTML =
             '<div class="bb-side-wallet" style="margin-top:0">' +
-            '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#721C2A">' + escapeHtml(acctStatus) + '</div>' +
-            '<div class="bb-side-wallet-row"><span style="color:#4a4a4a">Trial Credits</span><strong>' + Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits) + '</strong></div>' +
-            '<div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong>' + formatRupees(wallet.balancePaise) + '</strong></div>' +
+            '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:light-dark(#721C2A, #f0929f)">' + escapeHtml(acctStatus) + '</div>' +
+            '<div class="bb-side-wallet-row"><span style="color:light-dark(#4a4a4a, #c9c8c2)">Trial Credits</span><strong>' + Number(trial.remainingCredits) + ' / ' + Number(trial.totalCredits) + '</strong></div>' +
+            '<div class="bb-side-wallet-row"><span style="color:light-dark(#4a4a4a, #c9c8c2)">Paid Wallet</span><strong>' + formatRupees(wallet.balancePaise) + '</strong></div>' +
             '</div>' +
-            '<div class="dash-user" style="margin-top:0;padding-top:12px;border-top:1px solid #e6e6e6;display:flex;flex-direction:column;gap:2px">' +
-            '<div style="font-weight:600;font-size:13px;color:#111113;word-break:break-word">' + escapeHtml(userName) + '</div>' +
-            (userEmail ? '<div style="font-size:12px;color:#4a4a4a;word-break:break-word">' + escapeHtml(userEmail) + '</div>' : '') +
+            '<div class="dash-user" style="margin-top:0;padding-top:12px;border-top:1px solid light-dark(#e6e6e6, #2e2e34);display:flex;flex-direction:column;gap:2px">' +
+            '<div style="font-weight:600;font-size:13px;color:light-dark(#111113, #f2f1ed);word-break:break-word">' + escapeHtml(userName) + '</div>' +
+            (userEmail ? '<div style="font-size:12px;color:light-dark(#4a4a4a, #c9c8c2);word-break:break-word">' + escapeHtml(userEmail) + '</div>' : '') +
             '</div>';
           signOutButton.parentNode.insertBefore(bottom, signOutButton);
           bottom.querySelector('.dash-user').appendChild(signOutButton);
@@ -1856,26 +1857,26 @@
 
       const scopedStyles =
         '<style>' +
-        '.bb-pill{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;border:1px solid #e6e6e6;background:#ffffff;color:#111113;}' +
-        '.bb-pill-male{background:#f4f5f7;border-color:#d8dce2;color:#111113;}' +
-        '.bb-pill-female{background:#fdf2f4;border-color:#e9c7ce;color:#721C2A;}' +
-        '.bb-pill-style{background:#ffffff;border-color:#e6e6e6;color:#6b6b6b;font-weight:500;}' +
+        '.bb-pill{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:18px;border:1px solid light-dark(#e6e6e6, #2e2e34);background:light-dark(#ffffff, #131316);color:light-dark(#111113, #f2f1ed);}' +
+        '.bb-pill-male{background:light-dark(#f4f5f7, #232328);border-color:light-dark(#d8dce2, hsl(216 35% 30%));color:light-dark(#111113, #f2f1ed);}' +
+        '.bb-pill-female{background:light-dark(#fdf2f4, hsl(349 30% 15%));border-color:light-dark(#e9c7ce, hsl(348 35% 30%));color:light-dark(#721C2A, #f0929f);}' +
+        '.bb-pill-style{background:light-dark(#ffffff, #131316);border-color:light-dark(#e6e6e6, #2e2e34);color:light-dark(#6b6b6b, #a3a29c);font-weight:500;}' +
         '.bb-selected-voice-wrap{margin-top:16px;}' +
-        '.bb-voice-card{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border:1px solid #e6e6e6;border-radius:12px;background:#fafafa;color:#111113;}' +
+        '.bb-voice-card{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border:1px solid light-dark(#e6e6e6, #2e2e34);border-radius:12px;background:light-dark(#fafafa, #1b1b1f);color:light-dark(#111113, #f2f1ed);}' +
         '.bb-voice-card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}' +
         '.bb-voice-card-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px;}' +
-        '.bb-voice-card-name{font-size:17px;line-height:22px;font-weight:600;color:#111113;}' +
+        '.bb-voice-card-name{font-size:17px;line-height:22px;font-weight:600;color:light-dark(#111113, #f2f1ed);}' +
         '.bb-voice-card-pills{display:flex;flex-wrap:wrap;gap:6px;}' +
-        '.bb-voice-status{font-size:13px;font-weight:500;color:#6b6b6b;}' +
-        '.bb-voice-status.is-active{color:#721C2A;font-weight:600;}' +
+        '.bb-voice-status{font-size:13px;font-weight:500;color:light-dark(#6b6b6b, #a3a29c);}' +
+        '.bb-voice-status.is-active{color:light-dark(#721C2A, #f0929f);font-weight:600;}' +
         '.bb-voice-actions{display:flex;flex-wrap:wrap;gap:10px;}' +
-        '.bb-sample-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:8px;border:1px solid #d6d6d6;background:#ffffff;color:#111113;font-size:13.5px;font-weight:500;font-family:inherit;cursor:pointer;transition:border-color .15s,background-color .15s,color .15s;}' +
+        '.bb-sample-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:8px;border:1px solid light-dark(#d6d6d6, #55555e);background:light-dark(#ffffff, #131316);color:light-dark(#111113, #f2f1ed);font-size:13.5px;font-weight:500;font-family:inherit;cursor:pointer;transition:border-color .15s,background-color .15s,color .15s;}' +
         '.bb-sample-btn svg{flex-shrink:0;}' +
-        '.bb-sample-btn:hover{border-color:#721C2A;color:#721C2A;background:#fdf8f9;}' +
-        '.bb-sample-btn.is-loading{border-color:#721C2A;background:#fdf6f7;color:#721C2A;}' +
+        '.bb-sample-btn:hover{border-color:#721C2A;color:light-dark(#721C2A, #f0929f);background:light-dark(#fdf8f9, #1b1b1f);}' +
+        '.bb-sample-btn.is-loading{border-color:#721C2A;background:light-dark(#fdf6f7, #1b1b1f);color:light-dark(#721C2A, #f0929f);}' +
         '.bb-sample-btn.is-playing{border-color:#721C2A;background:#721C2A;color:#ffffff;}' +
         '.bb-sample-btn.is-playing:hover{background:#5c1622;border-color:#5c1622;color:#ffffff;}' +
-        '.bb-voice-card-error{font-size:12.5px;line-height:18px;color:#721C2A;background:#fdf2f4;border:1px solid #e9c7ce;border-radius:8px;padding:8px 12px;}' +
+        '.bb-voice-card-error{font-size:12.5px;line-height:18px;color:light-dark(#721C2A, #f0929f);background:light-dark(#fdf2f4, hsl(349 30% 15%));border:1px solid light-dark(#e9c7ce, hsl(348 35% 30%));border-radius:8px;padding:8px 12px;}' +
         '.bb-spinner{width:14px;height:14px;border:2px solid rgba(114,28,42,0.25);border-top-color:#721C2A;border-radius:50%;display:inline-block;flex-shrink:0;animation:bb-spin .7s linear infinite;}' +
         '@keyframes bb-spin{to{transform:rotate(360deg);}}' +
         '</style>';
@@ -2246,7 +2247,7 @@
         if (values[tokenName] === undefined) {
           return match;
         }
-        return '<span style="color:#721C2A;font-weight:600">' + escapeHtml(values[tokenName]) + '</span>';
+        return '<span style="color:light-dark(#721C2A, #f0929f);font-weight:600">' + escapeHtml(values[tokenName]) + '</span>';
       });
     }
 
@@ -2350,14 +2351,14 @@
         '<h2 id="webcall-title" class="sub" style="margin-top:6px">Browser Web Call</h2>' +
         '<p class="hint" style="margin-bottom:14px">Test the exact same AI voice agent, prompt, and Sarvam audio directly in your browser without placing an Exotel call or consuming trial/wallet credits.</p>' +
         '<div class="vp-launch-bar">' +
-        '<div><strong style="color:#1c1917;font-size:14px">Guest: ' + escapeHtml((this.guests[0] && this.guests[0].name) || 'Test Guest') + '</strong>' +
-        '<div style="font-size:12px;color:#78716c;margin-top:2px">Voice: ' + escapeHtml(capitalize(this.state.voiceName || 'BakBak Agent')) + ' · ' + escapeHtml(languageLabel(this.state.languageCode || DEFAULT_LANGUAGE_CODE)) + '</div></div>' +
+        '<div><strong style="color:light-dark(#1c1917, #f2f1ed);font-size:14px">Guest: ' + escapeHtml((this.guests[0] && this.guests[0].name) || 'Test Guest') + '</strong>' +
+        '<div style="font-size:12px;color:light-dark(#78716c, #a3a29c);margin-top:2px">Voice: ' + escapeHtml(capitalize(this.state.voiceName || 'BakBak Agent')) + ' · ' + escapeHtml(languageLabel(this.state.languageCode || DEFAULT_LANGUAGE_CODE)) + '</div></div>' +
         '<div id="vp-start-wrap" style="display:flex;align-items:center;gap:10px">' +
         '<button class="vp-start-btn" id="start-web-call" type="button" style="width:auto;padding:0 22px;height:44px">Start Web Call</button>' +
         '</div></div>' +
         '<details id="web-call-diagnostics-wrap" style="margin-top:12px;display:none">' +
         '<summary class="hint" style="cursor:pointer;font-weight:600">Session &amp; Prompt Diagnostics</summary>' +
-        '<pre id="web-call-diagnostics" style="margin-top:8px;padding:10px;background:#f4f4f6;border-radius:8px;font-size:12px;overflow:auto"></pre>' +
+        '<pre id="web-call-diagnostics" style="margin-top:8px;padding:10px;background:light-dark(#f4f4f6, #232328);border-radius:8px;font-size:12px;overflow:auto"></pre>' +
         '</details></section>' +
         '<div class="vp-floating" id="vp-floating" role="dialog" aria-label="BakBak.ai Virtual Phone" aria-modal="false">' +
         '<div class="vp-bezel">' +
@@ -2394,13 +2395,13 @@
         '<div class="vp-transcript-card" id="vp-transcript-card" style="display:none">' +
         '<button type="button" class="vp-transcript-toggle" id="vp-transcript-toggle" aria-expanded="false">' +
         '<span id="vp-transcript-preview" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1"></span>' +
-        '<span id="vp-transcript-count" style="font-weight:600;color:#78716c;flex-shrink:0">Transcript</span>' +
+        '<span id="vp-transcript-count" style="font-weight:600;color:light-dark(#78716c, #a3a29c);flex-shrink:0">Transcript</span>' +
         '</button>' +
         '<div class="vp-transcript-list" id="web-call-transcript" style="display:none"></div>' +
         '</div>' +
         '<div class="vp-summary" id="vp-summary" style="display:none">' +
-        '<div><strong style="color:#1c1917">Session Summary</strong><div id="vp-summary-reason" style="font-size:11px;color:#78716c"></div></div>' +
-        '<div style="text-align:right"><strong id="vp-summary-dur" style="color:#1c1917">00:00</strong><div id="vp-summary-turns" style="font-size:11px;color:#78716c">0 turns</div></div>' +
+        '<div><strong style="color:light-dark(#1c1917, #f2f1ed)">Session Summary</strong><div id="vp-summary-reason" style="font-size:11px;color:light-dark(#78716c, #a3a29c)"></div></div>' +
+        '<div style="text-align:right"><strong id="vp-summary-dur" style="color:light-dark(#1c1917, #f2f1ed)">00:00</strong><div id="vp-summary-turns" style="font-size:11px;color:light-dark(#78716c, #a3a29c)">0 turns</div></div>' +
         '</div>' +
         '</div>' +
         '<div style="width:100%">' +
@@ -2413,7 +2414,7 @@
         '<div class="vp-ctrl-col">' +
         '<button class="vp-end-btn" id="end-web-call" type="button" aria-label="Hang up call">' +
         '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>' +
-        '</button><span class="vp-ctrl-label" style="color:#b91c1c;font-weight:600">End</span>' +
+        '</button><span class="vp-ctrl-label" style="color:light-dark(#b91c1c, #f0929f);font-weight:600">End</span>' +
         '</div>' +
         '<div class="vp-ctrl-col" id="vp-speaker-col">' +
         '<button class="vp-ctrl-btn" id="speaker-web-call" type="button" aria-pressed="true" aria-label="Mute speaker">' +
@@ -3100,8 +3101,8 @@
           '<td>' + guestCount + '</td>' +
           '<td><span class="bb-pill ' + pillClass + '">' + escapeHtml(st) + '</span></td>' +
           '<td style="white-space:nowrap"><div style="display:inline-flex;align-items:center;gap:6px">' +
-          '<button class="btn btn-small" style="border-color:#f3cfd6;color:#721C2A;background:#fff" type="button" data-action="open">Open</button>' +
-          '<button class="btn btn-small" style="border-color:#fecdca;color:#b42318;background:#fff" type="button" data-action="delete">Delete</button>' +
+          '<button class="btn btn-small" style="border-color:light-dark(#f3cfd6, hsl(348 35% 30%));color:light-dark(#721C2A, #f0929f);background:light-dark(#fff, #131316)" type="button" data-action="open">Open</button>' +
+          '<button class="btn btn-small" style="border-color:light-dark(#fecdca, hsl(3 35% 30%));color:light-dark(#b42318, #f0929f);background:light-dark(#fff, #131316)" type="button" data-action="delete">Delete</button>' +
           '</div></td></tr>';
       }).join('');
       return '<section class="card" aria-labelledby="events-title">' +
@@ -3528,12 +3529,12 @@
 
         const rowsMarkup = filteredRows.map((row) =>
           '<tr>' +
-          '<td><strong>' + escapeHtml(row.guestName) + '</strong><div style="font-size:12px;color:#57534e">' + escapeHtml(row.phoneE164) + '</div></td>' +
+          '<td><strong>' + escapeHtml(row.guestName) + '</strong><div style="font-size:12px;color:light-dark(#57534e, #c9c8c2)">' + escapeHtml(row.phoneE164) + '</div></td>' +
           '<td>' + escapeHtml(row.callStatus) + '</td>' +
           '<td>' + escapeHtml(row.rsvpStatus) + '</td>' +
           '<td style="text-align:right;font-weight:600">' + escapeHtml(row.attendeeCountDisplay) + '</td>' +
           '<td style="text-align:right">' + escapeHtml(row.durationDisplay) + '</td>' +
-          '<td style="font-size:13px;color:#44403c;max-width:280px">' + escapeHtml(row.callResultDisplay) + '</td>' +
+          '<td style="font-size:13px;color:light-dark(#44403c, #c9c8c2);max-width:280px">' + escapeHtml(row.callResultDisplay) + '</td>' +
           '<td>' + (row.callId ? '<button class="btn btn-small" type="button" data-call-id="' + escapeHtml(row.callId) + '">Transcript</button>' : '—') + '</td>' +
           '</tr>'
         );
@@ -3738,7 +3739,7 @@
       const low = user.balancePaise < this.overview.callPricePaise;
       const who = escapeHtml(user.name || '(no name)') + '<br><span class="hint">' + escapeHtml(user.email || user.phone || '') + '</span>';
       return '<tr data-user="' + escapeHtml(user.userId) + '"><td>' + who + (user.role === 'ADMIN' ? ' <span class="hint">admin</span>' : '') + '</td>' +
-        '<td><strong' + (low ? ' style="color:#b3261e"' : '') + '>' + formatRupees(user.balancePaise) + '</strong>' + (low ? '<br><span class="hint">Out of minutes</span>' : '') + '</td>' +
+        '<td><strong' + (low ? ' style="color:light-dark(#b3261e, #f0929f)"' : '') + '>' + formatRupees(user.balancePaise) + '</strong>' + (low ? '<br><span class="hint">Out of minutes</span>' : '') + '</td>' +
         '<td>' + user.callsCharged + '</td><td>' + formatRupees(user.totalSpentPaise) + '</td><td>' + formatRupees(user.totalToppedUpPaise) + '</td>' +
         '<td>' + user.eventCount + '</td>' +
         '<td>' + (user.lastCallAt ? escapeHtml(new Date(user.lastCallAt).toLocaleDateString()) : '-') + '</td>' +

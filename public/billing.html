@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="js/theme.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BakBak.ai — Billing</title>
@@ -47,9 +48,9 @@
   .bill-table th, .bill-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
   .bill-table th:first-child, .bill-table td:first-child { padding-left: 24px; }
   .bill-table th:last-child, .bill-table td:last-child { padding-right: 24px; }
-  .bill-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #fafafa; font-weight: 600; }
+  .bill-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: light-dark(#fafafa, #1b1b1f); font-weight: 600; }
   .bill-table tbody tr:last-child td { border-bottom: 0; }
-  .bill-error { display: none; margin-bottom: 16px; padding: 12px 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 14px; align-items: center; justify-content: space-between; gap: 12px; }
+  .bill-error { display: none; margin-bottom: 16px; padding: 12px 16px; border: 1px solid light-dark(#fecaca, hsl(0 35% 30%)); border-radius: 8px; background: light-dark(#fef2f2, hsl(0 30% 15%)); color: light-dark(#991b1b, #f0929f); font-size: 14px; align-items: center; justify-content: space-between; gap: 12px; }
   .bill-error.is-open { display: flex; }
   @media (max-width: 1100px) { .bill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 767px) {
@@ -78,9 +79,9 @@
     </nav>
     <div class="dash-side-bottom">
       <div class="bb-side-wallet" id="side-wallet-box" style="display:none">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#721C2A;margin-bottom:4px" id="side-account-status">Trial Active</div>
-        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Trial Credits</span><strong id="side-trial-credits">—</strong></div>
-        <div class="bb-side-wallet-row"><span style="color:#4a4a4a">Paid Wallet</span><strong id="side-paid-balance">—</strong></div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:light-dark(#721C2A, #f0929f);margin-bottom:4px" id="side-account-status">Trial Active</div>
+        <div class="bb-side-wallet-row"><span style="color:light-dark(#4a4a4a, #c9c8c2)">Trial Credits</span><strong id="side-trial-credits">—</strong></div>
+        <div class="bb-side-wallet-row"><span style="color:light-dark(#4a4a4a, #c9c8c2)">Paid Wallet</span><strong id="side-paid-balance">—</strong></div>
       </div>
       <div class="dash-user" id="account-box" style="display:none">
         <div class="dash-user-meta">
@@ -90,6 +91,7 @@
         <button id="btn-logout" class="bb-btn" type="button">Sign out</button>
       </div>
     </div>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode"></button>
   </aside>
 
   <main class="main">
@@ -142,7 +144,7 @@
             </div>
             <button type="button" class="btn btn-small" id="btn-calc-quote">Calculate Top-Up</button>
           </div>
-          <div id="pkg-quote-box" style="margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fafafa;font-size:14px">
+          <div id="pkg-quote-box" style="margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:light-dark(#fafafa, #1b1b1f);font-size:14px">
             Select a guest package above to view the recommended prepaid top-up.
           </div>
           <p class="hint" style="margin-top:10px">Online payment gateway is not enabled yet. Minimum initial top-up is ₹300. <button type="button" class="btn btn-small btn-primary" id="btn-open-topup-modal" style="margin-left:8px">Request Top-Up</button></p>
